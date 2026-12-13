@@ -1,0 +1,45 @@
+node_modules/
+.pnpm-store/
+dist/
+build/
+.next/
+out/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+public/sw.js
+public/workbox-*.js
+
+.env
+.env.local
+.env.production
+.env.*.local
+
+packages/database/prisma/migrations/.gitkeep
+
+.DS_Store
+Thumbs.db
+
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+.worktrees/
+public/ref/QA_MASTER_RUMAH_PILAH_v1.0.xlsx
+.env-prod
+Top8_Penyetor_BankSampah.xlsx
+REKAP BANK SAMPAH BERSIH CERIA.xlsx
+amerta data.xlsx
+docs/RUMAH-PILAH.md
+
+# keamanan: jangan pernah commit file env
+.env*
+!.env.example
+
+# next-pwa fallback (dibuat saat build)
+public/fallback-*.js

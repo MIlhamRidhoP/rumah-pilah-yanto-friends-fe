@@ -1,0 +1,51 @@
+/* Animasi hero Auth 1.0 (permintaan pemilik 10 Des, mengikuti gaya Splash): sekali saat dibuka, lalu gerak lanjutan pelan.
+   Hanya transform/opacity; semua mati saat "kurangi gerakan". */
+.cincin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    riak 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both,
+    napas 7s ease-in-out calc(var(--d, 0s) + 1s) infinite;
+}
+@keyframes riak {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes napas {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.daun {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation:
+    jatuh 0.8s ease-out var(--d, 0.3s) both,
+    goyang var(--t, 5s) ease-in-out calc(var(--d, 0.3s) + 0.8s) infinite;
+}
+@keyframes jatuh {
+  from { transform: translateY(-12px) rotate(-6deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes goyang {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(3deg); }
+  75% { transform: rotate(-3deg); }
+}
+
+/* Ilustrasi peran: masuk pelan saat slide berganti. */
+.ilustrasi {
+  animation: naik 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes naik {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cincin,
+  .daun,
+  .ilustrasi {
+    animation: none;
+  }
+}

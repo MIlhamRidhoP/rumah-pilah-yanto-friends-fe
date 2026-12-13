@@ -1,0 +1,44 @@
+name: CI Frontend
+
+on:
+  push:
+    branches: [main, RevisiV1]
+  pull_request:
+    branches: [main, RevisiV1]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check packages/types sync
+        run: node scripts/check-types-sync.mjs
+
+      - name: Build shared types
+        run: pnpm --filter @green-community/types run build
+
+      - name: Type-check
+        run: pnpm type-check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Run frontend unit specs
+        run: pnpm dlx tsx@4.23.12 --test src/lib/access-change.spec.ts src/lib/callback-url.spec.ts src/lib/session-retry.spec.ts src/lib/write-dedupe.spec.ts

@@ -1,0 +1,100 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-inter: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-plus-jakarta: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Warna 1.0 (kanal RGB, dipakai lewat rgb(var(--r1-...) / <alpha-value>)). Sumber: HANDOFF/assets/tokens.json. Belum dipakai halaman lama. */
+:root {
+  --r1-hutan-900: 10 64 41; /* #0A4029 */
+  --r1-hutan-700: 21 112 73; /* #157049 */
+  --r1-daun-600: 21 127 82; /* #157F52 */
+  --r1-daun-100: 220 239 217; /* #DCEFD9 */
+  --r1-limau-400: 200 232 90; /* #C8E85A */
+  --r1-limau-100: 225 242 166; /* #E1F2A6 */
+  --r1-amber-500: 242 169 59; /* #F2A93B */
+  --r1-amber-100: 253 235 203; /* #FDEBCB */
+  --r1-amber-900: 138 91 0; /* #8A5B00 */
+  --r1-krem-50: 246 242 231; /* #F6F2E7 */
+  --r1-krem-200: 237 230 211; /* #EDE6D3 */
+  --r1-pasir-200: 235 221 200; /* #EBDDC8 */
+  --r1-langit-100: 228 238 248; /* #E4EEF8 */
+  --r1-kartu: 255 255 255; /* #FFFFFF */
+  --r1-tinta-900: 16 36 26; /* #10241A */
+  --r1-tinta-500: 85 100 91; /* #55645B */
+  --r1-bahaya-600: 180 35 24; /* #B42318 */
+  --r1-bahaya-100: 251 228 228; /* #FBE4E4 */
+  --r1-hutan-100: 207 230 214; /* #CFE6D6 */
+  --r1-amber-300: 247 196 106; /* #F7C46A */
+  --r1-tanah-700: 107 79 42; /* #6B4F2A */
+  --r1-tanah-500: 154 123 79; /* #9A7B4F */
+  --r1-langit-700: 31 78 121; /* #1F4E79 */
+  --r1-bahaya-50: 251 239 236; /* #FBEFEC */
+  --r1-bahaya-300: 233 184 176; /* #E9B8B0 */
+  --r1-limau-900: 47 74 13; /* #2F4A0D */
+  --r1-amber-700: 201 138 43; /* #C98A2B */
+  --r1-grafik-kertas-daun: 156 196 171; /* #9CC4AB */
+  --r1-grafik-batang-berjalan-terang: 213 229 140; /* #D5E58C */
+  --r1-grafik-batang-berjalan-gelap: 47 143 96; /* #2F8F60 */
+  --r1-grafik-garis-sumbu: 217 210 190; /* #D9D2BE */
+  --r1-tinta-700: 63 79 70; /* #3F4F46 */
+  /* lapisan = rgba(16, 36, 26, 0.45): kanal tinta/900 + alfa terpisah */
+  --r1-lapisan: 16 36 26;
+  --r1-lapisan-alfa: 0.45;
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-surface text-ink antialiased;
+  }
+
+  body {
+    @apply font-sans;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+  }
+
+  /* Tema 1.0: heading ikut font Inter dari pembungkus (bukan font-display lama). Tampilan lama tidak terpengaruh. */
+  [data-tema='1.0'] :is(h1, h2, h3, h4) {
+    font-family: inherit;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f1f14 !important;
+  }
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  .print-full {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+}

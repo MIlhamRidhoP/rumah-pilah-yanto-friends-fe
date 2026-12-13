@@ -1,0 +1,87 @@
+/* Animasi Splash 1.0 (permintaan pemilik 10 Des, tanpa frame): sekali saat dibuka, ~1,5 dtk; gerak lanjutan pelan.
+   Semua mati saat "kurangi gerakan". Tombol tetap bisa diketuk sejak awal (hanya opacity/transform). */
+
+/* 1. Lingkaran: riak masuk (dalam dulu), lalu bernapas pelan. */
+.lingkaran {
+  animation:
+    riak 0.9s cubic-bezier(0.22, 1, 0.36, 1) both,
+    napas 6s ease-in-out 1.2s infinite;
+}
+.lingkaranLuar {
+  animation-delay: 0.15s, 1.35s;
+}
+@keyframes riak {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes napas {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+/* 2. Daun: turun memudar, lalu bergoyang halus (tidak serempak lewat --d dan --t). */
+.daun {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation:
+    jatuh 0.8s ease-out var(--d, 0.3s) both,
+    goyang var(--t, 4.5s) ease-in-out calc(var(--d, 0.3s) + 0.8s) infinite;
+}
+@keyframes jatuh {
+  from { transform: translateY(-14px) rotate(-6deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes goyang {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(3deg); }
+  75% { transform: rotate(-3deg); }
+}
+
+/* 3. Ubin logo: muncul membesar sedikit memantul (daun di logo tumbuh dari SVG-nya sendiri). */
+.logo {
+  animation: pantul 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+}
+@keyframes pantul {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* 4. Teks dan tombol naik bergantian (jeda lewat --d). */
+.naik {
+  animation: naik 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+}
+@keyframes naik {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* 5. Kilau tipis melintas sekali di tombol Masuk setelah semua muncul. */
+.kilau {
+  position: relative;
+  overflow: hidden;
+}
+.kilau::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  transform: translateX(-110%);
+  animation: kilau 0.9s ease-in-out 1.5s 1 both;
+  pointer-events: none;
+}
+@keyframes kilau {
+  to { transform: translateX(110%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lingkaran,
+  .daun,
+  .logo,
+  .naik,
+  .kilau::after {
+    animation: none;
+  }
+  .kilau::after {
+    display: none;
+  }
+}
