@@ -381,7 +381,7 @@ export function BerandaAnggota1() {
         <div className="absolute inset-x-5 top-[252px] z-10 flex min-h-[112px] items-center justify-between rounded-r1-28 bg-kartu px-[18px] shadow-r1-melayang">
           <Aksi1 href="/app/setor" label="Setor" latar="bg-hutan-100" ikon={<Recycle className="h-6 w-6" />} />
           {adaPoin ? <Aksi1 href="/app/hadiah" label="Tukar Poin" latar="bg-kuning-100" ikon={<Star className="h-6 w-6" />} /> : null}
-          {adaRupiah ? <Aksi1 href="/app/tabungan" label="Tabungan" latar="bg-pasir-200" ikon={<BookOpen className="h-6 w-6" />} /> : adaPoin ? <span aria-hidden="true" className="w-[72px]" /> : null}
+          {adaRupiah ? <Aksi1 href="/app/tabungan" label="Tabungan" latar="bg-pasir-200" ikon={<BookOpen className="h-6 w-6" />} /> : null}
           <Aksi1 href="/app/peringkat" label="Peringkat" latar="bg-limau-100" ikon={<Trophy className="h-6 w-6" />} />
         </div>
       </div>
