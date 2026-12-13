@@ -6,6 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { ApiError } from '@/lib/api-client';
+import { bersihkanDataLokal } from '@/lib/session-end';
 import { useApi } from '@/hooks/use-api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -34,6 +35,7 @@ export function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onO
       api('/auth/me', { method: 'DELETE', body: { password, reason: reason.trim() || undefined } }),
     onSuccess: async () => {
       toast.success('Akun Anda telah dihapus');
+      await bersihkanDataLokal();
       await signOut({ callbackUrl: '/' });
     },
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Gagal menghapus akun, silakan coba lagi')

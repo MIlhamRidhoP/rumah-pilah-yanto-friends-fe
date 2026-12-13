@@ -178,7 +178,17 @@ export default function LoginPage() {
     <LayarAuth1>
       <HeroAuth1 tinggi={heroTinggi} judul="Selamat datang kembali" subjudul="Masuk untuk lanjut mengelola sampah Anda." />
       <KartuAuth1>
-        <form method="post" action="/login" onSubmit={(e) => (memuat ? e.preventDefault() : formik.handleSubmit(e))} noValidate className="flex flex-col gap-4">
+        <form
+          // method="post" tanpa action: bila form terkirim sebelum hidrasi, browser mengirim POST ke /login (badan permintaan), bukan GET yang menaruh email dan sandi di URL.
+          method="post"
+          onSubmit={(e) => {
+            // Selalu preventDefault setelah hidrasi: login hanya lewat signIn, bukan POST native.
+            e.preventDefault();
+            if (!memuat) formik.handleSubmit(e);
+          }}
+          noValidate
+          className="flex flex-col gap-4"
+        >
           {banner ? <Banner1 varian={banner.varian}>{banner.teks}</Banner1> : null}
           <KolomTeks1
             id="email"

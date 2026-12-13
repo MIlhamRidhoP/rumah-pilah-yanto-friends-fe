@@ -2,12 +2,13 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { signOut, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isSuperAdminUser, type MfaStatus } from '@green-community/types';
 import { useApi } from '@/hooks/use-api';
 import { ADMIN_PASSWORD_HINT, adminPasswordProblem, isAdminPasswordValid } from '@/lib/admin-password';
 import { formatDate } from '@/lib/format';
+import { logout } from '@/lib/session-end';
 import { cn } from '@/lib/utils';
 import { Isian, JudulHalaman, KeadaanGagal, KolomIsian, Lencana, MemuatTabel, Tombol, tampilkanToastBerhasil } from '@/components/admin-1';
 import { KolomSandi } from '../pengguna/dialog-aksi';
@@ -145,7 +146,8 @@ function KartuKataSandi() {
       setSaatIni('');
       setBaru('');
       setUlang('');
-      await signOut({ callbackUrl: '/login' });
+      // Sama seperti Keluar: cabut sesi di server, buang cache lokal, lalu signOut.
+      await logout('/login');
     },
     onError: (err) => setGalat(pesanGalat(err, 'Gagal mengganti kata sandi.'))
   });

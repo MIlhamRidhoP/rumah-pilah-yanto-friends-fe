@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Toaster } from 'sonner';
 import { ConfirmProvider } from '@/components/ui/confirm-dialog';
 import { AccessChangeNotice } from '@/components/app-shell/access-change-notice';
-import { endSession } from '@/lib/session-end';
+import { daftarkanQueryClient, endSession } from '@/lib/session-end';
 
 /**
  * When the backend refuses to refresh the session — token invalidated by a role
@@ -59,6 +59,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         }
       })
   );
+
+  daftarkanQueryClient(queryClient);
 
   return (
     // B34 (proaktif): sesi dibaca ulang tiap 4 menit (dan saat tab kembali difokuskan, bawaan), sehingga callback jwt memperbarui
