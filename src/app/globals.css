@@ -106,3 +106,56 @@
     font-size: 16px;
   }
 }
+
+/* ===== Mode gelap 1.0 (spec 2026-12-15-mode-gelap-design) =====
+   Hanya halaman bertema 1.0: dialog/sheet 1.0 dirender lewat Portal di luar Tema1, jadi variabel dipasang di <html>
+   bila halaman memuat [data-tema='1.0']. Admin tidak pernah mendapat kelas `dark` (src/lib/tema.ts). Layar gaya lama
+   tidak memuat Tema1 sehingga tetap terang. Mode terang tidak tersentuh. */
+html.dark:has([data-tema='1.0']) {
+  color-scheme: dark;
+  /* Peran tunggal: nilai gelap. */
+  --r1-krem-50: 18 18 18; /* #121212 latar halaman, abu-hitam netral */
+  --r1-kartu: 30 30 30; /* #1E1E1E kartu, sheet, dialog */
+  --r1-krem-200: 44 44 44; /* #2C2C2C garis, latar tekan */
+  --r1-pasir-200: 58 58 58; /* #3A3A3A garis kartu/chip */
+  --r1-tinta-900: 232 232 232; /* #E8E8E8 teks utama, tidak putih murni */
+  --r1-tinta-700: 189 189 189; /* #BDBDBD teks kedua */
+  --r1-tinta-500: 158 158 158; /* #9E9E9E teks redup */
+  --r1-daun-100: 32 46 38; /* #202E26 latar hijau lembut */
+  --r1-amber-100: 52 43 28; /* #342B1C latar kuning lembut */
+  --r1-amber-900: 244 200 115; /* #F4C873 teks kuning */
+  --r1-bahaya-50: 44 29 28; /* #2C1D1C */
+  --r1-bahaya-100: 56 32 30; /* #38201E */
+  --r1-bahaya-300: 104 50 45; /* #68322D garis galat */
+  --r1-langit-100: 28 38 50; /* #1C2632 latar info */
+  --r1-langit-700: 169 203 235; /* #A9CBEB teks info */
+  --r1-limau-100: 44 49 28; /* #2C311C */
+  --r1-limau-900: 213 236 138; /* #D5EC8A */
+  --r1-grafik-garis-sumbu: 64 64 64; /* #404040 */
+  --r1-lapisan-alfa: 0.65;
+}
+html.dark:has([data-tema='1.0']) body {
+  background-color: rgb(var(--r1-krem-50));
+}
+/* krem-50 sebagai teks/garis di atas hero hijau tua tetap krem terang. */
+html.dark:has([data-tema='1.0']) :is(.text-krem-50) {
+  color: rgb(246 242 231);
+}
+html.dark:has([data-tema='1.0']) :is(.border-krem-50) {
+  border-color: rgb(246 242 231);
+}
+html.dark:has([data-tema='1.0']) .border-krem-50\/10 {
+  border-color: rgb(246 242 231 / 0.1);
+}
+html.dark:has([data-tema='1.0']) .border-krem-50\/20 {
+  border-color: rgb(246 242 231 / 0.2);
+}
+html.dark:has([data-tema='1.0']) .bg-krem-50\/10 {
+  background-color: rgb(246 242 231 / 0.1);
+}
+html.dark:has([data-tema='1.0']) .stroke-krem-50 {
+  stroke: rgb(246 242 231);
+}
+html.dark:has([data-tema='1.0']) .focus-visible\:ring-krem-50:focus-visible {
+  --tw-ring-color: rgb(246 242 231);
+}
