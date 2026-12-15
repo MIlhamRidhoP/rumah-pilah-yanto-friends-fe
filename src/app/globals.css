@@ -44,6 +44,8 @@
   /* lapisan = rgba(16, 36, 26, 0.45): kanal tinta/900 + alfa terpisah */
   --r1-lapisan: 16 36 26;
   --r1-lapisan-alfa: 0.45;
+  /* bayangan 1.0 = hutan-900; variabel sendiri agar tidak ikut dibalik di mode gelap */
+  --r1-bayangan: 10 64 41;
 }
 
 @layer base {
@@ -158,4 +160,51 @@ html.dark:has([data-tema='1.0']) .stroke-krem-50 {
 }
 html.dark:has([data-tema='1.0']) .focus-visible\:ring-krem-50:focus-visible {
   --tw-ring-color: rgb(246 242 231);
+}
+
+/* --- Mode gelap 1.0: warna berperan ganda ---
+   hutan-900/hutan-700/daun-600/bahaya-600 jauh lebih sering dipakai sebagai teks, garis, ikon, dan cincin fokus daripada latar.
+   Maka nilai variabelnya dibalik ke versi terang (semua varian text-/border-/ring-/stroke-/fill-/focus-visible: ikut otomatis),
+   lalu pemakaian sebagai LATAR (hero, tombol utama, tombol bahaya, gradien) dikembalikan ke warna aslinya. */
+html.dark:has([data-tema='1.0']) {
+  --r1-hutan-900: 220 239 217; /* #DCEFD9 judul hijau */
+  --r1-hutan-700: 111 207 156; /* #6FCF9C tautan, ikon, cincin fokus */
+  --r1-daun-600: 92 196 142; /* #5CC48E teks/ikon hijau */
+  --r1-bahaya-600: 255 138 128; /* #FF8A80 teks galat */
+}
+html.dark:has([data-tema='1.0']) :is(.bg-hutan-900, .hover\:bg-hutan-900:hover) { background-color: rgb(10 64 41); }
+html.dark:has([data-tema='1.0']) .bg-hutan-900\/90 { background-color: rgb(10 64 41 / 0.9); }
+html.dark:has([data-tema='1.0']) :is(.bg-hutan-700, .hover\:bg-hutan-700:hover) { background-color: rgb(21 112 73); }
+html.dark:has([data-tema='1.0']) :is(.bg-daun-600, .hover\:bg-daun-600:hover) { background-color: rgb(21 127 82); }
+html.dark:has([data-tema='1.0']) .bg-daun-600\/50 { background-color: rgb(21 127 82 / 0.5); }
+html.dark:has([data-tema='1.0']) :is(.bg-bahaya-600, .hover\:bg-bahaya-600:hover) { background-color: rgb(180 35 24); }
+html.dark:has([data-tema='1.0']) :is(.bg-bahaya-600\/90, .hover\:bg-bahaya-600\/90:hover) { background-color: rgb(180 35 24 / 0.9); }
+html.dark:has([data-tema='1.0']) .from-hutan-900 { --tw-gradient-from: rgb(10 64 41) var(--tw-gradient-from-position); }
+html.dark:has([data-tema='1.0']) .from-hutan-700 { --tw-gradient-from: rgb(21 112 73) var(--tw-gradient-from-position); }
+html.dark:has([data-tema='1.0']) .from-daun-600 { --tw-gradient-from: rgb(21 127 82) var(--tw-gradient-from-position); }
+html.dark:has([data-tema='1.0']) .to-hutan-900 { --tw-gradient-to: rgb(10 64 41) var(--tw-gradient-to-position); }
+html.dark:has([data-tema='1.0']) .to-hutan-700 { --tw-gradient-to: rgb(21 112 73) var(--tw-gradient-to-position); }
+/* Token latar yang juga dipakai sebagai latar tombol/penanda tegas: tetap warna aslinya. */
+html.dark:has([data-tema='1.0']) .bg-kuning-900 { background-color: rgb(138 91 0); }
+html.dark:has([data-tema='1.0']) .bg-langit-700 { background-color: rgb(31 78 121); }
+/* Token latar lembut yang juga dipakai sebagai teks/garis di atas hero hijau tua: tetap terang. */
+html.dark:has([data-tema='1.0']) .text-daun-100 { color: rgb(220 239 217); }
+html.dark:has([data-tema='1.0']) .text-limau-100 { color: rgb(225 242 166); }
+html.dark:has([data-tema='1.0']) .text-kuning-100 { color: rgb(253 235 203); }
+html.dark:has([data-tema='1.0']) .border-daun-100 { border-color: rgb(220 239 217); }
+html.dark:has([data-tema='1.0']) .border-limau-100 { border-color: rgb(225 242 166); }
+html.dark:has([data-tema='1.0']) .stroke-daun-100 { stroke: rgb(220 239 217); }
+html.dark:has([data-tema='1.0']) .fill-daun-100 { fill: rgb(220 239 217); }
+/* Latar lembut yang tidak memakai variabel tertukar. */
+html.dark:has([data-tema='1.0']) .bg-hutan-100 { background-color: rgb(31 61 43); } /* #1F3D2B chip hijau */
+html.dark:has([data-tema='1.0']) .bg-nonaktif-bg { background-color: rgb(36 53 43); } /* #24352B tombol nonaktif */
+/* Pulau terang (isian cerah yang tidak digelapkan): teks di dalamnya memakai nilai terang aslinya agar tetap gelap. */
+html.dark:has([data-tema='1.0']) :is(.bg-limau-400, .bg-kuning-500, .bg-kuning-300, .bg-white) {
+  --r1-tinta-900: 16 36 26;
+  --r1-tinta-700: 63 79 70;
+  --r1-tinta-500: 85 100 91;
+  --r1-hutan-900: 10 64 41;
+  --r1-hutan-700: 21 112 73;
+  --r1-daun-600: 21 127 82;
+  --r1-bahaya-600: 180 35 24;
 }
