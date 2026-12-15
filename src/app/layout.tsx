@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { Providers } from './providers';
 import { WarnaBilahSistem } from '@/components/sistem-1/warna-bilah-sistem';
+import { SinkronTema } from '@/hooks/use-tema';
+import { SKRIP_TEMA_AWAL } from '@/lib/tema';
 import './globals.css';
 
 // Inter untuk tema 1.0: hanya menyediakan variabel CSS; font bawaan halaman lama tidak berubah.
@@ -38,10 +40,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={interR1.variable}>
+    // suppressHydrationWarning: skrip tema awal menambah kelas `dark` sebelum React menghidrasi.
+    <html lang="id" className={interR1.variable} suppressHydrationWarning>
+      <head>
+        {/* Mode gelap 1.0: pasang kelas `dark` sebelum halaman dilukis agar tidak berkedip terang. */}
+        <script dangerouslySetInnerHTML={{ __html: SKRIP_TEMA_AWAL }} />
+      </head>
       <body>
         <Providers>{children}</Providers>
         <WarnaBilahSistem />
+        <SinkronTema />
       </body>
     </html>
   );
