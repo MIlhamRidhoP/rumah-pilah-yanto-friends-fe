@@ -256,9 +256,9 @@ function PeringkatLama() {
   );
 }
 
-/** Peran aktif ANGGOTA memakai Peringkat Anggota 1.0; Petugas juga (Petugas juga Anggota, dibuka dari menu Lainnya); Pengurus tetap layar lama. */
+/** Peran aktif ANGGOTA memakai Peringkat Anggota 1.0; Petugas dan Pengurus juga (dibuka dari menu Lainnya, shell staf 1.0). */
 export default function PeringkatPage() {
   const { membership } = useActiveMembership();
   const tanpaKomunitas = useTanpaKomunitas();
-  return membership?.role === 'ANGGOTA' || membership?.role === 'PETUGAS' || tanpaKomunitas ? <PeringkatAnggota1 /> : <PeringkatLama />;
+  return membership?.role === 'ANGGOTA' || membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS' || tanpaKomunitas ? <PeringkatAnggota1 /> : <PeringkatLama />;
 }

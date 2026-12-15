@@ -69,6 +69,26 @@ export function pakaiShellLainnyaPetugas1(pathname: string | null): boolean {
   return RUTE_LAINNYA_PETUGAS_1.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }
 
+/**
+ * Rute yang dibuka PENGURUS dari menu Lainnya 1.0 (Panduan, Peringkat, Jelajah, Pasar) dan Profil Komunitas (dari Peringkat/Jelajah):
+ * shell staf 1.0 (krem + menu bawah Pengurus) agar menu tidak berganti ke menu lama. Pasar tetap lihat saja (tanpa keranjang), seperti layar lama.
+ * Keranjang, Pesanan saya, dan rute kelola tidak termasuk (milik Anggota atau sudah di RUTE_PWA_1).
+ */
+const PASAR_BUKAN_LIHAT_PENGURUS = ['keranjang', 'kelola', 'pesanan', 'pesanan-saya'];
+
+export function pakaiShellLainnyaPengurus1(pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (pathname === '/app/peringkat' || pathname === '/app/linkage') return true;
+  if (pathname === '/app/pengetahuan' || (pathname.startsWith('/app/pengetahuan/') && !pathname.startsWith('/app/pengetahuan/kelola'))) return true;
+  if (pathname.startsWith('/app/komunitas/')) return true;
+  if (pathname === '/app/pasar') return true;
+  if (pathname.startsWith('/app/pasar/')) {
+    const bagian = pathname.split('/')[3];
+    return !!bagian && !PASAR_BUKAN_LIHAT_PENGURUS.includes(bagian) && pathname.split('/').length === 4;
+  }
+  return false;
+}
+
 /** Layar Anggota 1.0 yang punya bilah aksi bawah sendiri, tanpa menu bawah (detail hadiah, detail penukaran; detail event, detail post, buat post bermenu: frame 21457, 21455, 21456). */
 export function tanpaMenuAnggota1(pathname: string | null): boolean {
   // Layar Tanpa hak (Anggota) Catat hasil olahan (Petugas 1.0 frame 146723) punya Aksi bawah sendiri, tanpa menu.

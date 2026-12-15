@@ -8,6 +8,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { ChevronRight, Users } from 'lucide-react';
 import { KeadaanGagal1, KeadaanKosong1, MemuatBaris1, Tombol1 } from '@/components/pwa-1/elemen';
 import { useApi } from '@/hooks/use-api';
+import { useActiveMembership } from '@/hooks/use-active-membership';
 import { formatNumber } from '@/lib/format';
 import { AppBarDetail1, useLihatSaja1 } from './umum';
 import type { PaginatedData } from '@green-community/types';
@@ -37,6 +38,7 @@ export function Jelajah1() {
   const router = useRouter();
   const { status } = useSession();
   const lihatSaja = useLihatSaja1();
+  const { membership } = useActiveMembership();
   const q = useInfiniteQuery({
     queryKey: ['komunitas-jelajah'],
     initialPageParam: 1,
@@ -48,7 +50,7 @@ export function Jelajah1() {
 
   return (
     <div>
-      <AppBarDetail1 judul="Jelajah Komunitas" onKembali={() => router.push(lihatSaja ? '/app/lainnya' : '/app/komunitas')} />
+      <AppBarDetail1 judul="Jelajah Komunitas" onKembali={() => router.push(lihatSaja || membership?.role === 'PENGURUS' ? '/app/lainnya' : '/app/komunitas')} />
       <div className="flex flex-col gap-3.5 px-5 pb-6 pt-1">
         <p className="text-sm text-tinta-500">Temukan komunitas lain</p>
         {q.isLoading ? (

@@ -11,7 +11,8 @@ export default function PengetahuanDetailPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const { membership } = useActiveMembership();
-  if (membership?.role === 'ANGGOTA' || membership?.role === 'PETUGAS') {
+  // Pengurus ikut tampilan 1.0 (dibuka dari menu Lainnya: Panduan), sama dengan Anggota dan Petugas.
+  if (membership?.role === 'ANGGOTA' || membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS') {
     return (
       <div>
         <AppBarDetail1 judul="Pengetahuan" onKembali={() => router.push('/app/pengetahuan')} />

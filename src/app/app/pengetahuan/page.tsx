@@ -22,11 +22,23 @@ function PengetahuanContent() {
   const initialKind = KNOWLEDGE_KINDS.find((k) => k === jenis);
   const tanpaKomunitas = useTanpaKomunitas();
   // Anggota 1.0 (Pengetahuan 21458): data lewat sesi login.
-  // Petugas (menu Lainnya) juga memakai tampilan Anggota 1.0; kembali ke menu Lainnya. Pengurus tetap tampilan lama (tombol Kelola Konten).
-  if (membership?.role === 'ANGGOTA' || membership?.role === 'PETUGAS' || tanpaKomunitas) {
+  // Petugas dan Pengurus (menu Lainnya) juga memakai tampilan Anggota 1.0; kembali ke menu Lainnya. Pengurus tetap punya tautan Kelola konten.
+  const staf = membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS';
+  if (membership?.role === 'ANGGOTA' || staf || tanpaKomunitas) {
     return (
       <div>
-        <AppBarDetail1 judul="Pengetahuan" onKembali={() => router.push(membership?.role === 'PETUGAS' ? '/app/lainnya' : '/app')} />
+        <AppBarDetail1 judul="Pengetahuan" onKembali={() => router.push(staf ? '/app/lainnya' : '/app')} />
+        {membership?.role === 'PENGURUS' ? (
+          <div className="px-5 pb-1">
+            <Link
+              href="/app/pengetahuan/kelola"
+              className="flex min-h-[52px] items-center gap-3 rounded-r1-20 border border-krem-200 bg-kartu px-4 text-sm font-bold text-hutan-700 hover:bg-krem-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700"
+            >
+              <FileEdit className="h-5 w-5 shrink-0" aria-hidden="true" />
+              Kelola konten komunitas
+            </Link>
+          </div>
+        ) : null}
         <PengetahuanDaftarAnggota1 initialKind={initialKind} kode={kode} />
       </div>
     );

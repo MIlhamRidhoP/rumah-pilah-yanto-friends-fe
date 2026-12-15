@@ -124,6 +124,6 @@ function ProdukDetailLama() {
 /** Peran aktif ANGGOTA memakai Pasar detail 1.0; Petugas juga (lihat saja: tanpa keranjang); Pengurus tetap layar lama. */
 export default function ProdukDetailPage() {
   const { membership } = useActiveMembership();
-  if (membership?.role === 'PETUGAS') return <ProdukDetailAnggota1 lihatSaja />;
+  if (membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS') return <ProdukDetailAnggota1 lihatSaja />;
   return membership?.role === 'ANGGOTA' ? <ProdukDetailAnggota1 /> : <ProdukDetailLama />;
 }
