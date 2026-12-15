@@ -98,3 +98,11 @@
     box-shadow: none !important;
   }
 }
+
+/* HP (layar sentuh): iOS Safari memperbesar layar bila kolom isian berhuruf < 16px diketuk. Di dalam tema 1.0, kolom bergaya kecil
+   dinaikkan ke 16px hanya di perangkat sentuh; desktop tetap ukuran Figma. Kolom berhuruf besar (mis. kotak OTP) tidak tersentuh. */
+@media (pointer: coarse) {
+  [data-tema='1.0'] :is(input, textarea, select):is(.text-xs, .text-sm, .text-\[13px\], .text-\[14px\], .text-\[15px\]) {
+    font-size: 16px;
+  }
+}
