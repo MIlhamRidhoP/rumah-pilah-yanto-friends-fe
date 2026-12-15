@@ -140,25 +140,25 @@ html.dark:has([data-tema='1.0']) body {
   background-color: rgb(var(--r1-krem-50));
 }
 /* krem-50 sebagai teks/garis di atas hero hijau tua tetap krem terang. */
-html.dark:has([data-tema='1.0']) :is(.text-krem-50) {
+:where(html.dark:has([data-tema='1.0'])) :is(.text-krem-50) {
   color: rgb(246 242 231);
 }
-html.dark:has([data-tema='1.0']) :is(.border-krem-50) {
+:where(html.dark:has([data-tema='1.0'])) :is(.border-krem-50) {
   border-color: rgb(246 242 231);
 }
-html.dark:has([data-tema='1.0']) .border-krem-50\/10 {
+:where(html.dark:has([data-tema='1.0'])) .border-krem-50\/10 {
   border-color: rgb(246 242 231 / 0.1);
 }
-html.dark:has([data-tema='1.0']) .border-krem-50\/20 {
+:where(html.dark:has([data-tema='1.0'])) .border-krem-50\/20 {
   border-color: rgb(246 242 231 / 0.2);
 }
-html.dark:has([data-tema='1.0']) .bg-krem-50\/10 {
+:where(html.dark:has([data-tema='1.0'])) .bg-krem-50\/10 {
   background-color: rgb(246 242 231 / 0.1);
 }
-html.dark:has([data-tema='1.0']) .stroke-krem-50 {
+:where(html.dark:has([data-tema='1.0'])) .stroke-krem-50 {
   stroke: rgb(246 242 231);
 }
-html.dark:has([data-tema='1.0']) .focus-visible\:ring-krem-50:focus-visible {
+:where(html.dark:has([data-tema='1.0'])) .focus-visible\:ring-krem-50:focus-visible {
   --tw-ring-color: rgb(246 242 231);
 }
 
@@ -172,34 +172,34 @@ html.dark:has([data-tema='1.0']) {
   --r1-daun-600: 92 196 142; /* #5CC48E teks/ikon hijau */
   --r1-bahaya-600: 255 138 128; /* #FF8A80 teks galat */
 }
-html.dark:has([data-tema='1.0']) :is(.bg-hutan-900, .hover\:bg-hutan-900:hover) { background-color: rgb(10 64 41); }
-html.dark:has([data-tema='1.0']) .bg-hutan-900\/90 { background-color: rgb(10 64 41 / 0.9); }
-html.dark:has([data-tema='1.0']) :is(.bg-hutan-700, .hover\:bg-hutan-700:hover) { background-color: rgb(21 112 73); }
-html.dark:has([data-tema='1.0']) :is(.bg-daun-600, .hover\:bg-daun-600:hover) { background-color: rgb(21 127 82); }
-html.dark:has([data-tema='1.0']) .bg-daun-600\/50 { background-color: rgb(21 127 82 / 0.5); }
-html.dark:has([data-tema='1.0']) :is(.bg-bahaya-600, .hover\:bg-bahaya-600:hover) { background-color: rgb(180 35 24); }
-html.dark:has([data-tema='1.0']) :is(.bg-bahaya-600\/90, .hover\:bg-bahaya-600\/90:hover) { background-color: rgb(180 35 24 / 0.9); }
-html.dark:has([data-tema='1.0']) .from-hutan-900 { --tw-gradient-from: rgb(10 64 41) var(--tw-gradient-from-position); }
-html.dark:has([data-tema='1.0']) .from-hutan-700 { --tw-gradient-from: rgb(21 112 73) var(--tw-gradient-from-position); }
-html.dark:has([data-tema='1.0']) .from-daun-600 { --tw-gradient-from: rgb(21 127 82) var(--tw-gradient-from-position); }
-html.dark:has([data-tema='1.0']) .to-hutan-900 { --tw-gradient-to: rgb(10 64 41) var(--tw-gradient-to-position); }
-html.dark:has([data-tema='1.0']) .to-hutan-700 { --tw-gradient-to: rgb(21 112 73) var(--tw-gradient-to-position); }
+:where(html.dark:has([data-tema='1.0'])) .bg-hutan-900, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-hutan-900:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(10 64 41); }
+:where(html.dark:has([data-tema='1.0'])) .bg-hutan-900\/90 { background-color: rgb(10 64 41 / 0.9); }
+:where(html.dark:has([data-tema='1.0'])) .bg-hutan-700, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-hutan-700:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(21 112 73); }
+:where(html.dark:has([data-tema='1.0'])) .bg-daun-600, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-daun-600:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(21 127 82); }
+:where(html.dark:has([data-tema='1.0'])) .bg-daun-600\/50 { background-color: rgb(21 127 82 / 0.5); }
+:where(html.dark:has([data-tema='1.0'])) .bg-bahaya-600, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-bahaya-600:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(180 35 24); }
+:where(html.dark:has([data-tema='1.0'])) .bg-bahaya-600\/90, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-bahaya-600\/90:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(180 35 24 / 0.9); }
+:where(html.dark:has([data-tema='1.0'])) .from-hutan-900 { --tw-gradient-from: rgb(10 64 41) var(--tw-gradient-from-position); }
+:where(html.dark:has([data-tema='1.0'])) .from-hutan-700 { --tw-gradient-from: rgb(21 112 73) var(--tw-gradient-from-position); }
+:where(html.dark:has([data-tema='1.0'])) .from-daun-600 { --tw-gradient-from: rgb(21 127 82) var(--tw-gradient-from-position); }
+:where(html.dark:has([data-tema='1.0'])) .to-hutan-900 { --tw-gradient-to: rgb(10 64 41) var(--tw-gradient-to-position); }
+:where(html.dark:has([data-tema='1.0'])) .to-hutan-700 { --tw-gradient-to: rgb(21 112 73) var(--tw-gradient-to-position); }
 /* Token latar yang juga dipakai sebagai latar tombol/penanda tegas: tetap warna aslinya. */
-html.dark:has([data-tema='1.0']) .bg-kuning-900 { background-color: rgb(138 91 0); }
-html.dark:has([data-tema='1.0']) .bg-langit-700 { background-color: rgb(31 78 121); }
+:where(html.dark:has([data-tema='1.0'])) .bg-kuning-900 { background-color: rgb(138 91 0); }
+:where(html.dark:has([data-tema='1.0'])) .bg-langit-700 { background-color: rgb(31 78 121); }
 /* Token latar lembut yang juga dipakai sebagai teks/garis di atas hero hijau tua: tetap terang. */
-html.dark:has([data-tema='1.0']) .text-daun-100 { color: rgb(220 239 217); }
-html.dark:has([data-tema='1.0']) .text-limau-100 { color: rgb(225 242 166); }
-html.dark:has([data-tema='1.0']) .text-kuning-100 { color: rgb(253 235 203); }
-html.dark:has([data-tema='1.0']) .border-daun-100 { border-color: rgb(220 239 217); }
-html.dark:has([data-tema='1.0']) .border-limau-100 { border-color: rgb(225 242 166); }
-html.dark:has([data-tema='1.0']) .stroke-daun-100 { stroke: rgb(220 239 217); }
-html.dark:has([data-tema='1.0']) .fill-daun-100 { fill: rgb(220 239 217); }
+:where(html.dark:has([data-tema='1.0'])) .text-daun-100 { color: rgb(220 239 217); }
+:where(html.dark:has([data-tema='1.0'])) .text-limau-100 { color: rgb(225 242 166); }
+:where(html.dark:has([data-tema='1.0'])) .text-kuning-100 { color: rgb(253 235 203); }
+:where(html.dark:has([data-tema='1.0'])) .border-daun-100 { border-color: rgb(220 239 217); }
+:where(html.dark:has([data-tema='1.0'])) .border-limau-100 { border-color: rgb(225 242 166); }
+:where(html.dark:has([data-tema='1.0'])) .stroke-daun-100 { stroke: rgb(220 239 217); }
+:where(html.dark:has([data-tema='1.0'])) .fill-daun-100 { fill: rgb(220 239 217); }
 /* Latar lembut yang tidak memakai variabel tertukar. */
-html.dark:has([data-tema='1.0']) .bg-hutan-100 { background-color: rgb(31 61 43); } /* #1F3D2B chip hijau */
-html.dark:has([data-tema='1.0']) .bg-nonaktif-bg { background-color: rgb(36 53 43); } /* #24352B tombol nonaktif */
+:where(html.dark:has([data-tema='1.0'])) .bg-hutan-100 { background-color: rgb(34 50 41); } /* #223229 chip hijau */
+:where(html.dark:has([data-tema='1.0'])) .bg-nonaktif-bg { background-color: rgb(44 44 44); } /* #2C2C2C tombol nonaktif */
 /* Pulau terang (isian cerah yang tidak digelapkan): teks di dalamnya memakai nilai terang aslinya agar tetap gelap. */
-html.dark:has([data-tema='1.0']) :is(.bg-limau-400, .bg-kuning-500, .bg-kuning-300, .bg-white) {
+:where(html.dark:has([data-tema='1.0'])) :is(.bg-limau-400, .bg-kuning-500, .bg-kuning-300, .bg-white):where(:not([aria-disabled='true']):not(:disabled)) {
   --r1-tinta-900: 16 36 26;
   --r1-tinta-700: 63 79 70;
   --r1-tinta-500: 85 100 91;

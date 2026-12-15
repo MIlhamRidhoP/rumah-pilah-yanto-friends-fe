@@ -57,11 +57,15 @@ export function SinkronTema(): null {
     const segarkan = () => terapkan(pathname);
     segarkan();
     const kueri = window.matchMedia(KUERI_GELAP);
-    kueri.addEventListener('change', segarkan);
+    // Safari < 14 hanya punya addListener/removeListener.
+    const pasang = typeof kueri.addEventListener === 'function';
+    if (pasang) kueri.addEventListener('change', segarkan);
+    else kueri.addListener(segarkan);
     window.addEventListener(EVENT_TEMA, segarkan);
     window.addEventListener('storage', segarkan);
     return () => {
-      kueri.removeEventListener('change', segarkan);
+      if (pasang) kueri.removeEventListener('change', segarkan);
+      else kueri.removeListener(segarkan);
       window.removeEventListener(EVENT_TEMA, segarkan);
       window.removeEventListener('storage', segarkan);
     };
