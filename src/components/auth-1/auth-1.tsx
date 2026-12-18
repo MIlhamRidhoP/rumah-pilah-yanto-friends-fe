@@ -161,11 +161,12 @@ export const KolomSandi1 = React.forwardRef<HTMLInputElement, KolomProps & Omit<
             type="button"
             disabled={nonaktif}
             aria-pressed={terlihat}
+            aria-label={terlihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
             onClick={() => setTerlihat((v) => !v)}
-            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[22px] px-2.5 text-sm font-semibold text-hutan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 disabled:text-tinta-700"
+            className="flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-[22px] text-sm font-semibold text-hutan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 disabled:text-tinta-700 min-[400px]:w-auto min-[400px]:px-2.5"
           >
             {terlihat ? <EyeOff aria-hidden="true" className="h-5 w-5" /> : <Eye aria-hidden="true" className="h-5 w-5" />}
-            {terlihat ? 'Sembunyikan' : 'Tampilkan'}
+            <span className="sr-only min-[400px]:not-sr-only">{terlihat ? 'Sembunyikan' : 'Tampilkan'}</span>
           </button>
         </div>
         <BarisBantuan id={id} bantuan={bantuan} galat={galat} />
@@ -235,9 +236,26 @@ export function TombolOutlineAksi1({ children, className, ...props }: React.Butt
 }
 
 /** Tautan / Teks (node 70724): tinggi 44, teks 16/600 hutan/700, di tengah. */
-export function TautanTeks1({ href, children }: { href: string; children: React.ReactNode }) {
+export function TautanTeks1({
+  href,
+  children,
+  onClick,
+  className
+}: {
+  href: string;
+  children: React.ReactNode;
+  onClick?: () => void;
+  className?: string;
+}) {
   return (
-    <Link href={href} className="flex min-h-11 items-center justify-center rounded-lg px-2 text-base font-semibold text-hutan-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
+    <Link
+      href={href}
+      onClick={onClick}
+      className={cn(
+        'flex min-h-11 items-center justify-center rounded-lg px-2 text-base font-semibold text-hutan-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700',
+        className
+      )}
+    >
       {children}
     </Link>
   );
