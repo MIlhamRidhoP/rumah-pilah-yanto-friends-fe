@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useApi } from '@/hooks/use-api';
+import { useApi, useApiBerkas } from '@/hooks/use-api';
 import { AreaIsian, DialogFormulir, Isian, KotakDampak, Tombol, tampilkanToastBerhasil } from '@/components/admin-1';
 import { unduhBlob } from '@/lib/csv';
 import { formatNumber } from '@/lib/format';
@@ -24,6 +24,7 @@ export function DialogImporCsv({ buka, onBukaBerubah }: { buka: boolean; onBukaB
 
 function IsiImpor({ onBukaBerubah }: { onBukaBerubah: (b: boolean) => void }) {
   const api = useApi();
+  const apiBerkas = useApiBerkas();
   const queryClient = useQueryClient();
   const idCsv = useId();
   const inputBerkas = useRef<HTMLInputElement>(null);
@@ -46,8 +47,8 @@ function IsiImpor({ onBukaBerubah }: { onBukaBerubah: (b: boolean) => void }) {
   });
 
   const unduhTemplat = useMutation({
-    mutationFn: () => api<{ filename: string; csv: string }>('/waste-catalog/import/template'),
-    onSuccess: (t) => unduhBlob(new Blob([t.csv], { type: 'text/csv;charset=utf-8' }), t.filename),
+    mutationFn: () => apiBerkas('/waste-catalog/import/template'),
+    onSuccess: (t) => unduhBlob(t.blob, t.namaBerkas ?? 'templat-katalog-acuan.csv'),
     onError: (err) => setGalat(pesanGalat(err, 'Templat gagal diunduh.'))
   });
 
