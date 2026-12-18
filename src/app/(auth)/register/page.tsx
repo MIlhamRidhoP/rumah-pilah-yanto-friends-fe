@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { ApiError } from '@/lib/api-client';
 import { catatKirim, detikTunggu, kodeGalatAuth, PESAN_JARINGAN, pesanTerlaluBanyak, REGISTER_NAME_STORAGE_KEY } from '@/lib/auth-kode';
-import { LOGIN_EMAIL_STORAGE_KEY, REGISTER_EMAIL_STORAGE_KEY, savePendingEmail } from '@/lib/pending-email';
+import { clearPendingEmail, LOGIN_EMAIL_STORAGE_KEY, readPendingEmail, REGISTER_EMAIL_STORAGE_KEY, savePendingEmail } from '@/lib/pending-email';
 import { registerUser } from '@/lib/register-api';
 import {
   Banner1,
@@ -88,7 +88,13 @@ export default function RegisterPage() {
     }
   });
 
-  const { values, touched, errors } = formik;
+  const { values, touched, errors, setFieldValue } = formik;
+  useEffect(() => {
+    const namaTersimpan = readPendingEmail(REGISTER_NAME_STORAGE_KEY);
+    const emailTersimpan = readPendingEmail(REGISTER_EMAIL_STORAGE_KEY);
+    if (namaTersimpan) void setFieldValue('name', namaTersimpan, false);
+    if (emailTersimpan) void setFieldValue('email', emailTersimpan, false);
+  }, [setFieldValue]);
   const tampil = (k: keyof typeof values) => (touched[k] ? (errors[k] as string | undefined) : undefined);
   const galatEmail = tampil('email') ?? galatServer.email ?? null;
   const galatTelepon = tampil('phone') ?? galatServer.phone ?? null;
@@ -103,8 +109,14 @@ export default function RegisterPage() {
     if (galatServer.banner?.jaringan !== true && Object.keys(galatServer).length > 0) setGalatServer({});
   }
 
+  function bersihkanDrafDaftar() {
+    clearPendingEmail(REGISTER_EMAIL_STORAGE_KEY);
+    clearPendingEmail(REGISTER_NAME_STORAGE_KEY);
+  }
+
   function keLoginDenganEmail() {
     savePendingEmail(LOGIN_EMAIL_STORAGE_KEY, values.email.trim());
+    bersihkanDrafDaftar();
   }
 
   const namaValid = touched.name && !errors.name && values.name.trim().length > 0;
@@ -113,7 +125,7 @@ export default function RegisterPage() {
   return (
     <LayarAuth1>
       <HeroAuth1 judul="Buat akun baru" subjudul="Isi data Anda untuk mulai memilah sampah." />
-      <KartuAuth1 className="pb-0">
+      <KartuAuth1>
         <form method="post" action="/register" onSubmit={(e) => (memuat ? e.preventDefault() : formik.handleSubmit(e))} noValidate className="flex flex-1 flex-col gap-4">
           {banner ? <Banner1 varian={banner.varian}>{banner.teks}</Banner1> : null}
           <KolomTeks1
@@ -189,8 +201,7 @@ export default function RegisterPage() {
             onBlur={formik.handleBlur}
           />
           {jaringan ? <p className="text-sm text-tinta-500">Data Anda masih tersimpan di layar ini.</p> : null}
-          {/* Layar panjang: tombol utama menempel di dasar layar (catatan frame 76271-76278). */}
-          <div className="sticky bottom-0 -mx-6 flex flex-col gap-1 border-t border-pasir-200 bg-kartu px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+          <div className="mt-2 flex flex-col gap-1">
             <TombolAuth1 type="submit" memuat={memuat}>
               {jaringan ? 'Coba lagi' : 'Daftar'}
             </TombolAuth1>
@@ -203,7 +214,9 @@ export default function RegisterPage() {
                 Masuk dengan email ini
               </TombolOutlineAuth1>
             ) : (
-              <TautanTeks1 href="/login">Sudah punya akun? Masuk</TautanTeks1>
+              <TautanTeks1 href="/login" onClick={bersihkanDrafDaftar}>
+                Sudah punya akun? Masuk
+              </TautanTeks1>
             )}
           </div>
           {/* Jalan masuk ke Daftar komunitas sesuai frame 249343 "Daftar akun / Normal · jalan masuk Daftar komunitas", di bawah tautan Masuk. */}

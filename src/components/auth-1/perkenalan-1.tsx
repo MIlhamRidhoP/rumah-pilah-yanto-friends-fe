@@ -23,19 +23,23 @@ export function PerkenalanPeran1() {
   const [aktif, setAktif] = React.useState(0);
   const [jeda, setJeda] = React.useState(false);
   const jalurRef = React.useRef<HTMLDivElement>(null);
+  const kunciGulirSampaiRef = React.useRef(0);
 
   // Slide aktif mengikuti posisi gulir (geser jari atau tombol titik).
   const ikutiGulir = React.useCallback(() => {
+    if (Date.now() < kunciGulirSampaiRef.current) return;
     const el = jalurRef.current;
-    if (!el) return;
+    if (!el || el.clientWidth === 0) return;
     const i = Math.round(el.scrollLeft / el.clientWidth);
     setAktif((lama) => (lama === i ? lama : i));
   }, []);
 
   const keSlide = React.useCallback((i: number) => {
+    setAktif(i);
     const el = jalurRef.current;
     if (!el) return;
     const halus = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    kunciGulirSampaiRef.current = halus ? Date.now() + 450 : 0;
     el.scrollTo({ left: i * el.clientWidth, behavior: halus ? 'smooth' : 'auto' });
   }, []);
 

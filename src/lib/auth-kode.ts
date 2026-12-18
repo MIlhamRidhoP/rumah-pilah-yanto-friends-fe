@@ -77,6 +77,10 @@ export const JEDA_KIRIM_ULANG_DETIK = 60;
 export const BATAS_KIRIM_PER_JAM = 3;
 const SATU_JAM_MS = 60 * 60 * 1000;
 
+const parsedOtpTtl = Number(process.env.NEXT_PUBLIC_OTP_TTL_MINUTES);
+/** Masa berlaku OTP yang ditampilkan pada layar verifikasi (menit, selaras dengan OTP_TTL_MINUTES di BE). */
+export const OTP_TTL_MENIT = Number.isInteger(parsedOtpTtl) && parsedOtpTtl >= 1 && parsedOtpTtl <= 60 ? parsedOtpTtl : 10;
+
 export type JenisKirim = 'daftar' | 'reset';
 
 function kunciKirim(jenis: JenisKirim, email: string): string {

@@ -28,7 +28,15 @@ export function KotakOtp1({
   autoFocus?: boolean;
 }) {
   const refs = React.useRef<(HTMLInputElement | null)[]>([]);
+  const focusedOnce = React.useRef(false);
   const digit = Array.from({ length: PANJANG }, (_, i) => nilai[i] ?? '');
+
+  React.useEffect(() => {
+    if (autoFocus && !nonaktif && !focusedOnce.current) {
+      focusedOnce.current = true;
+      refs.current[0]?.focus();
+    }
+  }, [autoFocus, nonaktif]);
 
   function isi(mulai: number, bersih: string) {
     const next = [...digit];
@@ -44,7 +52,7 @@ export function KotakOtp1({
 
   function ubah(i: number, mentah: string) {
     const bersih = mentah.replace(/\D/g, '');
-    if (bersih.length > 1) return isi(i, bersih);
+    if (bersih.length > 1) return isi(bersih.length >= PANJANG ? 0 : i, bersih);
     const next = [...digit];
     next[i] = bersih.slice(-1);
     onUbah(next.join(''));
@@ -59,8 +67,10 @@ export function KotakOtp1({
       onUbah(next.join(''));
       refs.current[i - 1]?.focus();
     } else if (e.key === 'ArrowLeft' && i > 0) {
+      e.preventDefault();
       refs.current[i - 1]?.focus();
     } else if (e.key === 'ArrowRight' && i < PANJANG - 1) {
+      e.preventDefault();
       refs.current[i + 1]?.focus();
     }
   }
@@ -69,12 +79,12 @@ export function KotakOtp1({
     const bersih = e.clipboardData.getData('text').replace(/\D/g, '');
     if (!bersih) return;
     e.preventDefault();
-    isi(i, bersih);
+    isi(bersih.length >= PANJANG ? 0 : i, bersih);
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label="Kode 6 angka" aria-describedby={galat || bantuan ? `${id}-bantuan` : undefined} className="flex gap-2">
+      <div role="group" aria-label="Kode 6 angka" aria-describedby={galat || bantuan ? `${id}-bantuan` : undefined} className="flex gap-1.5 sm:gap-2">
         {digit.map((d, i) => (
           <input
             key={i}
@@ -96,7 +106,7 @@ export function KotakOtp1({
             onPaste={(e) => tempel(i, e)}
             onFocus={(e) => e.target.select()}
             className={cn(
-              'h-14 min-w-11 flex-1 rounded-[14px] border-[1.5px] text-center text-2xl font-bold text-tinta-900 outline-none focus:border-[2.5px] focus:border-daun-600 disabled:bg-krem-200 disabled:text-tinta-700',
+              'h-14 w-full min-w-0 flex-1 rounded-[14px] border-[1.5px] text-center text-2xl font-bold text-tinta-900 outline-none focus:border-[2.5px] focus:border-daun-600 disabled:bg-krem-200 disabled:text-tinta-700',
               galat ? 'border-bahaya-600 bg-bahaya-50' : d ? 'border-garis-kolom bg-kartu' : 'border-garis-kolom bg-krem-50'
             )}
           />

@@ -10,13 +10,14 @@ import {
   detikTunggu,
   JEDA_KIRIM_ULANG_DETIK,
   kodeGalatAuth,
+  OTP_TTL_MENIT,
   PESAN_JARINGAN,
   pesanTerlaluBanyak,
   samarkanEmail,
   sisaJedaKirim
 } from '@/lib/auth-kode';
 import { clearPendingEmail, readPendingEmail, RESET_EMAIL_STORAGE_KEY, savePendingEmail } from '@/lib/pending-email';
-import { Banner1, HeroAuth1, KartuAuth1, LayarAuth1, TombolAuth1, TombolTautan1, type VarianBannerAuth } from '@/components/auth-1/auth-1';
+import { Banner1, HeroAuth1, KartuAuth1, LayarAuth1, TautanTeks1, TombolAuth1, TombolTautan1, type VarianBannerAuth } from '@/components/auth-1/auth-1';
 import { KotakOtp1 } from '@/components/auth-1/otp-auth-1';
 
 const PESAN_KODE_SALAH = 'Kode salah atau sudah tidak berlaku. Periksa lagi, atau minta kode baru.';
@@ -85,7 +86,6 @@ export function VerifyOtpForm() {
     try {
       const { resetToken } = await verifyOtp(email, kode);
       sessionStorage.setItem(RESET_TOKEN_STORAGE_KEY, resetToken);
-      clearPendingEmail(RESET_EMAIL_STORAGE_KEY);
       router.push('/forgot-password/reset');
     } catch (err) {
       setMemeriksa(false);
@@ -133,11 +133,17 @@ export function VerifyOtpForm() {
     : galatKode
       ? 'Salah ketik? Ketik lagi dari awal, atau minta kode baru.'
       : batas
-        ? 'Kode terakhir masih berlaku sampai 10 menit sejak dikirim.'
+        ? `Kode terakhir masih berlaku sampai ${OTP_TTL_MENIT} menit sejak dikirim.`
         : terkirimUlang
           ? 'Cek juga folder spam. Kode lama tidak bisa dipakai lagi.'
           : 'Belum menerima kode? Cek folder spam, atau tunggu sebentar.';
-  const labelKirim = batas ? 'Kirim ulang kode (belum bisa)' : cooldown > 0 ? `Kirim ulang kode (${cooldown} detik)` : 'Kirim ulang kode';
+  const labelKirim = mengirim
+    ? 'Mengirim ulang kode...'
+    : batas
+      ? 'Kirim ulang kode (belum bisa)'
+      : cooldown > 0
+        ? `Kirim ulang kode (${cooldown} detik)`
+        : 'Kirim ulang kode';
   const bannerAkhir: { varian: VarianBannerAuth; teks: string } | null =
     banner ??
     (terkirimUlang ? { varian: 'sukses', teks: `Kode baru sudah dikirim ke ${samarkanEmail(email)}.` } : null) ??
@@ -159,14 +165,14 @@ export function VerifyOtpForm() {
         >
           {bannerAkhir ? <Banner1 varian={bannerAkhir.varian}>{bannerAkhir.teks}</Banner1> : null}
           <p className="text-base text-tinta-900">
-            Jika email ini terdaftar, kami sudah mengirim kode 6 angka ke {samarkanEmail(email)}. Kode berlaku 10 menit.
+            Jika email ini terdaftar, kami sudah mengirim kode 6 angka ke {samarkanEmail(email)}. Kode berlaku {OTP_TTL_MENIT} menit.
           </p>
           <KotakOtp1
             id="kode"
             nilai={kode}
             onUbah={ubahKode}
             galat={galatKode}
-            bantuan={galatKode ? undefined : 'Ketik 6 angka dari pesan yang kami kirim.'}
+            bantuan={galatKode ? undefined : 'Ketik atau tempel 6 angka dari email yang kami kirim.'}
             nonaktif={memeriksa}
             autoFocus
           />
@@ -178,6 +184,12 @@ export function VerifyOtpForm() {
           <TombolTautan1 nonaktif={batas || cooldown > 0 || mengirim} onClick={() => void kirimUlang()}>
             {labelKirim}
           </TombolTautan1>
+          <div className="flex flex-col gap-0.5 border-t border-pasir-200 pt-2">
+            <TautanTeks1 href="/forgot-password">Ubah email</TautanTeks1>
+            <TautanTeks1 href="/login" onClick={() => clearPendingEmail(RESET_EMAIL_STORAGE_KEY)}>
+              Kembali ke halaman masuk
+            </TautanTeks1>
+          </div>
         </form>
       </KartuAuth1>
     </LayarAuth1>

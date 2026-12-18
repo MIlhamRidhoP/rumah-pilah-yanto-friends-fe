@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { isSessionEnding } from '@/lib/session-end';
 
 const THROTTLE_MS = 30_000;
 
@@ -23,8 +24,10 @@ export function SessionRefresher() {
     if (status !== 'authenticated') return;
 
     const refresh = () => {
+      if (isSessionEnding()) return;
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-      const now = Date.now();
+      if (isSessionEnding()) return;
+    const now = Date.now();
       if (now - lastRunRef.current < THROTTLE_MS) return;
       lastRunRef.current = now;
       void update({ refresh: true });
@@ -46,6 +49,7 @@ export function SessionRefresher() {
       lastRunRef.current = Date.now();
       return;
     }
+    if (isSessionEnding()) return;
     const now = Date.now();
     if (now - lastRunRef.current < THROTTLE_MS) return;
     lastRunRef.current = now;
