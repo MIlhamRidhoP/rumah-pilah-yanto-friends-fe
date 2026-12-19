@@ -1,7 +1,7 @@
 'use client';
 
 import { syaratSetorBerlaku } from '@/lib/syarat-tarik';
-import { useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
@@ -30,9 +30,14 @@ import gaya from '@/components/auth-1/auth-1.module.css';
 const NAMA_HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const NAMA_HARI_PENUH = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-function sapaan1(): string {
-  // Jam WIB (sama di server dan klien; server Next bisa UTC).
-  return sapaanWib();
+const tanpaLangganan = () => () => {};
+
+/**
+ * Sapaan menurut jam WIB, hanya diisi di peramban. /app dirender statis saat build, jadi sapaan yang ikut dirender di sana
+ * membeku pada jam build dan berbeda dari jam pengguna (galat hydration React #425).
+ */
+function useSapaan1(): string {
+  return useSyncExternalStore(tanpaLangganan, sapaanWib, () => '');
 }
 
 /** Lonceng notifikasi 44 px (node 18726); kunci query sama dengan NotificationBellLink supaya satu permintaan dipakai bersama. */
@@ -82,6 +87,7 @@ function Sapaan1({ gelap }: { gelap?: boolean }) {
   const { data: session } = useSession();
   const nama = session?.user?.name ?? '';
   const foto = session?.user?.avatarUrl;
+  const sapaan = useSapaan1();
   return (
     <div className={cn('flex items-center justify-between', gelap && 'h-12')}>
       <Link href="/app/akun" aria-label="Akun saya" className="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-limau-400">
@@ -94,7 +100,7 @@ function Sapaan1({ gelap }: { gelap?: boolean }) {
           )}
         </span>
         <span className="min-w-0">
-          <span className={cn('block text-xs', gelap ? 'text-hutan-100' : 'text-tinta-500')}>{sapaan1()},</span>
+          <span className={cn('block text-xs', gelap ? 'text-hutan-100' : 'text-tinta-500')}>{sapaan ? `${sapaan},` : '\u00a0'}</span>
           <span className={cn('block truncate text-lg font-bold leading-[22px]', gelap ? 'text-white' : 'text-tinta-900')}>{nama}</span>
         </span>
       </Link>
