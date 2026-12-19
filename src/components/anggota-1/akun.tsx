@@ -11,11 +11,13 @@ import { DeleteAccountDialog } from '@/components/account/delete-account-dialog'
 import { MfaSettingsCard } from '@/components/account/mfa-settings-card';
 import { RoleSwitcherChip } from '@/components/app-shell/role-switcher-chip';
 import { LencanaLevel1, levelUntukPoin } from './lencana-level';
-import { Tombol1 } from '@/components/pwa-1/elemen';
+import { Chip1, Tombol1 } from '@/components/pwa-1/elemen';
 import { SheetBawah1 } from '@/components/pwa-1/sheet';
 import { usePasangAplikasi } from '@/components/pwa-1/pasang';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
+import { useTema } from '@/hooks/use-tema';
+import type { PilihanTema } from '@/lib/tema';
 import { useJumlahPengajuanKoreksi } from '@/hooks/use-correction-requests';
 import { useMarketSummary } from '@/hooks/use-market';
 import { ApiError } from '@/lib/api-client';
@@ -108,6 +110,30 @@ function KartuAkses1({ ikon, judul, sub, href, onKlik }: { ikon: React.ReactNode
 }
 
 /** Akun Anggota 1.0 (frame 23530, dialog Hapus 73126, dialog Keluar 72997). Alur data sama dengan layar lama. Peran PETUGAS/PENGURUS memakai tata letak yang sama tanpa Level, dengan tautan kelola (Akun Petugas 45479, Akun Pengurus 100237). */
+const PILIHAN_TAMPILAN: { nilai: PilihanTema; label: string }[] = [
+  { nilai: 'sistem', label: 'Ikuti HP' },
+  { nilai: 'terang', label: 'Terang' },
+  { nilai: 'gelap', label: 'Gelap' }
+];
+
+function GrupTampilan1({ staf }: { staf: boolean }) {
+  const { pilihan, setPilihan } = useTema();
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 id="akun-tampilan" className={staf ? 'text-sm font-bold text-tinta-500' : 'text-[15px] font-bold text-tinta-900'}>
+        Tampilan
+      </h2>
+      <div role="radiogroup" aria-labelledby="akun-tampilan" className="flex flex-wrap gap-2">
+        {PILIHAN_TAMPILAN.map((p) => (
+          <Chip1 key={p.nilai} role="radio" aria-checked={pilihan === p.nilai} aria-pressed={undefined} aktif={pilihan === p.nilai} onClick={() => setPilihan(p.nilai)}>
+            {p.label}
+          </Chip1>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function AkunAnggota1() {
   const { data: session, update, status: statusSesi } = useSession();
   const api = useApi();
@@ -392,6 +418,9 @@ export function AkunAnggota1() {
 
         {/* Pesanan (segmen Riwayat) dan Pengetahuan (Beranda, Jelajahi) terjangkau dari tempat lain sesuai desain; Produk saya hanya dari sini. */}
         {pasar?.ownsProducts ? <BarisTaut1 href="/app/produk-saya" ikon={<Store className="h-6 w-6" aria-hidden="true" />} judul="Produk saya" sub="Produk atas namamu (hanya baca)" /> : null}
+
+        {/* Mode gelap 1.0: pilihan tampilan per perangkat; bawaan Ikuti HP. */}
+        <GrupTampilan1 staf={staf} />
 
         {/* Pengurus tahap 4, grup Keamanan (frame 100237 "Baris / Akun": tinggi 56, lingkar ikon 36 daun/100, label 16/600, panah). Desain hanya untuk staf. */}
         {staf ? (

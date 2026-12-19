@@ -458,7 +458,8 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
   const pratinjau = useQuery({
     queryKey: ['koreksi-pratinjau', id, JSON.stringify(bodyDitunda)],
     queryFn: () => api<PratinjauKoreksi>(`/waste-transactions/${id}/correct/preview`, { method: 'POST', body: bodyDitunda }),
-    enabled: perlukanPratinjau,
+    // Sebelum baris termuat, isian yang ditunda masih kosong; BE menolak lines kosong (400).
+    enabled: perlukanPratinjau && bodyDitunda.lines.length > 0,
     retry: false,
     staleTime: 0
   });

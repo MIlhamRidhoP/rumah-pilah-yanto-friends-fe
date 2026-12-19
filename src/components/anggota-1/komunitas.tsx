@@ -587,8 +587,7 @@ function DaftarEvent1({ lihatSaja }: { lihatSaja?: boolean }) {
           <Chip1
             key={id}
             aktif={lingkup === id}
-            className="border border-krem-200 px-4 data-[a=true]:border-transparent data-[a=true]:bg-hutan-900"
-            data-a={lingkup === id}
+            className={lingkup === id ? 'border border-transparent bg-hutan-900 px-4' : 'border border-krem-200 px-4'}
             onClick={() => setLingkup(id)}
           >
             {label}

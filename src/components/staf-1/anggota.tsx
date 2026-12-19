@@ -84,7 +84,7 @@ export function useDaftarAnggota(aktif = true) {
   return useQuery({
     queryKey: kunciAnggota(membership?.komunitasId),
     queryFn: () => api<{ items: BarisAnggota[]; total: number }>(`/komunitas/${membership?.komunitasId}/members`, { query: { pageSize: 300 } }),
-    enabled: !!membership?.komunitasId && aktif
+    enabled: !!membership?.komunitasId && membership.role !== 'ANGGOTA' && aktif
   });
 }
 

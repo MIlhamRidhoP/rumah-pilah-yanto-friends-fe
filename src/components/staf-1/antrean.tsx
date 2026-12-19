@@ -120,7 +120,7 @@ function JudulGrup1({ judul, jumlah, href, label }: { judul: string; jumlah: num
     // Frame 82743: judul 16/700 (lebar 226 di Inter) tanpa potong; area ketuk tautan 92312 = 44 tinggi, padding kiri 12 (teks 14/700 lebar 106), rata kanan, tanpa gap.
     // Judul boleh turun ke baris kedua bila font cadangan lebih lebar; tidak dipotong dengan elipsis.
     <div className="flex min-h-11 items-center justify-between">
-      <h2 className="min-w-0 flex-1 whitespace-nowrap py-1 text-base font-bold leading-5 text-tinta-900">{judul}</h2>
+      <h2 className="min-w-0 flex-1 py-1 text-base font-bold leading-5 text-tinta-900">{judul}</h2>
       <Link href={href} aria-label={`Lihat semua ${label}`} className="inline-flex h-11 shrink-0 items-center whitespace-nowrap pl-3 text-sm font-bold text-hutan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
         Lihat semua ({formatNumber(jumlah)})
       </Link>

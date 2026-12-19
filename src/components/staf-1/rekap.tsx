@@ -569,7 +569,8 @@ function useSesiDetail(date: string | null) {
   return useQuery({
     queryKey: ['weigh-session-detail', membership?.komunitasId, date],
     queryFn: () => api<SesiDetail>(`/komunitas/${membership!.komunitasId}/weigh-sessions/${date}`),
-    enabled: !!membership?.komunitasId && !!date
+    // Rute BE khusus staf; Anggota yang membuka tautan ini melihat layar akses ditolak tanpa permintaan 403.
+    enabled: !!membership?.komunitasId && membership.role !== 'ANGGOTA' && !!date
   });
 }
 
@@ -693,7 +694,7 @@ export function RekapPetugas1() {
   const daftar = useQuery({
     queryKey: ['weigh-sessions', membership?.komunitasId, geser(hariIni, -30), hariIni],
     queryFn: () => api<SesiDaftar>(`/komunitas/${membership!.komunitasId}/weigh-sessions`, { query: { from: geser(hariIni, -30), to: hariIni } }),
-    enabled: !!membership?.komunitasId
+    enabled: !!membership?.komunitasId && membership.role !== 'ANGGOTA'
   });
   const items = useMemo(() => [...(daftar.data?.items ?? [])].sort((a, b) => b.date.localeCompare(a.date)), [daftar.data]);
   const tanggal = dipilih ?? items[0]?.date ?? null;
