@@ -1,9 +1,9 @@
 'use client';
 
-import { useSession } from 'next-auth/react';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { BerandaAnggota1, BerandaMemuat1, BerandaTanpaKomunitas1 } from '@/components/anggota-1/beranda';
 import { BerandaPengurus1, BerandaPetugas1 } from '@/components/staf-1/beranda';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /**
  * Beranda: peran aktif ANGGOTA dan akun tanpa komunitas memakai tampilan Anggota 1.0 (frame 18699, 22474);
@@ -11,7 +11,7 @@ import { BerandaPengurus1, BerandaPetugas1 } from '@/components/staf-1/beranda';
  */
 export default function AppHomePage() {
   const { membership, memberships } = useActiveMembership();
-  const { status } = useSession();
+  const status = useStatusSesiStabil();
   if (membership?.role === 'ANGGOTA') return <BerandaAnggota1 />;
   if (membership?.role === 'PETUGAS') return <BerandaPetugas1 />;
   if (membership?.role === 'PENGURUS') return <BerandaPengurus1 />;

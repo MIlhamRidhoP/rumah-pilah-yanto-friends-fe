@@ -41,6 +41,7 @@ import { HIDDEN_WASTE_FACILITY_TYPES } from '@/lib/waste-types';
 import { showsPoints, showsRupiah } from '@/components/payout/cash-payout-row';
 import { recorderLabel, recorderName } from '@/components/payout/self-recorded-notice';
 import type { CashSettlementEntry, PaginatedData, WasteTransactionSummary } from '@green-community/types';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /*
  * Verifikasi setoran PWA 1.0: Petugas 1.0 section 4 (frame "Verifikasi", peran enum PETUGAS) dan Pengurus 1.0 section 3
@@ -125,7 +126,7 @@ const ChipKode = ({ kode }: { kode: string }) => (
 
 export default function VerifikasiPage() {
   const { membership } = useActiveMembership();
-  const { status } = useSession();
+  const status = useStatusSesiStabil();
   const peran = membership?.role;
 
   if (peran !== 'PETUGAS' && peran !== 'PENGURUS') {

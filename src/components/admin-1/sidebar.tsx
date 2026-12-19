@@ -68,7 +68,7 @@ export function Sidebar({ merek, kelompok, wilayah, kredit, labelNavigasi = 'Nav
   return (
     <aside
       className={cn(
-        'no-scrollbar flex w-[280px] shrink-0 flex-col gap-[14px] overflow-y-auto rounded-r1-28 bg-gradient-to-b from-hutan-900 to-hutan-700 px-3 py-6 text-white',
+        'flex w-[280px] shrink-0 flex-col gap-[14px] overflow-y-auto [scrollbar-color:rgba(255,255,255,0.35)_transparent] [scrollbar-width:thin] [&>*]:shrink-0 rounded-r1-28 bg-gradient-to-b from-hutan-900 to-hutan-700 px-3 py-6 text-white',
         className
       )}
     >

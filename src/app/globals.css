@@ -66,7 +66,9 @@
   }
 
   /* Tema 1.0: heading ikut font Inter dari pembungkus (bukan font-display lama). Tampilan lama tidak terpengaruh. */
-  [data-tema='1.0'] :is(h1, h2, h3, h4) {
+  /* .font-r1: sheet dan dialog dirender lewat portal di luar pembungkus data-tema, jadi judulnya perlu aturan sendiri. */
+  [data-tema='1.0'] :is(h1, h2, h3, h4),
+  .font-r1 :is(h1, h2, h3, h4) {
     font-family: inherit;
   }
 }

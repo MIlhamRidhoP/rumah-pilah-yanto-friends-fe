@@ -142,7 +142,7 @@ export function BarisKpi() {
         href="/admin/transaksi"
         ikon={Wallet}
         label="Rupiah belum selesai"
-        angka={rp.data ? formatRupiah(rp.data.totalCashPending) : rp.isError ? 'Gagal dimuat' : 'Memuat'}
+        angka={rp.data ? `Rp ${formatRupiah(rp.data.totalCashPending)}` : rp.isError ? 'Gagal dimuat' : 'Memuat'}
         pembanding={rp.isError ? pesanGalat(rp.error, 'Coba muat ulang halaman.') : 'setoran terverifikasi bulan ini yang belum diselesaikan'}
       />
     </ul>

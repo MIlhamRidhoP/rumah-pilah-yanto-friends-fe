@@ -341,7 +341,7 @@ function KartuPost1({ post }: { post: PostFeed1 }) {
       </div>
       <BarisTipe1 tipe={post.postType} disematkan={post.isPinned} />
       <Link href={`/app/feed/${post.id}`} className="rounded-r1-16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
-        <p className="line-clamp-4 whitespace-pre-wrap text-base leading-6 text-tinta-900">{post.content}</p>
+        <p className="line-clamp-4 whitespace-pre-wrap break-words text-base leading-6 text-tinta-900">{post.content}</p>
       </Link>
       {foto ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -548,7 +548,7 @@ export function KartuEvent1({ e, unggulan, href }: { e: EventItem1; unggulan?: b
       {e.isRegistered && !lalu && !batal ? <span className={cn('text-sm font-bold text-hutan-700', !sisa && 'mt-auto')}>Terdaftar</span> : null}
       {lalu || batal ? null : (
         <span aria-hidden="true" className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-hutan-700 text-white">
-          <ArrowUpRight className="h-3 w-3" />
+          <ArrowUpRight className="h-5 w-5" />
         </span>
       )}
     </Link>

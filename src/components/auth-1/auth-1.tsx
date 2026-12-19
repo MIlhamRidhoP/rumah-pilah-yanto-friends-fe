@@ -238,7 +238,7 @@ export function TombolOutlineAksi1({ children, className, ...props }: React.Butt
 /** Tautan / Teks (node 70724): tinggi 44, teks 16/600 hutan/700, di tengah. */
 export function TautanTeks1({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="flex min-h-11 items-center justify-center rounded-lg px-2 text-base font-semibold text-hutan-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
+    <Link href={href} className="flex min-h-11 items-center justify-center rounded-lg px-2 text-base font-semibold text-hutan-700 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
       {children}
     </Link>
   );
@@ -255,7 +255,7 @@ export function TombolTautan1({ nonaktif, children, onClick, className }: { nona
       }}
       className={cn(
         'flex min-h-11 w-full items-center justify-center rounded-lg px-2 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700',
-        nonaktif ? 'cursor-not-allowed text-tinta-500' : 'text-hutan-700 hover:underline',
+        nonaktif ? 'cursor-not-allowed text-tinta-500' : 'text-hutan-700 underline underline-offset-2',
         className
       )}
     >

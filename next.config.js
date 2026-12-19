@@ -13,6 +13,9 @@ const withPWA = require('@ducanh2912/next-pwa').default({
   dest: 'public',
   disable: process.env.NODE_ENV === 'development',
   register: true,
+  // Bawaan next-pwa memuat ulang seluruh halaman setiap koneksi kembali, sehingga isian form yang belum tersimpan hilang di lapangan
+  // (sinyal putus-nyambung). React Query sudah mengambil ulang data saat online; halaman /~offline memuat ulang dirinya sendiri.
+  reloadOnOnline: false,
   // Offline 1.0 (frame 71039): navigasi dokumen yang gagal karena tidak ada jaringan dijawab halaman /~offline.
   fallbacks: { document: '/~offline' },
   workboxOptions: {

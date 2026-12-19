@@ -28,6 +28,7 @@ import { usePeriode } from '@/components/admin-shell-1/pemilih-periode';
 import { pesanGalat, tanggalSingkat, useDaftarKomunitas } from '../event/data';
 import { kg2, useJenisOlahan, useLaporanOlahan, type CatatanOlahan, type HalamanOlahan } from './data';
 import { PanelCatatan } from './panel';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /**
  * Pengolahan Admin 1.0 (section 150478): Normal 157630, panel 293789, Koreksi 294166, Hapus 294543, tidak bisa hapus 294920, Ekspor 295297,
@@ -51,7 +52,8 @@ export default function PengolahanPage() {
 
 function Pengolahan() {
   const api = useApi();
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
+  const status = useStatusSesiStabil();
   const { dari, sampai } = usePeriode();
   const tabel = useStateTabelUrl({ ukuranHalaman: UKURAN });
   const komunitasFilter = tabel.param('komunitas') ?? SEMUA;

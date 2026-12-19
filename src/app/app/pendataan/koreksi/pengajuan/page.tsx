@@ -28,6 +28,7 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { invalidateDomains, WAITING_POLL_MS } from '@/lib/query-keys';
 import type { CorrectionRequestListResponse, CorrectionRequestStatus, CorrectionRequestView } from '@green-community/types';
 import { barisDampakKoreksi, kg2, rp, type PratinjauKoreksi } from '../[id]/pratinjau';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /*
  * Pengajuan koreksi (koreksi bertingkat, keputusan pemilik 9 Des 2026).
@@ -71,7 +72,8 @@ export default function PengajuanKoreksiPage() {
   const router = useRouter();
   const api = useApi();
   const queryClient = useQueryClient();
-  const { data: session, status: sessionStatus } = useSession();
+  const { data: session } = useSession();
+  const sessionStatus = useStatusSesiStabil();
   const { membership } = useActiveMembership();
   const komunitasId = membership?.komunitasId;
   // R-6: komunitas mode poin saja tidak menampilkan nilai rupiah setoran; mode yang belum termuat dianggap tanpa rupiah.

@@ -442,7 +442,7 @@ export function ProfilKomunitasAnggota1() {
                     </div>
                   </div>
                   <Link href={`/app/feed/${p.id}`} className="rounded-r1-16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
-                    <p className="line-clamp-4 whitespace-pre-wrap text-base leading-6 text-tinta-900">{p.content}</p>
+                    <p className="line-clamp-4 whitespace-pre-wrap break-words text-base leading-6 text-tinta-900">{p.content}</p>
                   </Link>
                   {p.mediaUrls[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element

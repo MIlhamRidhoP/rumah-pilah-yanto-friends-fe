@@ -98,7 +98,7 @@ function ItemKomentar1({ c }: { c: KomentarFeed }) {
         <p className="text-base font-bold leading-5 text-tinta-900">
           {c.author.name} · {waktuFeed1(c.createdAt)}
         </p>
-        <p className="whitespace-pre-wrap text-base leading-5 text-tinta-900">{c.content}</p>
+        <p className="whitespace-pre-wrap break-words text-base leading-5 text-tinta-900">{c.content}</p>
       </div>
     </div>
   );
@@ -181,7 +181,7 @@ export function FeedDetail1({ postId }: { postId: string }) {
             <MenuPost1 post={post} setelahHapus={kembali} />
           </div>
           <BarisTipe1 tipe={post.postType} disematkan={post.isPinned} />
-          <p className="whitespace-pre-wrap text-base leading-6 text-tinta-900">{post.content}</p>
+          <p className="whitespace-pre-wrap break-words text-base leading-6 text-tinta-900">{post.content}</p>
           {post.mediaUrls.map((u) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={u} src={u} alt="" className="w-full rounded-r1-20 object-cover" />

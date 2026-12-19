@@ -19,7 +19,7 @@ import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { useMarketProducts } from '@/hooks/use-market';
 import { useSavingsBalance, useSavingsConfig } from '@/hooks/use-savings';
 import { depositDate, sumKg, verifiedThisMonth } from '@/lib/contribution';
-import { formatDate, formatKg, sapaanWib } from '@/lib/format';
+import { formatDate, formatKg, formatNumber, sapaanWib } from '@/lib/format';
 import { cn, initialsOf } from '@/lib/utils';
 import type { KomunitasJoinRequestSummary, PaginatedData, PointsBalance, WasteTransactionSummary } from '@green-community/types';
 import { CincinLevel1, levelUntukPoin } from './lencana-level';
@@ -428,7 +428,7 @@ const tampilSyarat = adaRupiah && tabunganAktif && !!tabungan.data && !bacaSaja;
                 <circle className="stroke-limau-400" cx="145" cy="59" r="27" strokeOpacity="0.2" strokeWidth="1.2" />
               </svg>
               <span className="relative text-xs text-hutan-100">Rata-rata harian</span>
-              <span className="relative text-[22px] font-bold leading-[27px] text-white">{formatKg(rataHarian)} kg/hari</span>
+              <span className="relative text-[22px] font-bold leading-[27px] text-white">{formatNumber(Math.round(rataHarian * 10) / 10)} kg/hari</span>
             </div>
           </div>
         </div>

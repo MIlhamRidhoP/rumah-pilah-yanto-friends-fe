@@ -175,7 +175,7 @@ function KartuPostPengurus1({ post, onMenu }: { post: PostFeed1; onMenu: () => v
       </div>
       <BarisTipe1 tipe={post.postType} disematkan={post.isPinned} />
       <Link href={`/app/feed/${post.id}`} className="rounded-r1-16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
-        <p className="line-clamp-4 whitespace-pre-wrap text-base leading-6 text-tinta-900">{post.content}</p>
+        <p className="line-clamp-4 whitespace-pre-wrap break-words text-base leading-6 text-tinta-900">{post.content}</p>
       </Link>
       {foto ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -669,7 +669,7 @@ export function TulisPengumuman1({ postId }: { postId?: string }) {
                 </div>
               </div>
               <BarisTipe1 tipe="PENGUMUMAN" />
-              <p className="whitespace-pre-wrap text-base leading-6 text-tinta-900">{vIsi}</p>
+              <p className="whitespace-pre-wrap break-words text-base leading-6 text-tinta-900">{vIsi}</p>
               {vFoto[0] ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={vFoto[0].pratinjau} alt="" className="h-32 w-full rounded-r1-20 object-cover" />

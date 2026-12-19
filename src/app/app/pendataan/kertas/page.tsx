@@ -75,6 +75,7 @@ import {
 import { displayName } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import type { CreateWasteTransactionInput, PaginatedData, WasteCatalogItemSummary, WasteTransactionSummary } from '@green-community/types';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /*
  * Input dari kertas (Petugas 1.0 section 2, halaman 32388): Pilih sesi 33229 dan 34631 (ada draf), Daftar nasabah 34979 / 35658 kosong / 35572 gagal /
@@ -174,7 +175,8 @@ export default function InputDariKertasPage() {
   const router = useRouter();
   const api = useApi();
   const queryClient = useQueryClient();
-  const { data: session, status: sessionStatus } = useSession();
+  const { data: session } = useSession();
+  const sessionStatus = useStatusSesiStabil();
   const { membership } = useActiveMembership();
   const komunitasId = membership?.komunitasId;
   const userId = session?.user?.id;

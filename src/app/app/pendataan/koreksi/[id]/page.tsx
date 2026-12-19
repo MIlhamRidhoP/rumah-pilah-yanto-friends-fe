@@ -47,6 +47,7 @@ import {
 import type { CorrectionRequestView, PaginatedData, WasteCatalogItemSummary, WasteFacility, WasteTransactionSummary } from '@green-community/types';
 import { HapusSetoran } from './hapus-setoran';
 import { barisDampakKoreksi, galatLewatBatas, galatPerluPersetujuan, keteranganModeSetoran, kg2, pesanTerkunci, rp, tanggalHari, type PratinjauKoreksi } from './pratinjau';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /*
  * Koreksi setoran PWA 1.0.
@@ -100,7 +101,8 @@ export default function KoreksiSetoranPage() {
   const id = params.id;
   const searchParams = useSearchParams();
   const hapus = searchParams.get('aksi') === 'hapus';
-  const { data: session, status: sessionStatus } = useSession();
+  const { data: session } = useSession();
+  const sessionStatus = useStatusSesiStabil();
   const api = useApi();
   const router = useRouter();
   const { membership } = useActiveMembership();
@@ -151,7 +153,7 @@ export default function KoreksiSetoranPage() {
             judul="Rincian setoran belum bisa dimuat"
             keterangan={
               detailQuery.error instanceof ApiError && detailQuery.error.status === 404
-                ? 'Setoran tidak ditemukan atau kamu tidak punya akses.'
+                ? 'Setoran tidak ditemukan atau Anda tidak punya akses.'
                 : 'Data setoran tidak hilang. Ini masalah koneksi, coba lagi sebentar lagi.'
             }
             onCobaLagi={() => void detailQuery.refetch()}

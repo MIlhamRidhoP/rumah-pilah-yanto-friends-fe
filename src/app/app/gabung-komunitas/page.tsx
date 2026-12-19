@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api-client';
 import { formatDate, formatNumber } from '@/lib/format';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import type { KomunitasJoinRequestStatus, KomunitasJoinRequestSummary, KomunitasSummary, PaginatedData } from '@green-community/types';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 const STATUS_LABEL: Record<KomunitasJoinRequestStatus, string> = {
   PENDING: 'Menunggu persetujuan',
@@ -43,7 +44,8 @@ interface MyInvitationItem {
 export default function GabungKomunitasPage() {
   const api = useApi();
   const router = useRouter();
-  const { update, status: sessionStatus } = useSession();
+  const { update } = useSession();
+  const sessionStatus = useStatusSesiStabil();
   // A03: reload/buka langsung menjalankan query sebelum sesi siap (tanpa token -> 401 -> keluar). Tunggu sesi (pola HANDOFF 7.16).
   const sessionReady = sessionStatus === 'authenticated';
   const queryClient = useQueryClient();

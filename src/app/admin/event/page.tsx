@@ -37,6 +37,7 @@ import {
   waktuLengkap,
   type EventItem
 } from './data';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /**
  * Event Admin 1.0 (section 150475): Normal 159973, panel Detail 281803, panel Peserta 282366, Batalkan 282911, alasan Admin 283437,
@@ -149,7 +150,8 @@ export default function EventPage() {
 
 function EventAdmin() {
   const api = useApi();
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
+  const status = useStatusSesiStabil();
   const superAdmin = isSuperAdminUser(session?.user);
   const siap = status === 'authenticated';
   const tabel = useStateTabelUrl({ ukuranHalaman: UKURAN_HALAMAN, urutBawaan: { kolom: 'mulai', arah: 'desc' } });

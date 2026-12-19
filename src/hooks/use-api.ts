@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { apiFetch, apiFetchBerkas, ApiError, MEMBERSHIP_INACTIVE_CODE, MUST_CHANGE_PASSWORD_CODE, type BerkasUnduhan } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { endSession } from '@/lib/session-end';
-import { callWithSessionRetry, isTokenStale, type RefreshedSession } from '@/lib/session-retry';
+import { callWithSessionRetry, isTokenStale, sesiDitolak, type RefreshedSession } from '@/lib/session-retry';
 import { dedupeWrite, writeRequestKey } from '@/lib/write-dedupe';
 
 type UpdateSession = (data?: unknown) => Promise<Session | null>;
@@ -62,7 +62,7 @@ function useJalankanDenganSesi() {
         return await callWithSessionRetry<T>({
           token: startToken,
           call,
-          isUnauthorized: (err) => err instanceof ApiError && err.status === 401,
+          isUnauthorized: (err) => err instanceof ApiError && sesiDitolak(err.status, err.code),
           refreshSession: () => refreshSessionOnce(updateRef.current),
           endSession,
           // RGS04: semua permintaan dengan token basi menunggu satu pembaruan sesi yang sama, bukan berangkat lalu 401 bersamaan.

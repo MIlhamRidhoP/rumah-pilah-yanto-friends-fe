@@ -29,6 +29,7 @@ import { usePeriode } from '@/components/admin-shell-1/pemilih-periode';
 import { pesanGalat, tanggalSingkat, useDaftarKomunitas } from '../event/data';
 import { LABEL_JALUR, LABEL_STATUS_JUAL, VARIAN_STATUS_JUAL, useLaporanPenjualan, type HalamanPenjualan, type PenjualanAdmin } from './data';
 import { PanelPenjualan } from './panel';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /**
  * Penjualan Admin 1.0 (section 296299): Normal 296300, panel 297540, Batal 297145, Ekspor 296717, Memuat/Kosong/Gagal 297973/298224/298438,
@@ -54,7 +55,8 @@ export default function PenjualanPage() {
 
 function Penjualan() {
   const api = useApi();
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
+  const status = useStatusSesiStabil();
   const { dari, sampai } = usePeriode();
   const tabel = useStateTabelUrl({ ukuranHalaman: UKURAN });
   const komunitasFilter = tabel.param('komunitas') ?? SEMUA;

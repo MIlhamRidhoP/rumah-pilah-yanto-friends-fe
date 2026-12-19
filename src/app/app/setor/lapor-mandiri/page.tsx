@@ -225,7 +225,7 @@ function LaporMandiriForm() {
       });
     },
     onSuccess: () => {
-      toast.success(editId ? 'Perubahan laporan disimpan' : 'Laporan setoran dikirim — menunggu verifikasi pencatat komunitas');
+      toast.success(editId ? 'Perubahan laporan disimpan' : 'Laporan setoran dikirim, menunggu verifikasi Petugas');
       router.push('/app/riwayat');
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal mengirim laporan')
@@ -241,7 +241,7 @@ function LaporMandiriForm() {
       <div>
         <AppBarDetail1 judul="Lapor Mandiri" onKembali={() => router.push('/app/setor')} />
         <div className="px-5 pb-8 pt-1">
-          <Banner1 varian="info">Kamu perlu menjadi anggota terdaftar di sebuah komunitas untuk melapor setoran mandiri.</Banner1>
+          <Banner1 varian="info">Anda perlu menjadi anggota terdaftar di sebuah komunitas untuk melapor setoran mandiri.</Banner1>
         </div>
       </div>
     );
@@ -263,7 +263,7 @@ function LaporMandiriForm() {
       <div>
         <AppBarDetail1 judul="Edit Laporan" onKembali={() => router.push('/app/riwayat')} />
         <div className="px-5 pb-8 pt-1">
-          <Banner1 varian="info">Laporan ini sudah diverifikasi/ditolak pencatat komunitas sehingga tidak bisa diedit lagi.</Banner1>
+          <Banner1 varian="info">Laporan ini sudah diverifikasi atau ditolak Petugas sehingga tidak bisa diedit lagi.</Banner1>
         </div>
       </div>
     );
@@ -275,9 +275,9 @@ function LaporMandiriForm() {
     <div>
       <AppBarDetail1 judul={editId ? 'Edit Laporan' : 'Lapor Mandiri'} onKembali={() => router.push(editId ? '/app/riwayat' : '/app/setor')} />
       <div className="flex flex-col gap-3.5 px-5 pb-[120px] pt-1">
-        <p className="text-base text-tinta-500">Catat setoranmu sendiri untuk diverifikasi pencatat komunitas</p>
+        <p className="text-base text-tinta-500">Catat setoran Anda sendiri untuk diverifikasi Petugas</p>
         <Banner1 varian="info">
-          Laporan ini berstatus <b>menunggu verifikasi</b>. Poin baru cair setelah pencatat komunitas memverifikasi setoran ini.
+          Laporan ini berstatus <b>menunggu verifikasi</b>. Poin baru cair setelah Petugas memverifikasi setoran ini.
         </Banner1>
 
         <Kartu1 className="flex flex-col gap-3">

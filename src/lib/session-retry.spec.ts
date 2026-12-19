@@ -7,6 +7,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   callWithSessionRetry,
+  sesiDitolak,
   isTokenStale,
   sessionEndedPath,
   sessionEndMessageFromSearch,
@@ -111,6 +112,16 @@ describe('UI06: keluar paksa hanya bila pembaruan gagal, dengan alasan', () => {
     assert.deepEqual(h.calls, ['lama', 'baru']);
     assert.equal(h.refreshes(), 1);
     assert.deepEqual(h.ended, []);
+  });
+});
+
+describe('401 isian salah', () => {
+  it('kode_2fa_atau_sandi_salah_bukan_sesi_mati', () => {
+    assert.equal(sesiDitolak(401, 'MFA_CODE_INVALID'), false);
+    assert.equal(sesiDitolak(401, 'INVALID_CREDENTIALS'), false);
+    assert.equal(sesiDitolak(401, 'MFA_SESSION_INVALID'), true);
+    assert.equal(sesiDitolak(401), true);
+    assert.equal(sesiDitolak(403), false);
   });
 });
 

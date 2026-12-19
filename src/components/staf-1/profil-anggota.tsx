@@ -434,6 +434,7 @@ export function ProfilAnggotaStaf1() {
               {nonaktif ? (
                 <Tombol1
                   varian="garis"
+                  className="border-[1.5px] border-daun-600"
                   disabled={ubahStatus.isPending}
                   onClick={() => {
                     ubahStatus.mutate({ status: 'ACTIVE' });
@@ -442,7 +443,7 @@ export function ProfilAnggotaStaf1() {
                   Urungkan
                 </Tombol1>
               ) : (
-                <Tombol1 varian="garis" onClick={() => setHasil(null)}>
+                <Tombol1 varian="garis" className="border-[1.5px] border-daun-600" onClick={() => setHasil(null)}>
                   Kembali ke profil
                 </Tombol1>
               )}

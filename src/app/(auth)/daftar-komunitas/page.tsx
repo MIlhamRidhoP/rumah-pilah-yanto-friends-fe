@@ -294,8 +294,8 @@ export default function DaftarKomunitasPage() {
       <HeroAuth1 judul="Daftarkan komunitas" subjudul={subjudul} />
       <KartuAuth1>
         <form method="post" action="/daftar-komunitas" onSubmit={(e) => (memuat ? e.preventDefault() : formik.handleSubmit(e))} noValidate className="flex flex-col gap-4">
-          {bannerTampil ? <Banner1 varian={bannerTampil.varian}>{bannerTampil.teks}</Banner1> : null}
           <IndikatorLangkah1 langkah={step + 1} />
+          {bannerTampil ? <Banner1 varian={bannerTampil.varian}>{bannerTampil.teks}</Banner1> : null}
 
           {step === 0 ? (
             <>
