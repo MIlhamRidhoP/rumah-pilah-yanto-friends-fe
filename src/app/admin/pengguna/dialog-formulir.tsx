@@ -118,7 +118,7 @@ function IsiTambah({ onBukaBerubah }: { onBukaBerubah: (b: boolean) => void }) {
         <KolomIsian id="tp-telepon" inputMode="tel" value={f.phone} onChange={(e) => ubah('phone', e.target.value)} placeholder="Contoh: 081234567890" />
       </Isian>
       <Isian id="tp-sandi" label="Sandi awal (wajib)" bantuan={masalahSandi ?? `${ADMIN_PASSWORD_HINT}. Sampaikan lewat jalur aman; pengguna wajib menggantinya saat masuk pertama.`}>
-        <KolomSandi id="tp-sandi" value={f.password} onChange={(v) => ubah('password', v)} placeholder="Minimal 6 karakter" lihat={lihat} onLihat={() => setLihat((v) => !v)} />
+        <KolomSandi id="tp-sandi" value={f.password} onChange={(v) => ubah('password', v)} placeholder={ADMIN_PASSWORD_HINT} lihat={lihat} onLihat={() => setLihat((v) => !v)} />
       </Isian>
       <Isian id="tp-komunitas" label="Komunitas (wajib)">
         <PilihanIsian id="tp-komunitas" value={f.komunitasId} onChange={(e) => ubah('komunitasId', e.target.value)}>
@@ -201,7 +201,7 @@ function IsiBuatAdmin({ onBukaBerubah }: { onBukaBerubah: (b: boolean) => void }
         <KolomIsian id="ba-email" type="email" value={f.email} disabled={!!dibuatId} onChange={(e) => setF((s) => ({ ...s, email: e.target.value }))} placeholder="nama@email.com" />
       </Isian>
       <Isian id="ba-sandi" label="Kata sandi (wajib)" bantuan={masalahSandi ?? `${ADMIN_PASSWORD_HINT}. Sampaikan lewat jalur aman.`}>
-        <KolomSandi id="ba-sandi" value={f.password} onChange={(v) => setF((s) => ({ ...s, password: v }))} placeholder="Minimal 6 karakter" lihat={lihat} onLihat={() => setLihat((v) => !v)} />
+        <KolomSandi id="ba-sandi" value={f.password} onChange={(v) => setF((s) => ({ ...s, password: v }))} placeholder={ADMIN_PASSWORD_HINT} lihat={lihat} onLihat={() => setLihat((v) => !v)} />
       </Isian>
       <div className="flex flex-col gap-0.5">
         <p className="text-xs text-tinta-700">Peran</p>

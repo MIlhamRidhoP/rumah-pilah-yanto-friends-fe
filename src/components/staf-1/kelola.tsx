@@ -59,22 +59,23 @@ const LAINNYA = 'Lainnya (tulis sendiri)';
 
 /** Dialog tolak permintaan (Pengurus 1.0 85734 terisi, 85641 kosong setelah ditekan): dialog tengah 358, radius 28, pilihan radio 56, catatan, bilah aksi Batal/Tolak. */
 function DialogTolakGabung1({ permintaan, sibuk, onTutup, onKirim }: { permintaan: Permintaan | null; sibuk: boolean; onTutup: () => void; onKirim: (alasan: string) => void }) {
-  const [pilihan, setPilihan] = useState<string>(ALASAN_BAKU[0]);
+  // Tanpa pra-pilih: hanya alasan yang dipilih Pengurus yang terkirim (bug: alasan pertama ikut terkirim walau tidak dipilih).
+  const [pilihan, setPilihan] = useState<string | null>(null);
   const [catatan, setCatatan] = useState('');
   const [disentuh, setDisentuh] = useState(false);
   useEffect(() => {
     if (permintaan) {
-      setPilihan(ALASAN_BAKU[0]);
+      setPilihan(null);
       setCatatan('');
       setDisentuh(false);
     }
   }, [permintaan]);
   const lainnya = pilihan === LAINNYA;
-  const kosong = lainnya && catatan.trim().length === 0;
+  const kosong = (lainnya || pilihan === null) && catatan.trim().length === 0;
   function kirim() {
     setDisentuh(true);
     if (kosong) return;
-    const teks = lainnya ? catatan.trim() : catatan.trim() ? `${pilihan} — ${catatan.trim()}` : pilihan;
+    const teks = lainnya || pilihan === null ? catatan.trim() : catatan.trim() ? `${pilihan} — ${catatan.trim()}` : pilihan;
     onKirim(teks.slice(0, 300));
   }
   return (
@@ -103,7 +104,7 @@ function DialogTolakGabung1({ permintaan, sibuk, onTutup, onKirim }: { permintaa
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="catatan-tolak-gabung" className="text-sm font-bold text-tinta-900">
-              {lainnya ? 'Alasan (wajib)' : 'Catatan tambahan (opsional)'}
+              {lainnya || pilihan === null ? 'Alasan (wajib bila tidak memilih di atas)' : 'Catatan tambahan (opsional)'}
             </label>
             <textarea
               id="catatan-tolak-gabung"
@@ -120,7 +121,7 @@ function DialogTolakGabung1({ permintaan, sibuk, onTutup, onKirim }: { permintaa
             />
             {disentuh && kosong ? (
               <p role="alert" className="text-sm font-bold text-bahaya-600">
-                Alasan wajib diisi
+                {pilihan === null ? 'Pilih satu alasan atau tulis alasan sendiri' : 'Alasan wajib diisi'}
               </p>
             ) : (
               <p className="text-sm text-tinta-500">Maksimal 300 karakter.</p>

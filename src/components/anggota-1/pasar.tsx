@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api-client';
 import { MAX_CART_QTY, cartCount, useCart } from '@/lib/market-cart';
 import { cn } from '@/lib/utils';
 import type { MarketProductCategory, MarketProductSummary } from '@green-community/types';
+import { BagianNonaktif1 } from './nonaktif';
 import { AppBarDetail1, rupiah1 } from './umum';
 import { TautanPesananSaya1 } from './pesanan-saya';
 
@@ -26,7 +27,7 @@ const LATAR_KATEGORI: Record<MarketProductCategory, string> = {
   PILAHAN: 'bg-gradient-to-b from-langit-100 to-krem-200'
 };
 
-function Foto1({ url, nama, kategori, className, besar }: { url: string | null; nama: string; kategori: MarketProductCategory; className: string; besar?: boolean }) {
+export function Foto1({ url, nama, kategori, className, besar }: { url: string | null; nama: string; kategori: MarketProductCategory; className: string; besar?: boolean }) {
   return (
     <span className={cn('relative flex shrink-0 items-center justify-center overflow-hidden', LATAR_KATEGORI[kategori], className)}>
       {url ? (
@@ -96,7 +97,7 @@ export function ChipKategori1({ aktif, className, ...props }: React.ButtonHTMLAt
 
 /** Pasar / Katalog, Memuat, Kosong, Gagal (frame 19739, 19828, 19917, 20006). Chip "Dari olahan" mengirim fromProcessing=true ke BE. */
 export function PasarAnggota1({ lihatSaja = false }: { lihatSaja?: boolean }) {
-  const { membership } = useActiveMembership();
+  const { membership, bacaSaja } = useActiveMembership();
   const [input, setInput] = useState('');
   const [q, setQ] = useState('');
   const [kategori, setKategori] = useState<MarketProductCategory | undefined>(undefined);
@@ -106,7 +107,7 @@ export function PasarAnggota1({ lihatSaja = false }: { lihatSaja?: boolean }) {
     const t = setTimeout(() => setQ(input.trim()), 300);
     return () => clearTimeout(t);
   }, [input]);
-  const { data, isLoading, isError, refetch } = useMarketProducts(membership?.komunitasId, { q, category: kategori, fromProcessing: dariOlahan });
+  const { data, isLoading, isError, error, refetch } = useMarketProducts(membership?.komunitasId, { q, category: kategori, fromProcessing: dariOlahan });
   const isiKeranjang = cartCount(useCart().cart);
   const items = data?.items ?? [];
   const bagian: { c: MarketProductCategory | 'DARI_OLAHAN'; judul: string; isi: MarketProductSummary[] }[] = dariOlahan
@@ -134,6 +135,8 @@ export function PasarAnggota1({ lihatSaja = false }: { lihatSaja?: boolean }) {
               </Link>
             }
           />
+        ) : bacaSaja ? (
+          <BagianNonaktif1 />
         ) : (
           <>
             {lihatSaja ? null : <TautanPesananSaya1 />}
@@ -163,7 +166,7 @@ export function PasarAnggota1({ lihatSaja = false }: { lihatSaja?: boolean }) {
             ) : null}
             {isError ? (
               <div className="mt-1">
-                <KeadaanGagal1 besar judul="Produk belum bisa dimuat" keterangan="Periksa koneksi internet Anda, lalu coba lagi." onCobaLagi={() => void refetch()} />
+                <KeadaanGagal1 besar judul="Produk belum bisa dimuat" keterangan="Periksa koneksi internet Anda, lalu coba lagi." galat={error} onCobaLagi={() => void refetch()} />
               </div>
             ) : null}
             {!isLoading && !isError && items.length === 0 ? (
@@ -200,7 +203,7 @@ export function PasarAnggota1({ lihatSaja = false }: { lihatSaja?: boolean }) {
 export function ProdukDetailAnggota1({ lihatSaja = false }: { lihatSaja?: boolean }) {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { memberships } = useActiveMembership();
+  const { memberships, bacaSaja } = useActiveMembership();
   const { cart, add, clear } = useCart();
   const { data: product, isLoading, isError, error, refetch } = useMarketProduct(params.id);
   const [qty, setQty] = useState(1);
@@ -209,11 +212,20 @@ export function ProdukDetailAnggota1({ lihatSaja = false }: { lihatSaja?: boolea
   const membership = product ? memberships.find((m) => m.komunitasId === product.komunitasId) : undefined;
   // Petugas (menu Lainnya, "Pasar (lihat saja)") hanya melihat: tanpa jumlah dan keranjang walau juga punya keanggotaan ANGGOTA.
   const bisaBeli = !lihatSaja && memberships.some((m) => product && m.komunitasId === product.komunitasId && m.role === 'ANGGOTA');
+  // Pengurus/Petugas di komunitas ini (BE hanya menerima pesanan dari keanggotaan berperan Anggota): teks penolakan disesuaikan (audit L14).
+  const staf = memberships.some((m) => product && m.komunitasId === product.komunitasId && (m.role === 'PENGURUS' || m.role === 'PETUGAS'));
   const dikeranjang = cart.items.find((i) => i.productId === product?.id)?.qty ?? 0;
   const maksTambah = product ? Math.max(0, Math.min(MAX_CART_QTY, product.stock) - dikeranjang) : 0;
 
+  // Audit L5: klik ganda cepat memakai jumlah/keranjang dari render yang sama dan menambah dua kali; tombol dikunci sesaat.
+  const kunciTambah = useRef(false);
   function tambah(bersihkan = false) {
     if (!product || !membership) return;
+    if (kunciTambah.current && !bersihkan) return;
+    kunciTambah.current = true;
+    setTimeout(() => {
+      kunciTambah.current = false;
+    }, 800);
     const komunitas = { id: product.komunitasId, name: membership.komunitasName };
     const item = { id: product.id, name: product.name, unit: product.unit, price: product.price, photoUrl: product.photoUrl };
     const jumlah = Math.min(qty, maksTambah);
@@ -236,12 +248,13 @@ export function ProdukDetailAnggota1({ lihatSaja = false }: { lihatSaja?: boolea
     <div>
       <AppBarDetail1 judul="Detail Produk" onKembali={() => router.push('/app/pasar')} />
       <div className="flex flex-col gap-3.5 px-5 pb-8 pt-1">
+        {bacaSaja ? <BagianNonaktif1 /> : null}
         {isLoading ? <MemuatBaris1 jumlah={2} tinggi={200} label="Memuat produk" /> : null}
         {isError ? (
           error instanceof ApiError && error.status === 404 ? (
             <KeadaanKosong1 judul="Produk tidak ditemukan" keterangan="Produk tidak ada atau sudah tidak tersedia." />
           ) : (
-            <KeadaanGagal1 besar judul="Produk belum bisa dimuat" keterangan="Periksa sambungan internet Anda, lalu coba lagi." onCobaLagi={() => void refetch()} />
+            <KeadaanGagal1 besar judul="Produk belum bisa dimuat" keterangan="Periksa sambungan internet Anda, lalu coba lagi." galat={error} onCobaLagi={() => void refetch()} />
           )
         ) : null}
         {product ? (
@@ -264,7 +277,7 @@ export function ProdukDetailAnggota1({ lihatSaja = false }: { lihatSaja?: boolea
                 {!product.soldOut && maksTambah >= 1 ? (
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-lg font-bold text-tinta-900">Jumlah</span>
-                    <QtyStepper r1 value={Math.min(qty, maksTambah)} onChange={setQty} max={maksTambah} label={product.name} />
+                    <QtyStepper value={Math.min(qty, maksTambah)} onChange={setQty} max={maksTambah} label={product.name} />
                   </div>
                 ) : product.soldOut ? (
                   <p role="alert" className="py-3 text-base font-bold text-bahaya-600">Stok habis. Coba lagi nanti.</p>
@@ -284,7 +297,15 @@ export function ProdukDetailAnggota1({ lihatSaja = false }: { lihatSaja?: boolea
                 ) : null}
               </>
             ) : (
-              <p role="note" className="text-base text-tinta-500">{lihatSaja ? 'Pasar ini hanya untuk dilihat. Pemesanan lewat akun anggota.' : 'Hanya anggota komunitas ini yang dapat memesan.'}</p>
+              <p role="note" className="text-base text-tinta-500">
+                {bacaSaja
+                  ? 'Pemesanan tidak tersedia: akun Anda dinonaktifkan Pengurus. Hubungi Pengurus.'
+                  : lihatSaja
+                  ? 'Pasar ini hanya untuk dilihat. Pemesanan lewat akun anggota.'
+                  : staf
+                    ? 'Pemesanan Pasar memakai keanggotaan Anggota. Pengurus dan Petugas mengelola Pasar lewat menu Kelola Pasar.'
+                    : 'Hanya anggota komunitas ini yang dapat memesan.'}
+              </p>
             )}
           </>
         ) : null}

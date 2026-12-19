@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api-client';
 import { depositDate, sumKg, weighedThisMonth } from '@/lib/contribution';
 import { formatKg } from '@/lib/format';
 import { KOMUNITAS_ROLE_LABEL, TRANSACTION_STATUS_LABEL, WASTE_FACILITY_LABEL, wasteTypeLabel, wasteTypesOf } from '@/lib/labels';
+import { rincianPoinSetoran } from '@/lib/points';
 import { HIDDEN_WASTE_FACILITY_TYPES } from '@/lib/waste-types';
 import { cn } from '@/lib/utils';
 import type { PaginatedData, WasteTransactionLogEntry, WasteTransactionSummary } from '@green-community/types';
@@ -240,7 +241,7 @@ export function RiwayatAnggota1() {
                   <circle className="stroke-kartu" cx="93" cy="59" r="45" strokeOpacity="0.122" strokeWidth="1.2" />
                   <circle className="stroke-limau-400" cx="93" cy="59" r="27" strokeOpacity="0.2" strokeWidth="1.2" />
                 </svg>
-                <p className="relative text-xl font-bold leading-6">{formatKg(sumKg(bulanIni))} kg</p>
+                <p className="relative text-xl font-bold leading-6">{formatKg(sumKg(bulanIni.filter((t) => t.status === 'VERIFIED')))} kg</p>
                 <p className="relative text-xs leading-[15px] text-hutan-100">Bulan ini</p>
               </div>
               <div className="flex min-h-[84px] min-w-0 flex-auto flex-col justify-center gap-0.5 rounded-r1-22 bg-limau-100 p-3.5 text-hutan-900">
@@ -331,9 +332,8 @@ export function DetailSetoranAnggota1() {
   const koreksiTerakhir = koreksi[koreksi.length - 1] ?? koreksi[0];
   const dKoreksi = (koreksiTerakhir?.diff ?? {}) as { before?: { totalWeightKg?: number; totalValue?: number }; after?: { totalWeightKg?: number; totalValue?: number } };
   const aturanPoin = usePointRules();
-  // Terverifikasi: tarif sebenarnya = poin yang diberikan / berat. Menunggu atau ditolak belum ada poin, jadi tampilkan tarif aturan poin saat ini (GET /point-rules).
-  const rateDiberikan = tx && Number(tx.totalWeightKg) > 0 ? Number(tx.pointsAwarded) / Number(tx.totalWeightKg) : 0;
-  const ratePoin = rateDiberikan > 0 ? rateDiberikan : tx && (tx.status === 'SUBMITTED' || tx.status === 'REJECTED') && aturanPoin.isLoaded ? aturanPoin.pointsPerKg : 0;
+  // Rumus server: poin = round(kg × pts/kg) + bonus keaktifan. Tarif dari aturan poin saat ini (GET /point-rules); JANGAN membagi total poin dengan berat (bonus keaktifan ikut terhitung).
+  const ratePoin = aturanPoin.isLoaded ? aturanPoin.pointsPerKg : 0;
 
   /** Baris hero (node 20902): nilai di bawah berat bergantung status (frame 20399, 29550, 29793). */
   const barisNilai = (() => {
@@ -421,11 +421,12 @@ export function DetailSetoranAnggota1() {
                     </p>
                   ))
                 : null}
-              {adaPoin && tx.lines.length === 1 && ratePoin > 0
+              {adaPoin && tx.lines.length === 1 && ratePoin > 0 && tx.lines[0].uom.toUpperCase() === 'KG'
                 ? tx.lines.map((l) => (
                     <p key={`p-${l.id}`} className="text-[13px] text-tinta-500">
-                      {Math.round(ratePoin).toLocaleString('id-ID')} pts/{l.uom.toLowerCase()} × {Number(l.qty).toLocaleString('id-ID')} {l.uom.toLowerCase()}
-                      {tx.status === 'REJECTED' ? ' (tidak dihitung)' : ` = ${Math.round(ratePoin * Number(l.qty)).toLocaleString('id-ID')} pts`}
+                      {tx.status === 'REJECTED'
+                        ? `${Number(l.qty).toLocaleString('id-ID')} kg × ${ratePoin.toLocaleString('id-ID')} pts/kg (tidak dihitung)`
+                        : rincianPoinSetoran(Number(l.qty), ratePoin, aturanPoin.keaktifanPoints, tx.status === 'VERIFIED' ? Number(tx.pointsAwarded) : null).teks(Number(l.qty).toLocaleString('id-ID'), (n) => n.toLocaleString('id-ID'))}
                     </p>
                   ))
                 : null}

@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '@/hooks/use-api';
 import { formatNumber } from '@/lib/format';
+import { labelPeriode } from '@/lib/periode';
 import { JudulHalaman, KeadaanGagal, KeadaanKosong, MemuatTabel, PetaKomunitas } from '@/components/admin-1';
 import type { AdminKomunitasMap } from '@green-community/types';
 import { pesanGalat } from '../data';
@@ -25,7 +26,7 @@ export default function PetaKomunitasPage() {
         </nav>
       }
       judul="Peta komunitas"
-      subjudul={q.data ? `Berat sampah ${q.data.dateFrom} sampai ${q.data.dateTo} · ${formatNumber(q.data.items.length)} komunitas` : 'Sebaran komunitas dan berat sampah per periode.'}
+      subjudul={q.data ? `Berat sampah ${labelPeriode(q.data.dateFrom.slice(0, 10), q.data.dateTo.slice(0, 10))} (30 hari terakhir) · ${formatNumber(q.data.items.length)} komunitas` : 'Sebaran komunitas dan berat sampah per periode.'}
       aksi={
         <Link
           href="/admin/komunitas"
@@ -47,7 +48,7 @@ export default function PetaKomunitasPage() {
         ) : q.data.items.length === 0 && q.data.tanpaKoordinat.length === 0 ? (
           <KeadaanKosong judul="Belum ada komunitas" keterangan="Komunitas dalam cakupan Anda akan tampil di peta." />
         ) : (
-          <PetaKomunitas data={q.data} tinggi={620} labelPeriode={`${q.data.dateFrom} sampai ${q.data.dateTo}`} />
+          <PetaKomunitas data={q.data} tinggi={620} labelPeriode={labelPeriode(q.data.dateFrom.slice(0, 10), q.data.dateTo.slice(0, 10))} />
         )}
       </div>
     </>

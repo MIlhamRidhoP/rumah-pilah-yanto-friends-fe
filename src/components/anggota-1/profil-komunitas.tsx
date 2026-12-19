@@ -20,6 +20,7 @@ import { cn, initialsOf } from '@/lib/utils';
 import { WASTE_TYPES } from '@/lib/waste-types';
 import type { KomunitasAchievements, KomunitasDetail, KomunitasJoinRequestSummary, PaginatedData } from '@green-community/types';
 import { Avatar1, waktuFeed1 } from './komunitas';
+import { useActiveMembership } from '@/hooks/use-active-membership';
 import { IsiDialogGabung1 } from './isi-dialog-gabung';
 import { AppBarDetail1, DialogBahaya1, Kartu1 } from './umum';
 
@@ -97,6 +98,8 @@ export function ProfilKomunitasAnggota1() {
   const api = useApi();
   const { data: session, status: statusSesi } = useSession();
   const queryClient = useQueryClient();
+  // Akun nonaktif (mode baca-saja): suka dan ajukan/batalkan bergabung dimatikan (BE menolak 403 MEMBERSHIP_INACTIVE).
+  const { bacaSaja } = useActiveMembership();
   const [tab, setTab] = useUrlTab(TAB, 'profil');
   const [dialogGabung, setDialogGabung] = React.useState(false);
   const [rtRw, setRtRw] = React.useState('');
@@ -241,7 +244,7 @@ export function ProfilKomunitasAnggota1() {
               {permintaanSaya.status === 'PENDING' ? (
                 <button
                   type="button"
-                  disabled={tarik.isPending}
+                  disabled={tarik.isPending || bacaSaja}
                   onClick={() => setDialogBatal(true)}
                   className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-bahaya-600 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 disabled:opacity-60"
                 >
@@ -252,6 +255,8 @@ export function ProfilKomunitasAnggota1() {
           ) : !terverifikasi ? (
             // UA02: komunitas yang belum disetujui admin belum menerima anggota (BE juga menolak).
             <p className="text-center text-sm text-tinta-500">Belum bisa menerima anggota sampai terverifikasi.</p>
+          ) : bacaSaja ? (
+            <p className="text-center text-sm text-tinta-500">Pengajuan bergabung tidak tersedia: akun Anda dinonaktifkan Pengurus.</p>
           ) : (
             <Tombol1 disabled={ajukan.isPending} onClick={() => setDialogGabung(true)}>
               {ajukan.isPending ? 'Mengirim...' : 'Ajukan bergabung'}
@@ -447,7 +452,7 @@ export function ProfilKomunitasAnggota1() {
                     <button
                       type="button"
                       onClick={() => suka.mutate(p.id)}
-                      disabled={suka.isPending}
+                      disabled={suka.isPending || bacaSaja}
                       aria-label={`Suka (${p.likeCount})`}
                       aria-pressed={p.isLiked}
                       className={cn('flex min-h-11 min-w-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700', p.isLiked ? 'text-bahaya-600' : 'text-tinta-500')}
@@ -496,7 +501,7 @@ export function ProfilKomunitasAnggota1() {
             <h3 className="text-base font-bold leading-[19px] text-tinta-900">Log aktivitas terbaru</h3>
             {capaianQ.isError ? (
               <KeadaanGagal1 judul="Pencapaian belum bisa dimuat" keterangan="Periksa koneksi internet Anda, lalu coba lagi." onCobaLagi={() => void capaianQ.refetch()} />
-            ) : capaianQ.isSuccess && capaianQ.data.activityLog.length === 0 ? (
+            ) : capaianQ.isSuccess && (capaianQ.data.activityLog ?? []).length === 0 ? (
               <KeadaanKosong1 judul="Belum ada aktivitas" keterangan="Aktivitas setoran komunitas akan tampil di sini." />
             ) : (
               <ul className="flex flex-col gap-2.5">

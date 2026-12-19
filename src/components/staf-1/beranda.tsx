@@ -10,7 +10,7 @@ import { showsPoints, showsRupiah } from '@/components/payout/cash-payout-row';
 import { Banner1, KeadaanGagal1, KeadaanKosong1, Lencana1, Tombol1 } from '@/components/pwa-1/elemen';
 import { BarisSetoran1 } from '@/components/pwa-1/baris-setoran';
 import { SpandukPasang1 } from '@/components/pwa-1/pasang';
-import { useActiveMembership } from '@/hooks/use-active-membership';
+import { useActiveMembership, useBolehCatatPenarikan } from '@/hooks/use-active-membership';
 import { useAntrean, usePencairanBelumAktif } from '@/hooks/use-antrean';
 import { useApi } from '@/hooks/use-api';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
@@ -182,6 +182,8 @@ function SetoranTerakhir1({ items, mode }: { items: WasteTransactionSummary[]; m
  */
 export function BerandaPetugas1() {
   const { membership } = useActiveMembership();
+  // Catat penarikan hanya Pengurus (keputusan 2a): Petugas murni tidak melihat ubinnya.
+  const bolehPenarikan = useBolehCatatPenarikan();
   const { data: komunitas } = useKomunitasDetail(membership?.komunitasId);
   const mode = komunitas?.rewardDisplay;
   const setoran = useSetoranKomunitas(true);
@@ -245,7 +247,7 @@ export function BerandaPetugas1() {
           </div>
           <div className="flex gap-[10px]">
             <UbinPintasan1 href="/app/anggota" ikon={<Users className="h-6 w-6" />} label="Anggota" latar="bg-daun-100" />
-            {adaRupiah ? (
+            {adaRupiah && bolehPenarikan ? (
               <UbinPintasan1 href="/app/pendataan/penarikan" ikon={<Wallet className="h-6 w-6" />} label="Catat penarikan" latar="bg-limau-100" />
             ) : (
               // Petugas 1.0 Home / Poin saja (frame 44814, Ubin Statistik 48680): ubin ke-4 menjadi Statistik (daun/100) karena tidak ada penarikan.
@@ -419,7 +421,8 @@ export function BerandaPengurus1() {
   // Perlu tindakan = antrean gabungan BE (counts + oldestCreatedAt + items tertua dulu). Pencairan tidak dihitung bila belum aktif atau Poin saja.
   const dataAntrean = antrean.data;
   const poinSaja = !!dataAntrean && !dataAntrean.pencairanAktif;
-  const sembunyiPencairan = poinSaja || pencairanBelumAktif;
+  // Audit L1: pencairan hanya urusan Pengurus; Petugas tidak melihat antrean dan tautan pencairan.
+  const sembunyiPencairan = poinSaja || pencairanBelumAktif || membership.role !== 'PENGURUS';
   const cacah = dataAntrean?.counts;
   const nSetoran = cacah?.setoran ?? 0;
   const nPencairan = sembunyiPencairan ? 0 : (cacah?.pencairan ?? 0);
@@ -641,7 +644,7 @@ export function BerandaPengurus1() {
           </section>
         ) : null}
 
-        {komunitasId ? <PengurusRewardRedemptions komunitasId={komunitasId} gaya1 /> : null}
+        {komunitasId ? <PengurusRewardRedemptions komunitasId={komunitasId} /> : null}
 
         {/* Keputusan frame 78759: grafik Setoran 7 hari hanya di mode Poin saja. Pasar, Peringkat, Jelajah, Panduan, dan Feed ada di menu Lainnya (79903). */}
         {komunitasId && mode === 'POINTS' ? <GrafikTujuhHari1 komunitasId={komunitasId} /> : null}

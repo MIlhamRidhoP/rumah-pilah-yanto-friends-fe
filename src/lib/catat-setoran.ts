@@ -40,7 +40,7 @@ export function petunjukBatasMundur(hari: number | undefined | null): string | n
   return hari && hari >= 1 ? `Paling lama ${hari} hari ke belakang (diatur Pengurus).` : null;
 }
 
-type ApiPanggil = <T>(path: string, options?: { method?: 'POST' | 'GET' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown }) => Promise<T>;
+type ApiPanggil = <T>(path: string, options?: { method?: 'POST' | 'GET' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown; timeoutMs?: number }) => Promise<T>;
 
 /**
  * Cek setoran serupa sebelum kirim (POST /waste-transactions/duplicate-check, hanya baca). Galat apa pun diabaikan:
@@ -51,7 +51,7 @@ export async function cekDuplikat(
   input: { komunitasId: string; anggotaMembershipId?: string; weighedAt?: string; totalWeightKg: number; lines: CreateWasteTransactionInput['lines'] }
 ): Promise<WasteTransactionDuplicate[]> {
   try {
-    const res = await api<WasteTransactionDuplicateCheck>('/waste-transactions/duplicate-check', { method: 'POST', body: input });
+    const res = await api<WasteTransactionDuplicateCheck>('/waste-transactions/duplicate-check', { method: 'POST', body: input, timeoutMs: 8_000 });
     return res.duplicates ?? [];
   } catch {
     return [];

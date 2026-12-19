@@ -120,7 +120,7 @@ export function InputBerat1({
       <div className="flex h-16 items-center gap-2.5">
         <button
           type="button"
-          aria-label={`Kurangi ${langkah} ${satuan}`}
+          aria-label={`Kurangi ${langkah.toLocaleString('id-ID')} ${satuan}`}
           onClick={() => {
             setDraf(null);
             onUbah(pangkas((nilai ?? 0) - langkah));
@@ -157,7 +157,7 @@ export function InputBerat1({
         </div>
         <button
           type="button"
-          aria-label={`Tambah ${langkah} ${satuan}`}
+          aria-label={`Tambah ${langkah.toLocaleString('id-ID')} ${satuan}`}
           onClick={() => {
             setDraf(null);
             onUbah(pangkas((nilai ?? 0) + langkah));

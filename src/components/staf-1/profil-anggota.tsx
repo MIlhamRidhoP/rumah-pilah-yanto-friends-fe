@@ -35,6 +35,15 @@ import { AvatarInisial1, HAK_PERAN, LABEL_PERAN, LencanaPeran1, kuotaPeran, kunc
 const RANK: Record<PeranAnggota, number> = { ANGGOTA: 1, PETUGAS: 2, PENGURUS: 3 };
 const URUTAN_PERAN: PeranAnggota[] = ['PENGURUS', 'PETUGAS', 'ANGGOTA'];
 
+/** Respons PATCH /komunitas/:komunitasId/members/by-user/:userId/status. */
+interface HasilStatusAnggotaPerOrang {
+  userId: string;
+  komunitasId: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  changedCount: number;
+  items: unknown[];
+}
+
 type Aksi = { jenis: 'nonaktif' | 'aktif' | 'keluarkan' | 'ditolak'; baris: BarisAnggota } | null;
 type HasilProfil =
   | { jenis: 'nonaktif' | 'aktif'; baris: BarisAnggota }
@@ -139,11 +148,13 @@ export function ProfilAnggotaStaf1() {
   const [galatPeran, setGalatPeran] = useState<string | null>(null);
   // "Tampilkan semua" (node 98557): memuat riwayat penuh di tempat; BE belum punya halaman riwayat per anggota.
   const [semuaRiwayat, setSemuaRiwayat] = useState(false);
+  // Setelah Keluarkan berhasil: anggota sudah dihapus, jadi query saldo/poin/profil/riwayatnya dimatikan (tidak diambil ulang, tidak 404).
+  const [sudahKeluar, setSudahKeluar] = useState(false);
 
   const daftar = useDaftarAnggota();
   const orang = kelompokkanOrangLokal(daftar.data?.items ?? [], params.id);
   const barisIni = orang?.baris.find((b) => b.id === params.id);
-  const idProfil = orang?.idAnggota ?? (barisIni?.role === 'ANGGOTA' ? barisIni.id : undefined);
+  const idProfil = sudahKeluar ? undefined : (orang?.idAnggota ?? (barisIni?.role === 'ANGGOTA' ? barisIni.id : undefined));
   const barisAnggota = orang?.baris.find((b) => b.role === 'ANGGOTA');
   const baris = orang?.baris ?? [];
   const aktifRows = baris.filter((b) => b.status === 'ACTIVE');
@@ -176,10 +187,29 @@ export function ProfilAnggotaStaf1() {
     enabled: !!idProfil && !!komunitasId
   });
   // Pratinjau dampak (BE: saldo, setoran menunggu, pengajuan pencairan menunggu): dibaca saat sheet Nonaktifkan atau Keluarkan ditolak dibuka.
+  // BE menganggap orang nonaktif di komunitas bila TIDAK ADA baris ACTIVE. Nonaktifkan mengubah SEMUA baris orang ini sekaligus lewat satu
+  // PATCH atomik by-user, jadi pratinjau dampaknya digabung dari semua baris aktif itu (peran tertinggi dulu).
+  const idBarisDampak =
+    aksi?.jenis === 'nonaktif'
+      ? aktifRows.slice().sort((a, b) => RANK[b.role] - RANK[a.role]).map((b) => b.id)
+      : aksi
+        ? [aksi.baris.id]
+        : [];
   const dampak = useQuery({
-    queryKey: ['member-deactivation-impact', komunitasId, aksi?.baris.id],
-    queryFn: () => api<MemberDeactivationImpact>(`/komunitas/${komunitasId}/members/${aksi!.baris.id}/deactivation-impact`),
-    enabled: !!aksi && !!komunitasId && (aksi.jenis === 'nonaktif' || aksi.jenis === 'ditolak'),
+    queryKey: ['member-deactivation-impact', komunitasId, idBarisDampak.join(',')],
+    queryFn: async (): Promise<MemberDeactivationImpact> => {
+      const semua = await Promise.all(idBarisDampak.map((mid) => api<MemberDeactivationImpact>(`/komunitas/${komunitasId}/members/${mid}/deactivation-impact`)));
+      const gagal = semua.find((d) => !d.canDeactivate);
+      return {
+        membershipId: semua[0].membershipId,
+        balance: semua.reduce((n, d) => n + d.balance, 0),
+        pendingDeposits: semua.reduce((n, d) => n + d.pendingDeposits, 0),
+        pendingWithdrawals: semua.reduce((n, d) => n + d.pendingWithdrawals, 0),
+        canDeactivate: !gagal,
+        ...(gagal?.reason ? { reason: gagal.reason } : {})
+      };
+    },
+    enabled: !!aksi && !!komunitasId && idBarisDampak.length > 0 && (aksi.jenis === 'nonaktif' || aksi.jenis === 'ditolak'),
     staleTime: 0
   });
 
@@ -197,8 +227,15 @@ export function ProfilAnggotaStaf1() {
   }
 
   const ubahStatus = useMutation({
-    mutationFn: ({ id, status, reason }: { id: string; status: 'ACTIVE' | 'INACTIVE'; reason?: string }) =>
-      api(`/komunitas/${komunitasId}/members/${id}/status`, { method: 'PATCH', body: { status, ...(reason ? { reason } : {}) } }),
+    // Satu PATCH atomik untuk SEMUA baris keanggotaan orang ini di komunitas (BE: semua berhasil atau tidak ada yang berubah).
+    // Nonaktifkan wajib beralasan (1..300 karakter); Aktifkan kembali mengaktifkan semua baris orang itu.
+    mutationFn: ({ status, reason }: { status: 'ACTIVE' | 'INACTIVE'; reason?: string }) => {
+      if (!orang?.userId) throw new ApiError('Data anggota belum termuat. Muat ulang halaman lalu coba lagi.', 0);
+      return api<HasilStatusAnggotaPerOrang>(`/komunitas/${komunitasId}/members/by-user/${orang.userId}/status`, {
+        method: 'PATCH',
+        body: { status, ...(status === 'INACTIVE' && reason ? { reason } : {}) }
+      });
+    },
     onSuccess: (_d, v) => {
       segarkan();
       const b = aksi?.baris ?? barisUtama;
@@ -210,7 +247,17 @@ export function ProfilAnggotaStaf1() {
   const keluarkan = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) => api(`/komunitas/${komunitasId}/members/${id}`, { method: 'DELETE', body: { reason } }),
     onSuccess: () => {
-      segarkan();
+      // Hentikan dulu query turunan anggota yang sudah dihapus (idProfil jadi undefined), lalu buang cache-nya; jangan segarkan saldo.
+      const idKeluar = idProfil;
+      setSudahKeluar(true);
+      if (idKeluar) {
+        queryClient.removeQueries({ queryKey: ['staff-member-savings-balance', idKeluar] });
+        queryClient.removeQueries({ queryKey: ['staff-member-points-balance', idKeluar] });
+        queryClient.removeQueries({ queryKey: anggotaProfileKey(idKeluar) });
+        queryClient.removeQueries({ queryKey: ['member-transactions', komunitasId, idKeluar] });
+      }
+      void queryClient.invalidateQueries({ queryKey: kunciAnggota(komunitasId) });
+      void queryClient.invalidateQueries({ queryKey: ['komunitas-detail', komunitasId] });
       toast.success('Dikeluarkan dari komunitas ini');
       tutupAksi();
       router.replace('/app/anggota');
@@ -292,7 +339,7 @@ export function ProfilAnggotaStaf1() {
   const minSetoran = barisAnggota?.withdrawMinDeposits ?? 0;
   const anggotaBaruIni = !!barisAnggota && barisAnggota.status === 'ACTIVE' ? barisAnggota.withdrawRule?.isNewMember === true : false;
   const anggotaLamaIni = !!barisAnggota && barisAnggota.status === 'ACTIVE' && barisAnggota.withdrawRule?.isNewMember === false;
-  const bisaTarik = !!idProfil && !milikSendiri && adaRupiah && tabunganAktif && barisAnggota?.status === 'ACTIVE' && memberships.some((m) => m.komunitasId === komunitasId && (m.role === 'PENGURUS' || m.role === 'PETUGAS'));
+  const bisaTarik = !!idProfil && !milikSendiri && adaRupiah && tabunganAktif && barisAnggota?.status === 'ACTIVE' && memberships.some((m) => m.komunitasId === komunitasId && m.role === 'PENGURUS');
   const bisaCatat = !!barisAnggota && barisAnggota.status === 'ACTIVE';
   const jumlahAktif = (p: BarisAnggota['role']) => (daftar.data?.items ?? []).filter((b) => b.role === p && b.status === 'ACTIVE').length;
   const adaRiwayat = barisUtama.role === 'ANGGOTA' && (barisAnggota?.verifiedDepositCount ?? 0) > 0;
@@ -323,9 +370,9 @@ export function ProfilAnggotaStaf1() {
 
   function kirimNonaktif() {
     setDisentuh(true);
-    if (!aksi || alasan.trim().length === 0 || (dampak.data && !dampak.data.canDeactivate)) return;
+    if (!aksi || alasan.trim().length === 0 || alasan.trim().length > 300 || (dampak.data && !dampak.data.canDeactivate)) return;
     setGalatAksi(null);
-    ubahStatus.mutate({ id: aksi.baris.id, status: 'INACTIVE', reason: alasan.trim() });
+    ubahStatus.mutate({ status: 'INACTIVE', reason: alasan.trim() });
   }
   function kirimKeluarkan() {
     setDisentuh(true);
@@ -377,8 +424,8 @@ export function ProfilAnggotaStaf1() {
           judul={nonaktif ? `${nama} dinonaktifkan` : `${nama} aktif lagi`}
           keterangan={
             nonaktif
-              ? 'Akses masuk dan pencatatan setoran baru sudah dicabut. Setoran yang masih menunggu verifikasi tetap diproses. Riwayat dan saldo tetap tersimpan.'
-              : `Akses ${LABEL_PERAN[hasil.baris.role]} di komunitas ini sudah dipulihkan. Orang ini bisa masuk dan dicatatkan setoran lagi.`
+              ? 'Anggota tetap bisa masuk untuk melihat saldo & riwayat, tetapi tidak bisa bertransaksi. Setoran yang masih menunggu verifikasi tetap diproses. Riwayat dan saldo tetap tersimpan.'
+              : `Akses ${LABEL_PERAN[hasil.baris.role]} di komunitas ini sudah dipulihkan. Orang ini bisa bertransaksi dan dicatatkan setoran lagi.`
           }
           aksi={
             <div className="flex flex-col gap-3">
@@ -388,7 +435,7 @@ export function ProfilAnggotaStaf1() {
                   varian="garis"
                   disabled={ubahStatus.isPending}
                   onClick={() => {
-                    ubahStatus.mutate({ id: hasil.baris.id, status: 'ACTIVE' });
+                    ubahStatus.mutate({ status: 'ACTIVE' });
                   }}
                 >
                   Urungkan
@@ -405,6 +452,7 @@ export function ProfilAnggotaStaf1() {
             <BarisRincian1 label="Status">{nonaktif ? 'Nonaktif' : 'Aktif'}</BarisRincian1>
             {nonaktif && adaRupiah && tabunganAktif && saldoTabungan.data ? <BarisRincian1 label="Saldo tabungan">{rupiah1(saldoTabungan.data.balance)}</BarisRincian1> : null}
             {!nonaktif && adaPoin && saldoPoin.data ? <BarisRincian1 label="Poin">{formatNumber(saldoPoin.data.balance)} pts</BarisRincian1> : null}
+            {galatAksi ? <Banner1 varian="galat">{galatAksi}</Banner1> : null}
           </div>
         </KartuHasil1>
       </div>
@@ -649,7 +697,7 @@ export function ProfilAnggotaStaf1() {
       <div className="flex flex-col gap-3 px-4 pb-8 pt-1">
         {nonaktifSemua ? (
           <Banner1 varian="peringatan">
-            {`Anggota ini nonaktif. Akses dicabut sampai diaktifkan lagi.${pakaiRupiahKartu && saldoTabungan.data ? ` Saldo ${rupiah1(saldoTabungan.data.balance)} dan riwayat tetap tersimpan.` : ' Riwayat tetap tersimpan.'}`}
+            {`Anggota ini nonaktif. Anggota tetap bisa masuk untuk melihat saldo & riwayat, tetapi tidak bisa bertransaksi.${pakaiRupiahKartu && saldoTabungan.data ? ` Saldo ${rupiah1(saldoTabungan.data.balance)} dan riwayat tetap tersimpan.` : ' Riwayat tetap tersimpan.'}`}
           </Banner1>
         ) : null}
         {galatReset ? <Banner1 varian="galat">{galatReset}</Banner1> : null}
@@ -813,8 +861,8 @@ export function ProfilAnggotaStaf1() {
                 ? 'Keluarkan nonaktif: Ada riwayat setoran; anggota nonaktif tetap tersimpan.'
                 : 'Keluarkan: keanggotaan dihapus permanen bila belum ada riwayat dan saldo.'
               : adaRiwayat
-                ? 'Nonaktifkan: akses dicabut, riwayat tetap tersimpan. Keluarkan nonaktif: Ada riwayat setoran; gunakan Nonaktifkan.'
-                : 'Nonaktifkan: akses dicabut, riwayat tetap tersimpan. Keluarkan: keanggotaan dihapus permanen bila belum ada riwayat dan saldo.'}
+                ? 'Nonaktifkan: anggota tetap bisa masuk melihat saldo & riwayat, tetapi tidak bisa bertransaksi. Keluarkan nonaktif: Ada riwayat setoran; gunakan Nonaktifkan.'
+                : 'Nonaktifkan: anggota tetap bisa masuk melihat saldo & riwayat, tetapi tidak bisa bertransaksi. Keluarkan: keanggotaan dihapus permanen bila belum ada riwayat dan saldo.'}
           </p>
           {terkunci && !nonaktifSemua ? <p className="text-sm text-tinta-500">{terkunci}</p> : null}
           <div className="flex gap-3">
@@ -853,7 +901,7 @@ export function ProfilAnggotaStaf1() {
           {dampak.data && !dampak.data.canDeactivate ? (
             <DampakBaris1 jenis="bahaya">{dampak.data.reason ?? `Ada ${formatNumber(dampak.data.pendingWithdrawals)} pengajuan pencairan menunggu. Selesaikan dulu sebelum menonaktifkan.`}</DampakBaris1>
           ) : null}
-          <DampakBaris1 jenis="bahaya">Tidak bisa masuk atau dicatatkan setoran baru.</DampakBaris1>
+          <DampakBaris1 jenis="bahaya">Anggota tetap bisa masuk untuk melihat saldo & riwayat, tetapi tidak bisa bertransaksi.</DampakBaris1>
           <DampakBaris1 jenis="aman">
             {dampak.data && dampak.data.pendingDeposits > 0 ? `${formatNumber(dampak.data.pendingDeposits)} setoran yang masih menunggu verifikasi tetap diproses.` : 'Setoran yang masih menunggu verifikasi tetap diproses.'}
           </DampakBaris1>
@@ -861,7 +909,7 @@ export function ProfilAnggotaStaf1() {
             {dampak.data && adaRupiah && tabunganAktif ? `Saldo ${rupiah1(dampak.data.balance)} dan riwayat setoran tetap tersimpan. Bisa diaktifkan lagi kapan saja.` : 'Riwayat setoran tetap tersimpan. Bisa diaktifkan lagi kapan saja.'}
           </DampakBaris1>
         </div>
-        <FieldAlasan1 id="alasan-nonaktif" label="Alasan (wajib)" nilai={alasan} onUbah={setAlasan} placeholder="Tulis alasan singkat" bantuan="Contoh: pindah rumah atau tidak lagi aktif." galat={disentuh && alasan.trim().length === 0 ? 'Alasan wajib diisi' : null} />
+        <FieldAlasan1 id="alasan-nonaktif" label="Alasan (wajib)" nilai={alasan} onUbah={setAlasan} placeholder="Tulis alasan singkat" bantuan="Contoh: pindah rumah atau tidak lagi aktif." galat={disentuh && alasan.trim().length === 0 ? 'Alasan wajib diisi' : alasan.trim().length > 300 ? 'Alasan maksimal 300 karakter' : null} />
         {galatAksi ? <Banner1 varian="galat">{galatAksi}</Banner1> : null}
         <div className="flex gap-2.5">
           <Tombol1 varian="garis" className="flex-1 px-4" onClick={tutupAksi}>
@@ -917,7 +965,7 @@ export function ProfilAnggotaStaf1() {
         <div className="flex flex-col gap-2.5">
           <Banner1 varian="galat">{galatBE ?? 'Keanggotaan ini tidak bisa dikeluarkan. Nonaktifkan saja agar data historis tetap aman.'}</Banner1>
           <Banner1 varian="info">
-            {`${nama} punya ${formatNumber(jumlahSetoran ?? 0)} setoran terverifikasi. Nonaktifkan mencabut akses masuk dan pencatatan setoran baru; riwayat${dampak.data && adaRupiah && tabunganAktif ? ` dan saldo ${rupiah1(dampak.data.balance)}` : ''} tetap tersimpan.`}
+            {`${nama} punya ${formatNumber(jumlahSetoran ?? 0)} setoran terverifikasi. Nonaktifkan membuat anggota tetap bisa masuk untuk melihat saldo & riwayat tetapi tidak bisa bertransaksi; riwayat${dampak.data && adaRupiah && tabunganAktif ? ` dan saldo ${rupiah1(dampak.data.balance)}` : ''} tetap tersimpan.`}
           </Banner1>
         </div>
         <div className="flex gap-2.5">
@@ -953,7 +1001,7 @@ export function ProfilAnggotaStaf1() {
         labelYa="Ya, aktifkan"
         labelBatal="Batal"
         sibuk={ubahStatus.isPending}
-        onYa={() => aksi && ubahStatus.mutate({ id: aksi.baris.id, status: 'ACTIVE' })}
+        onYa={() => aksi && ubahStatus.mutate({ status: 'ACTIVE' })}
       />
 
       {/* Atur ulang sandi konfirmasi (250847). */}

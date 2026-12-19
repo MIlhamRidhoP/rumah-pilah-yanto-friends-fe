@@ -115,11 +115,11 @@ function IsiTambah({ onBukaBerubah, komunitasId, objek }: { onBukaBerubah: (b: b
         label={komunitasId ? 'Harga awal (opsional)' : 'Harga acuan (opsional)'}
         bantuan={
           f.currentPrice !== '' && hargaTidakValid(f.currentPrice)
-            ? 'Harga harus bilangan bulat rupiah, 0 atau lebih.'
+            ? 'Harga harus bilangan bulat rupiah, lebih dari Rp 0.'
             : 'Tanpa harga, item berstatus Menunggu harga. Dengan harga, item langsung Aktif.'
         }
       >
-        <KolomIsian id={`${id}-harga`} type="number" inputMode="numeric" min={0} step={1} value={f.currentPrice} onChange={ubah('currentPrice')} />
+        <KolomIsian id={`${id}-harga`} type="number" inputMode="numeric" min={1} step={1} value={f.currentPrice} onChange={ubah('currentPrice')} />
       </Isian>
       {perluAlasan ? (
         <Isian

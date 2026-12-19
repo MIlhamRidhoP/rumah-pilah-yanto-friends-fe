@@ -15,6 +15,7 @@ import { ApiError } from '@/lib/api-client';
 import { depositDate } from '@/lib/contribution';
 import { formatKg, formatNumber, formatQty, formatRupiah } from '@/lib/format';
 import { wasteTypeLabel } from '@/lib/labels';
+import { depositPointsEstimate, rincianPoinSetoran } from '@/lib/points';
 import { HIDDEN_WASTE_FACILITY_TYPES } from '@/lib/waste-types';
 import { cn } from '@/lib/utils';
 import type { PaginatedData, WasteTransactionLogEntry, WasteTransactionSummary } from '@green-community/types';
@@ -357,7 +358,7 @@ export function DetailSetoranStaf1() {
   const id = params?.id;
   const { data: session } = useSession();
   const { membership } = useActiveMembership();
-  const { pointsPerKg } = usePointRules();
+  const { pointsPerKg, keaktifanPoints } = usePointRules();
   const detail = useQuery({ queryKey: ['waste-transaction-detail', id], queryFn: () => api<DetailSetoran>(`/waste-transactions/${id}`), enabled: !!id && !!session, retry: false });
   const logs = useQuery({ queryKey: ['waste-transaction-logs', id], queryFn: () => api<WasteTransactionLogEntry[]>(`/waste-transactions/${id}/logs`), enabled: !!id && !!detail.data, retry: false });
   const tx = detail.data;
@@ -374,8 +375,11 @@ export function DetailSetoranStaf1() {
   const milikSendiri = !!tx && (tx.selfRecorded || (!!session?.user?.id && tx.anggotaUserId === session.user.id));
   // Aturan sama dengan layar lama: koreksi setoran menunggu oleh Petugas/Pengurus, setoran terverifikasi hanya Pengurus; tidak untuk setoran atas nama sendiri.
   const bisaKoreksi = !!tx && !milikSendiri && ((tx.status === 'SUBMITTED' && (peran === 'PENGURUS' || peran === 'PETUGAS')) || (tx.status === 'VERIFIED' && peran === 'PENGURUS'));
-  const ratePoin = tx ? (tx.status === 'VERIFIED' && Number(tx.totalWeightKg) > 0 ? Number(tx.pointsAwarded) / Number(tx.totalWeightKg) : pointsPerKg) : 0;
-  const totalPoin = tx ? (tx.status === 'VERIFIED' ? Number(tx.pointsAwarded) : Math.round(ratePoin * Number(tx.totalWeightKg))) : 0;
+  // T3: Petugas atas setoran terverifikasi tidak boleh koreksi langsung; alur yang sama (/app/pendataan/koreksi/:id) mengirim pengajuan koreksi untuk disetujui Pengurus.
+  const bisaAjukanKoreksi = !!tx && !milikSendiri && tx.status === 'VERIFIED' && peran === 'PETUGAS';
+  // Rumus server: poin = round(kg × pts/kg) + bonus keaktifan. Tarif = aturan poin; JANGAN membagi total poin dengan berat (bonus ikut terhitung).
+  const ratePoin = tx ? pointsPerKg : 0;
+  const totalPoin = tx ? (tx.status === 'VERIFIED' ? Number(tx.pointsAwarded) : depositPointsEstimate(Number(tx.totalWeightKg), pointsPerKg, keaktifanPoints)) : 0;
   const totalRupiah = tx ? (tx.status === 'VERIFIED' ? (tx.rupiahValue ?? tx.totalValue) : tx.totalValue) : 0;
   const alasanTolak = tx ? ((tx.metadata?.rejection as { reason?: string } | undefined)?.reason ?? tx.rejectionReason ?? undefined) : undefined;
   const alasanKoreksi = tx ? (tx.metadata?.correctionReason as string | undefined) : undefined;
@@ -388,9 +392,9 @@ export function DetailSetoranStaf1() {
   const lencana = tx ? tampilStatus1(tx) : null;
   const baris: string[] = [];
   if (tx && koreksiTerakhir) {
-    if (dKoreksi.before?.totalWeightKg != null && dKoreksi.after?.totalWeightKg != null) baris.push(`Berat: ${formatKg(Number(dKoreksi.before.totalWeightKg))} kg jadi ${formatKg(Number(dKoreksi.after.totalWeightKg))} kg`);
-    if (adaRupiah && dKoreksi.before?.totalValue != null && dKoreksi.after?.totalValue != null) baris.push(`Rupiah: ${rupiah1(Number(dKoreksi.before.totalValue))} jadi ${rupiah1(Number(dKoreksi.after.totalValue))}`);
-    if (adaPoin && dKoreksi.before?.pointsAwarded != null && dKoreksi.after?.pointsAwarded != null) baris.push(`Poin: ${formatNumber(Number(dKoreksi.before.pointsAwarded))} pts jadi ${formatNumber(Number(dKoreksi.after.pointsAwarded))} pts`);
+    if (dKoreksi.before?.totalWeightKg != null && dKoreksi.after?.totalWeightKg != null) baris.push(`Berat: ${formatKg(Number(dKoreksi.before.totalWeightKg))} kg menjadi ${formatKg(Number(dKoreksi.after.totalWeightKg))} kg`);
+    if (adaRupiah && dKoreksi.before?.totalValue != null && dKoreksi.after?.totalValue != null) baris.push(`Rupiah: ${rupiah1(Number(dKoreksi.before.totalValue))} menjadi ${rupiah1(Number(dKoreksi.after.totalValue))}`);
+    if (adaPoin && dKoreksi.before?.pointsAwarded != null && dKoreksi.after?.pointsAwarded != null) baris.push(`Poin: ${formatNumber(Number(dKoreksi.before.pointsAwarded))} pts menjadi ${formatNumber(Number(dKoreksi.after.pointsAwarded))} pts`);
   }
 
   return (
@@ -443,9 +447,9 @@ export function DetailSetoranStaf1() {
                         {Number(l.unitPrice) > 0 ? `${rupiah1(Number(l.unitPrice))}/${satuan} × ${formatQty(l.qty, l.uom)} ${satuan} = ${rupiah1(Number(l.subtotal))}` : 'Belum bisa dinilai (harga belum ada di katalog)'}
                       </p>
                     ) : null}
-                    {adaPoin && ratePoin > 0 && tx.lines.length === 1 ? (
+                    {adaPoin && ratePoin > 0 && tx.lines.length === 1 && l.uom.toUpperCase() === 'KG' ? (
                       <p className="text-sm text-hutan-900">
-                        {formatNumber(Math.round(ratePoin))} pts/{satuan} × {formatQty(l.qty, l.uom)} {satuan} = {formatNumber(Math.round(ratePoin * kg))} pts
+                        {rincianPoinSetoran(kg, ratePoin, keaktifanPoints, tx.status === 'VERIFIED' ? Number(tx.pointsAwarded) : null).teks(formatQty(l.qty, l.uom), formatNumber)}
                       </p>
                     ) : null}
                   </div>
@@ -519,6 +523,14 @@ export function DetailSetoranStaf1() {
                 className="inline-flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-daun-600 bg-kartu px-7 text-[15px] font-bold text-daun-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 focus-visible:ring-offset-2"
               >
                 Koreksi setoran
+              </Link>
+            ) : null}
+            {bisaAjukanKoreksi ? (
+              <Link
+                href={`/app/pendataan/koreksi/${tx.id}`}
+                className="inline-flex h-12 w-full items-center justify-center rounded-full border-[1.5px] border-daun-600 bg-kartu px-7 text-[15px] font-bold text-daun-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 focus-visible:ring-offset-2"
+              >
+                Ajukan koreksi
               </Link>
             ) : null}
             {tx.status === 'REJECTED' ? (

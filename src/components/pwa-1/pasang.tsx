@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, Download, EllipsisVertical, Share, SquarePlus } from 'lucide-react';
 import { Tema1 } from '@/components/tema-1/tema-1';
@@ -176,23 +175,6 @@ export function SpandukPasang1({ dalamAlur = false }: { dalamAlur?: boolean }) {
 
   if (dalamAlur) return kartu;
   return <Tema1 className="pointer-events-none fixed inset-x-0 bottom-[104px] z-30 mx-auto max-w-md px-5">{kartu}</Tema1>;
-}
-
-/** Baris menu Akun > Pasang ke layar utama: disembunyikan bila sudah dibuka dari layar utama. */
-export function PintuPasangAkun1({ className }: { className?: string }) {
-  const { siap, terpasang } = usePasangAplikasi();
-  if (!siap || terpasang) return null;
-  return (
-    <Link href="/pasang" className={cn('flex min-h-[56px] items-center gap-3 rounded-lg border border-border bg-card p-3.5 transition-colors active:bg-surface', className)}>
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-primary-50 text-primary">
-        <Download className="h-[18px] w-[18px]" aria-hidden="true" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-bold text-ink">Pasang ke layar utama</div>
-        <div className="text-xs text-muted">Buka lebih cepat, seperti aplikasi biasa</div>
-      </div>
-    </Link>
-  );
 }
 
 interface Langkah {

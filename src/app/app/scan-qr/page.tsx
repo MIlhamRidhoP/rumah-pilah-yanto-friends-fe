@@ -20,6 +20,7 @@ import { QrCameraScanner } from '@/components/scan/qr-camera-scanner';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
 import { useActiveMembership } from '@/hooks/use-active-membership';
+import { useOnline } from '@/hooks/use-online';
 import { saveScannedMember } from '@/lib/scan-handoff';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { cn, displayName } from '@/lib/utils';
@@ -103,6 +104,7 @@ export default function ScanQrPage() {
   const { data: session } = useSession();
   const { membership } = useActiveMembership();
   const pengurus = membership?.role === 'PENGURUS';
+  const online = useOnline();
   const judulApp = pengurus ? 'Catat setoran' : 'Catat langsung';
 
   const [mode, setMode] = useState<'pindai' | 'cari'>(pengurus ? 'cari' : 'pindai');
@@ -221,7 +223,9 @@ export default function ScanQrPage() {
     mutation.isError &&
     (mutation.error instanceof ApiError && mutation.error.status === 404 && manualLookupRef.current
       ? 'Kode anggota tidak ditemukan. Periksa lagi kodenya.'
-      : mutation.error instanceof ApiError
+      : mutation.error instanceof ApiError && mutation.error.status === 403
+        ? 'Anda tidak punya akses untuk mencari anggota.'
+        : mutation.error instanceof ApiError
         ? mutation.error.message
         : 'Anggota tidak ditemukan');
 
@@ -326,7 +330,11 @@ export default function ScanQrPage() {
   // ---- layar utama ----
   const memuatDaftar = membersQuery.isLoading || (!membership && !membersQuery.data);
   const gagalDaftar = membersQuery.isError && !membersQuery.data;
-  const tidakDitemukan = !memuatDaftar && !gagalDaftar && kata !== '' && jumlahCocok === 0;
+  // Audit L4: 403 (tidak punya akses) dibedakan dari galat jaringan; audit M4: offline bukan "tidak ditemukan".
+  const galatDaftar = membersQuery.error;
+  const daftarDilarang = gagalDaftar && galatDaftar instanceof ApiError && galatDaftar.status === 403;
+  const tanpaKoneksi = !online || (gagalDaftar && galatDaftar instanceof ApiError && galatDaftar.status === 0);
+  const tidakDitemukan = !memuatDaftar && !gagalDaftar && kata !== '' && jumlahCocok === 0 && online;
   const pesanGalatCari = `Kode ${kata.toUpperCase()} tidak ditemukan. Cek kode di kartu anggota atau cari nama.`;
 
   const barisAnggota = (m: MemberRow) => (
@@ -392,12 +400,23 @@ export default function ScanQrPage() {
             ) : null}
 
             {memuatDaftar ? <MemuatBaris1 label="Mencari anggota..." jumlah={4} tinggi={68} /> : null}
-            {gagalDaftar ? (
+            {daftarDilarang ? (
+              <KeadaanGagal1 judul="Anda tidak punya akses" keterangan="Akun Anda tidak boleh melihat daftar anggota komunitas ini. Hubungi Pengurus bila ini keliru." onCobaLagi={() => void membersQuery.refetch()} />
+            ) : gagalDaftar ? (
               <KeadaanGagal1
-                judul={pengurus ? 'Daftar anggota gagal dimuat' : 'Pencarian anggota gagal'}
-                keterangan="Koneksi terputus. Periksa internet, lalu coba lagi. Data yang sudah Anda isi tidak hilang."
+                judul={tanpaKoneksi ? 'Tidak ada koneksi' : pengurus ? 'Daftar anggota gagal dimuat' : 'Pencarian anggota gagal'}
+                keterangan={
+                  tanpaKoneksi
+                    ? 'Koneksi terputus. Periksa internet, lalu coba lagi. Data yang sudah Anda isi tidak hilang.'
+                    : galatDaftar instanceof ApiError
+                      ? `${galatDaftar.message} Coba lagi sebentar lagi.`
+                      : 'Daftar anggota belum bisa dimuat. Coba lagi.'
+                }
                 onCobaLagi={() => void membersQuery.refetch()}
               />
+            ) : null}
+            {!online && !gagalDaftar && kata !== '' && jumlahCocok === 0 ? (
+              <Banner1 varian="galat">Tidak ada koneksi. Anggota belum bisa dicari; hasil kosong ini bukan berarti anggotanya tidak ada.</Banner1>
             ) : null}
 
             {!memuatDaftar && !gagalDaftar && kata !== '' && jumlahCocok > 0 ? (

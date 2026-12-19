@@ -12,7 +12,7 @@ function safeUrl(url: string): string | null {
   }
 }
 
-/** `r1` = Anggota 1.0 (node 22353): isi 16/400, tinggi baris 165%, tinta/900; langkah bernomor sebagai teks biasa. */
+/** `r1` = Anggota 1.0 (node 22353): isi 16/400, tinggi baris 165%, tinta/900; langkah bernomor sebagai teks biasa; gambar radius 20 dan tautan hutan/700. Tanpa `r1` = gaya Admin/publik. */
 function Block({ block, r1 }: { block: BlokPengetahuan; r1?: boolean }) {
   if (block.type === 'dos_donts') return <BolehJanganView boleh={block.boleh} jangan={block.jangan} />;
   if (r1) {
@@ -47,6 +47,32 @@ function Block({ block, r1 }: { block: BlokPengetahuan; r1?: boolean }) {
             <p className="whitespace-pre-wrap">{block.text}</p>
           </div>
         );
+      case 'image': {
+        const src = safeUrl(block.url);
+        if (!src) return null;
+        return (
+          <figure className="flex flex-col gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt={block.alt} loading="lazy" className="max-h-80 w-full rounded-r1-20 object-cover" />
+            {block.caption ? <figcaption className="text-sm leading-[17px] text-tinta-500">{block.caption}</figcaption> : null}
+          </figure>
+        );
+      }
+      case 'link': {
+        const href = safeUrl(block.url);
+        if (!href) return <span className="text-base leading-[1.65] text-tinta-700">{block.label}</span>;
+        return (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-full text-base font-bold text-hutan-700 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700"
+          >
+            {block.label}
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </a>
+        );
+      }
       default:
         break;
     }

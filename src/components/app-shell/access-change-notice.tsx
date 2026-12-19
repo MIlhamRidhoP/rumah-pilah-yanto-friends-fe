@@ -30,7 +30,8 @@ export function AccessChangeNotice() {
     const next: AccessSnapshot = {
       userId: user.id,
       globalRole: user.globalRole ?? null,
-      memberships: (user.memberships ?? []).map((m) => ({ komunitasId: m.komunitasId, komunitasName: m.komunitasName, role: m.role }))
+      memberships: (user.memberships ?? []).map((m) => ({ komunitasId: m.komunitasId, komunitasName: m.komunitasName, role: m.role })),
+      komunitasNonaktif: (user.inactiveMemberships ?? []).map((m) => m.komunitasId)
     };
     const prev = prevRef.current;
     prevRef.current = next;

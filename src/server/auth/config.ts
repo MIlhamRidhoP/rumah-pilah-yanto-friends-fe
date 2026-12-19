@@ -160,6 +160,8 @@ export const authConfig: NextAuthConfig = {
             avatarUrl: authUser.avatarUrl ?? null,
             globalRole: authUser.globalRole,
             memberships: authUser.memberships,
+            // Keanggotaan nonaktif: pemiliknya tetap bisa membaca saldo/riwayatnya sendiri (mode baca-saja di FE).
+            inactiveMemberships: authUser.inactiveMemberships ?? [],
             // Sandi sementara: middleware dan layar /ganti-sandi membacanya dari sesi (login, refresh, dan /auth/me mengirimnya).
             mustChangePassword: authUser.mustChangePassword
           }

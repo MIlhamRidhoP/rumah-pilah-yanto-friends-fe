@@ -304,7 +304,7 @@ export function CatatPenarikan1({ anggotaAwal }: { anggotaAwal?: string }) {
       <>
         <AppBarDetail1 judul={judul} onKembali={kembali} />
         <div className="px-4 pt-3">
-          <KeadaanGagal1 judul="Daftar anggota belum bisa dimuat" keterangan="Koneksi terputus. Periksa internet, lalu coba lagi." onCobaLagi={() => void daftar.refetch()} />
+          <KeadaanGagal1 judul="Daftar anggota belum bisa dimuat" keterangan={daftar.error instanceof ApiError && daftar.error.status === 403 ? 'Anda tidak punya akses ke daftar anggota komunitas ini.' : 'Koneksi terputus. Periksa internet, lalu coba lagi.'} onCobaLagi={() => void daftar.refetch()} />
         </div>
       </>
     );
@@ -348,7 +348,8 @@ export function CatatPenarikan1({ anggotaAwal }: { anggotaAwal?: string }) {
   // ---- Pilih anggota ----
   if (!baris) {
     const kata = kataCari.trim().toLowerCase();
-    const cocok = anggotaAktif.filter((m) => !kata || m.user.name.toLowerCase().includes(kata) || (m.memberCode ?? '').toLowerCase().includes(kata));
+    // L17/T11: diri sendiri tidak ditawarkan di daftar pilihan (penarikan atas nama sendiri ditolak).
+    const cocok = anggotaAktif.filter((m) => m.user.id !== idSaya && (!kata || m.user.name.toLowerCase().includes(kata) || (m.memberCode ?? '').toLowerCase().includes(kata)));
     return (
       <>
         <AppBarDetail1 judul={judul} onKembali={() => router.back()} />

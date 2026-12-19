@@ -1,6 +1,7 @@
 'use client';
 
 import { formatDate, formatKg, formatNumber } from '@/lib/format';
+import { labelPeriode } from '@/lib/periode';
 import { REWARD_DISPLAY_LABEL, TRANSACTION_STATUS_LABEL, WASTE_FACILITY_LABEL, wasteTypeLabel } from '@/lib/labels';
 import { KartuRingkasan, Lencana } from '@/components/admin-1';
 import { useDataKomunitas, useSetoranTerbaru, pesanGalat, samarkanNomor } from '../data';
@@ -20,7 +21,10 @@ function Baris({ label, nilai }: { label: string; nilai: React.ReactNode }) {
 /** Tab Ringkasan (frame 265738): kartu agregat Bulan ini, perhatian, profil, staf, ambang anomali efektif, setoran terbaru. */
 export function TabRingkasan({ d }: { d: DetailAdmin }) {
   const r = d.ringkasan;
-  const { pengurus, petugas } = useDataKomunitas(d.id);
+  const { anggota, pengurus, petugas } = useDataKomunitas(d.id);
+  // Jumlah Pengurus/Petugas: dari BE bila ada; kalau tidak, dari daftar anggota hanya bila berhasil dimuat (gagal/403 jangan tampil 0 yang salah).
+  const jumlahPengurus = d.pengurusCount ?? (anggota.isSuccess ? pengurus.length : undefined);
+  const jumlahPetugas = d.petugasCount ?? (anggota.isSuccess ? petugas.length : undefined);
   const setoran = useSetoranTerbaru(d.id, 5);
   const a = d.anomalyEffective;
   const fasilitas = d.facilities ?? [];
@@ -32,10 +36,10 @@ export function TabRingkasan({ d }: { d: DetailAdmin }) {
   return (
     <>
       <div className="flex flex-wrap items-start gap-6">
-        <KartuRingkasan nada="gelap" judul="Berat · Bulan ini" nilai={r ? `${formatKg(r.weightKg)} kg` : '—'} keterangan={r ? `${r.period.dateFrom} sampai ${r.period.dateTo}` : undefined} />
+        <KartuRingkasan nada="gelap" judul="Berat · Bulan ini" nilai={r ? `${formatKg(r.weightKg)} kg` : '—'} keterangan={r ? labelPeriode(r.period.dateFrom.slice(0, 10), r.period.dateTo.slice(0, 10)) : undefined} />
         <KartuRingkasan judul="Setoran · Bulan ini" nilai={r ? formatNumber(r.depositCount) : '—'} keterangan="menunggu dan terverifikasi" />
         <KartuRingkasan judul="Menunggu verifikasi" nilai={r ? formatNumber(r.pendingCount) : '—'} keterangan={r ? `${formatNumber(r.pendingOlderThan48h)} lebih dari 48 jam` : undefined} />
-        <KartuRingkasan judul="Anggota" nilai={formatNumber(d.memberCount)} keterangan={`${formatNumber(d.pengurusCount ?? pengurus.length)} Pengurus, ${formatNumber(d.petugasCount ?? petugas.length)} Petugas`} />
+        <KartuRingkasan judul="Anggota" nilai={formatNumber(d.memberCount)} keterangan={jumlahPengurus !== undefined && jumlahPetugas !== undefined ? `${formatNumber(jumlahPengurus)} Pengurus, ${formatNumber(jumlahPetugas)} Petugas` : undefined} />
       </div>
 
       {perhatian.length > 0 ? (
@@ -67,8 +71,8 @@ export function TabRingkasan({ d }: { d: DetailAdmin }) {
         <section aria-label="Staf dan ambang anomali" className="flex flex-col gap-4 rounded-r1-20 bg-kartu p-5">
           <h2 className="text-lg font-bold leading-[22px] text-hutan-900">Staf dan ambang anomali</h2>
           <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Baris label="Pengurus" nilai={pengurus.length ? pengurus.map((m) => m.user.name).join(', ') : 'Belum ada Pengurus aktif'} />
-            <Baris label="Petugas" nilai={petugas.length ? petugas.map((m) => m.user.name).join(', ') : 'Belum ada Petugas aktif'} />
+            <Baris label="Pengurus" nilai={!anggota.isSuccess ? (anggota.isError ? 'Tidak tersedia' : 'Memuat…') : pengurus.length ? pengurus.map((m) => m.user.name).join(', ') : 'Belum ada Pengurus aktif'} />
+            <Baris label="Petugas" nilai={!anggota.isSuccess ? (anggota.isError ? 'Tidak tersedia' : 'Memuat…') : petugas.length ? petugas.map((m) => m.user.name).join(', ') : 'Belum ada Petugas aktif'} />
             {a ? (
               <>
                 <Baris label="Berat tidak lazim" nilai={`${formatNumber(a.unusualWeightKg)} kg`} />

@@ -446,7 +446,7 @@ export function CatatOlahan1() {
               aria-label="Kurangi 0,25 kg"
               aria-disabled={kurangMati || menyimpan || undefined}
               onClick={() => (kurangMati || menyimpan ? undefined : ubahLangkah(-1))}
-              className={cn(kelasTombolStepper, kurangMati || menyimpan ? 'cursor-not-allowed border-border bg-nonaktif-bg text-tinta-500' : 'border-daun-600 bg-kartu text-daun-600')}
+              className={cn(kelasTombolStepper, kurangMati || menyimpan ? 'cursor-not-allowed border-pasir-200 bg-nonaktif-bg text-tinta-500' : 'border-daun-600 bg-kartu text-daun-600')}
             >
               −
             </button>

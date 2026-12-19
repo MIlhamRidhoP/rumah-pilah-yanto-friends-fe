@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RESET_TOKEN_STORAGE_KEY, resetPassword } from '@/lib/forgot-password-api';
 import { ApiError } from '@/lib/api-client';
+import { masalahSandiBaru } from '@/lib/sandi';
 import { detikTunggu, kodeGalatAuth, PESAN_JARINGAN, pesanTerlaluBanyak } from '@/lib/auth-kode';
 import {
   Banner1,
@@ -51,7 +52,7 @@ export default function ResetPasswordPage() {
   }, [router]);
 
   const galatBaru =
-    galatBaruServer ?? (dikirim && baru.length === 0 ? 'Kata sandi wajib diisi.' : dikirim && baru.length < 6 ? 'Kata sandi minimal 6 karakter.' : null);
+    galatBaruServer ?? (dikirim && baru.length === 0 ? 'Kata sandi wajib diisi.' : dikirim ? masalahSandiBaru(baru) : null);
   const galatUlang =
     ulang.length > 0 && ulang !== baru && (sentuhUlang || dikirim)
       ? 'Kata sandi tidak sama dengan yang di atas.'
@@ -66,7 +67,7 @@ export default function ResetPasswordPage() {
     setBanner(null);
     setJaringan(false);
     setGalatBaruServer(null);
-    if (baru.length < 6 || ulang !== baru) return;
+    if (masalahSandiBaru(baru) !== null || baru.length === 0 || ulang !== baru) return;
     setMemuat(true);
     try {
       await resetPassword(resetToken, baru);
@@ -140,7 +141,7 @@ export default function ResetPasswordPage() {
             label="Kata sandi baru"
             autoComplete="new-password"
             placeholder="Ketik kata sandi baru"
-            bantuan="Minimal 6 karakter."
+            bantuan="Minimal 8 karakter."
             galat={galatBaru}
             nonaktif={memuat}
             value={baru}

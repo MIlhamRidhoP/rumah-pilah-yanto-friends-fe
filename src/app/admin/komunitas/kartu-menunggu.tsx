@@ -15,7 +15,7 @@ import type { AksiKomunitas } from './dialog-aksi';
 const PER_HALAMAN = 4;
 
 /**
- * `total` = jumlah dari server (PENDING + REVIEW, sama dengan lencana sidebar); `baris` = yang sudah dimuat (terlama dulu).
+ * `total` = jumlah dari server (PENDING + REVIEW, sama dengan lencana sidebar); `baris` = yang sudah dimuat (terbaru dulu).
  * Daftar dipaginasi per 4 kartu; bila yang dimuat kurang dari total, "Lihat semua" membuka tabel tersaring status Menunggu.
  */
 export function KartuMenungguVerifikasi({
@@ -31,7 +31,8 @@ export function KartuMenungguVerifikasi({
 }) {
   const [halaman, setHalaman] = useState(1);
   if (baris.length === 0) return null;
-  const urutSemua = [...baris].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  // Terbaru dulu (audit L10/M9): pendaftaran baru tidak tersembunyi di halaman belakang.
+  const urutSemua = [...baris].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const jumlahHalaman = Math.max(1, Math.ceil(urutSemua.length / PER_HALAMAN));
   const hal = Math.min(halaman, jumlahHalaman);
   const mulai = (hal - 1) * PER_HALAMAN;

@@ -17,6 +17,8 @@ export interface AccessSnapshot {
   userId: string;
   globalRole: string | null;
   memberships: AccessMembership[];
+  /** Id komunitas yang keanggotaannya dinonaktifkan Pengurus (mode baca-saja); kosong/tidak ada bila tidak ada. */
+  komunitasNonaktif?: string[];
 }
 
 export interface AccessChange {
@@ -41,10 +43,13 @@ export function describeAccessChange(prev: AccessSnapshot, next: AccessSnapshot)
   for (const m of added) messages.push(`Anda sekarang ${roleLabel(m.role)} di ${m.komunitasName}.`);
   for (const m of removed) {
     const stillInKomunitas = next.memberships.some((n) => n.komunitasId === m.komunitasId);
+    const dinonaktifkan = (next.komunitasNonaktif ?? []).includes(m.komunitasId);
     messages.push(
       stillInKomunitas
         ? `Peran ${roleLabel(m.role)} Anda di ${m.komunitasName} dicabut.`
-        : `Anda tidak lagi tercatat di ${m.komunitasName}.`
+        : dinonaktifkan
+          ? `Akun Anda di ${m.komunitasName} dinonaktifkan Pengurus. Saldo tetap aman; hubungi Pengurus.`
+          : `Anda tidak lagi tercatat di ${m.komunitasName}.`
     );
   }
 

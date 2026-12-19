@@ -1,16 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { BookOpen } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { PengetahuanDetailAnggota1 } from '@/components/anggota-1/pengetahuan';
+import { ChipKategori1 } from '@/components/anggota-1/pasar';
+import { kelasDialog } from '@/components/anggota-1/umum';
+import { KeadaanGagal1, Tombol1 } from '@/components/pwa-1/elemen';
 import { useKnowledgeList } from '@/hooks/use-knowledge';
 import { cn } from '@/lib/utils';
-import { KnowledgeDetail } from './knowledge-detail';
 
 /**
  * PDF Ilham 7.3 kiri (F4): Dialog "Cara memilah" yang dibuka langsung di atas form Catat Setoran
  * tanpa meninggalkan halaman, sehingga isian setoran yang sedang dicatat tidak hilang.
+ * Kulit 1.0: dialog kartu (kelasDialog), chip, Tombol1, dan isi artikel dari PengetahuanDetailAnggota1.
  */
 export function SortingGuideDialog({
   code,
@@ -26,61 +29,51 @@ export function SortingGuideDialog({
   const items = code ? (query.data?.items ?? []) : [];
   const activeSlug = items.some((i) => i.slug === selectedSlug) ? selectedSlug : (items[0]?.slug ?? null);
 
+  function tutup() {
+    setSelectedSlug(null);
+    onClose();
+  }
+
   return (
-    <Dialog
-      open={!!code}
-      onOpenChange={(open) => {
-        if (!open) {
-          setSelectedSlug(null);
-          onClose();
-        }
-      }}
-    >
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
+    <DialogPrimitive.Root open={!!code} onOpenChange={(open) => (!open ? tutup() : undefined)}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
+        <DialogPrimitive.Content className={cn(kelasDialog, 'max-h-[85vh]')}>
+          <DialogPrimitive.Title className="flex items-center gap-2 text-xl font-bold leading-6">
+            <BookOpen className="h-5 w-5 text-daun-600" aria-hidden="true" />
             Cara memilah {code ? `· ${code}` : ''}
-          </DialogTitle>
-          <DialogDescription>
+          </DialogPrimitive.Title>
+          <DialogPrimitive.Description className="text-sm text-tinta-700">
             {itemName ? `Panduan pemilahan untuk ${itemName}. Isian setoran tetap tersimpan saat dialog ini ditutup.` : 'Panduan pemilahan untuk kode ini.'}
-          </DialogDescription>
-        </DialogHeader>
+          </DialogPrimitive.Description>
 
-        {query.isLoading ? <p className="py-6 text-center text-sm text-ink-2">Memuat panduan...</p> : null}
-        {query.isError ? (
-          <div className="flex flex-col items-center gap-2 py-6 text-center">
-            <p className="text-sm text-ink-2">Panduan belum bisa dimuat.</p>
-            <Button size="sm" variant="outline" className="h-11" onClick={() => query.refetch()}>
-              Coba Lagi
-            </Button>
-          </div>
-        ) : null}
-        {!query.isLoading && !query.isError && items.length === 0 ? (
-          <p className="py-6 text-center text-sm text-ink-2">Belum ada panduan tayang untuk kode {code}.</p>
-        ) : null}
+          {query.isLoading ? <p role="status" className="py-6 text-center text-base text-tinta-500">Memuat panduan...</p> : null}
+          {query.isError ? <KeadaanGagal1 judul="Panduan belum bisa dimuat" keterangan="Periksa koneksi internet, lalu coba lagi." onCobaLagi={() => void query.refetch()} /> : null}
+          {!query.isLoading && !query.isError && items.length === 0 ? (
+            <p className="py-6 text-center text-base text-tinta-500">Belum ada panduan tayang untuk kode {code}.</p>
+          ) : null}
 
-        {items.length > 1 ? (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pilih panduan">
-            {items.map((item) => (
-              <button
-                key={item.slug}
-                type="button"
-                aria-pressed={activeSlug === item.slug}
-                onClick={() => setSelectedSlug(item.slug)}
-                className={cn(
-                  'inline-flex min-h-11 items-center rounded-full px-3.5 text-xs font-semibold',
-                  activeSlug === item.slug ? 'bg-primary text-white' : 'bg-surface text-ink-2'
-                )}
-              >
-                {item.title}
-              </button>
-            ))}
-          </div>
-        ) : null}
+          {items.length > 1 ? (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Pilih panduan">
+              {items.map((item) => (
+                <ChipKategori1 key={item.slug} aktif={activeSlug === item.slug} className="h-11 px-4" onClick={() => setSelectedSlug(item.slug)}>
+                  {item.title}
+                </ChipKategori1>
+              ))}
+            </div>
+          ) : null}
 
-        {activeSlug ? <KnowledgeDetail mode="app" slug={activeSlug} /> : null}
-      </DialogContent>
-    </Dialog>
+          {activeSlug ? (
+            <div className="-mx-5">
+              <PengetahuanDetailAnggota1 slug={activeSlug} />
+            </div>
+          ) : null}
+
+          <Tombol1 varian="garis" onClick={tutup}>
+            Tutup
+          </Tombol1>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

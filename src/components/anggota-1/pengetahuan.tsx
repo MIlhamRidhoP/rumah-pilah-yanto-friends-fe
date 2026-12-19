@@ -105,7 +105,8 @@ function KotakCari1({ nilai, onUbah }: { nilai: string; onUbah: (v: string) => v
 }
 
 /** Pengetahuan / Daftar (frame 21458, Kosong 21459, Memuat 21953, Gagal 21954). Kata cari, jenis, dan kode disimpan di URL (?q=, ?jenis=, ?kode=). */
-export function PengetahuanDaftarAnggota1({ initialKind, kode }: { initialKind?: KnowledgeKind; kode?: string }) {
+/** `aksiAtas`: tombol tambahan di bawah subjudul (Pengurus: Kelola Konten Komunitas). */
+export function PengetahuanDaftarAnggota1({ initialKind, kode, aksiAtas }: { initialKind?: KnowledgeKind; kode?: string; aksiAtas?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -146,6 +147,7 @@ export function PengetahuanDaftarAnggota1({ initialKind, kode }: { initialKind?:
   return (
     <div className="flex flex-col gap-3.5 px-5 pb-8 pt-1">
       <p className="text-base text-tinta-500">Panduan, SOP, dan artikel</p>
+      {aksiAtas}
       <KotakCari1 nilai={input} onUbah={setInput} />
       <div role="group" aria-label="Filter jenis" className="flex flex-wrap gap-2">
         {([undefined, ...KNOWLEDGE_KINDS] as (KnowledgeKind | undefined)[]).map((k) => (

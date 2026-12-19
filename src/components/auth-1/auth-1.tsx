@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { CircleAlert, Check, Clock, Eye, EyeOff, Info, Loader2, TriangleAlert, X } from 'lucide-react';
 import { Tema1 } from '@/components/tema-1/tema-1';
 import { Banner1, Tombol1, type VarianBanner } from '@/components/pwa-1';
+import { SANDI_MIN, sandiTerlaluUmum } from '@/lib/sandi';
 import { cn } from '@/lib/utils';
 import gaya from './auth-1.module.css';
 
@@ -177,14 +178,14 @@ KolomSandi1.displayName = 'KolomSandi1';
 
 export type KekuatanSandi = 'lemah' | 'sedang' | 'kuat';
 
-/** Kekuatan sandi / Lemah-Sedang-Kuat (node 70408/70414/70420). Aturan FE: <6 lemah, 6-9 sedang, >=10 kuat (BE hanya mensyaratkan 6..72). */
+/** Kekuatan sandi / Lemah-Sedang-Kuat (node 70408/70414/70420). Aturan FE: <8 atau sandi umum lemah, 8-11 sedang, >=12 kuat (BE mensyaratkan 8..128 dan menolak sandi umum). */
 export function hitungKekuatanSandi(sandi: string): KekuatanSandi {
-  if (sandi.length < 6) return 'lemah';
-  return sandi.length < 10 ? 'sedang' : 'kuat';
+  if (sandi.trim().length < SANDI_MIN || sandiTerlaluUmum(sandi)) return 'lemah';
+  return sandi.length < 12 ? 'sedang' : 'kuat';
 }
 
 const dataKekuatan: Record<KekuatanSandi, { bilah: number; warna: string; teks: string; kelasTeks: string }> = {
-  lemah: { bilah: 1, warna: 'bg-bahaya-600', teks: 'Lemah. Pakai minimal 6 karakter.', kelasTeks: 'text-bahaya-600' },
+  lemah: { bilah: 1, warna: 'bg-bahaya-600', teks: 'Lemah. Pakai minimal 8 karakter dan bukan sandi umum.', kelasTeks: 'text-bahaya-600' },
   sedang: { bilah: 2, warna: 'bg-kuning-500', teks: 'Cukup. Makin panjang makin aman.', kelasTeks: 'text-kuning-900' },
   kuat: { bilah: 3, warna: 'bg-daun-600', teks: 'Kuat. Kata sandi ini aman.', kelasTeks: 'text-hutan-700' }
 };

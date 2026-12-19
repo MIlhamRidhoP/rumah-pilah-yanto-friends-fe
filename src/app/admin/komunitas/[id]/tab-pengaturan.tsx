@@ -82,7 +82,7 @@ export function TabPengaturan({ d, superAdmin }: { d: DetailAdmin; superAdmin: b
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-base font-bold text-hutan-900">Kurs rupiah ke poin</h2>
-          <p className="text-sm text-tinta-700">Dipakai mengubah saldo Rupiah warga menjadi poin saat komunitas beralih ke mode Poin saja.</p>
+          <p className="text-sm text-tinta-700">Kurs hanya dipakai mengubah saldo Rupiah warga menjadi poin saat mode imbalan komunitas berganti. Kurs TIDAK mengubah poin dari setoran.</p>
         </div>
         <Tombol varian="sekunder" aria-label="Ubah Kurs rupiah ke poin" onClick={() => setKurs(true)}>
           Ubah
@@ -350,7 +350,7 @@ function DialogKurs({ d, terbaru, onTutup }: { d: DetailAdmin; terbaru: Exchange
       simpanNonaktif={!berubah}
       onSimpan={() => setTahap('tinjau')}
     >
-      <Isian id="kurs-nilai" label="Rupiah per 1 poin" bantuan={teks && !sah ? 'Kurs harus lebih dari 0 dan paling banyak Rp 1.000.000.' : 'Berlaku untuk bulan berjalan (WIB).'}>
+      <Isian id="kurs-nilai" label="Rupiah per 1 poin" bantuan={/[-\u2212]/.test(teks) ? 'Angka tidak boleh negatif.' : teks && !sah ? 'Kurs harus lebih dari 0 dan paling banyak Rp 1.000.000.' : 'Berlaku untuk konversi saat mode imbalan berganti (bukan poin setoran). Bulan berjalan (WIB).'}>
         <KolomIsian id="kurs-nilai" inputMode="decimal" value={teks} onChange={(e) => setTeks(e.target.value)} placeholder="Contoh: 1000" aria-invalid={teks && !sah ? true : undefined} />
       </Isian>
       {usulan !== null ? (

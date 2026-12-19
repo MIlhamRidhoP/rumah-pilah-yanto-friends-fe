@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { ApiError } from '@/lib/api-client';
+import { masalahSandiBaru } from '@/lib/sandi';
+import { namaMemuatKarakterTakTampak, namaMemuatTandaKurung, PESAN_NAMA_TAK_TAMPAK, PESAN_NAMA_TANDA_KURUNG } from '@/lib/nama';
 import { catatKirim, detikTunggu, kodeGalatAuth, PESAN_JARINGAN, pesanTerlaluBanyak, REGISTER_NAME_STORAGE_KEY } from '@/lib/auth-kode';
 import { LOGIN_EMAIL_STORAGE_KEY, REGISTER_EMAIL_STORAGE_KEY, savePendingEmail } from '@/lib/pending-email';
 import { registerUser } from '@/lib/register-api';
@@ -30,13 +32,23 @@ const PESAN_NOMOR_TERDAFTAR = 'Nomor ini sudah dipakai akun lain. Pakai nomor la
 const PESAN_NOMOR_SALAH = 'Nomor telepon belum benar. Awali dengan 0 atau +62.';
 
 const skema = Yup.object({
-  name: Yup.string().trim().required('Nama wajib diisi.'),
+  name: Yup.string()
+    .trim()
+    .required('Nama wajib diisi.')
+    .test('tanda-kurung', PESAN_NAMA_TANDA_KURUNG, (v) => !namaMemuatTandaKurung(v ?? ''))
+    .test('tak-tampak', PESAN_NAMA_TAK_TAMPAK, (v) => !namaMemuatKarakterTakTampak(v ?? '')),
   email: Yup.string().trim().required('Email wajib diisi.').matches(emailPattern, 'Format email belum benar. Contoh: nama@contoh.id'),
   phone: Yup.string().test('telepon', PESAN_NOMOR_SALAH, (v) => {
     const s = (v ?? '').replace(/[\s-]/g, '');
     return s === '' || /^(\+62|62|0)\d{8,14}$/.test(s);
   }),
-  password: Yup.string().required('Kata sandi wajib diisi.').min(6, 'Kata sandi minimal 6 karakter.'),
+  password: Yup.string()
+    .required('Kata sandi wajib diisi.')
+    // Aturan sama dengan BE (lib/sandi.ts): panjang efektif, sandi umum, berulang, berurutan, papan ketik.
+    .test('sandi-baru', function (v) {
+      const masalah = masalahSandiBaru(v ?? '');
+      return masalah ? this.createError({ message: masalah }) : true;
+    }),
   confirmPassword: Yup.string()
     .required('Ulangi kata sandi wajib diisi.')
     .test('sama', 'Kata sandi tidak sama dengan yang di atas.', function (v) {
@@ -167,7 +179,7 @@ export default function RegisterPage() {
             label="Kata sandi"
             autoComplete="new-password"
             placeholder="Buat kata sandi"
-            bantuan="Minimal 6 karakter."
+            bantuan="Minimal 8 karakter."
             galat={galatSandi}
             nonaktif={memuat}
             value={values.password}

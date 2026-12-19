@@ -30,6 +30,7 @@ import { useActiveMembership } from '@/hooks/use-active-membership';
 import { usePointRules } from '@/hooks/use-point-rules';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { useSetelanPengurus } from '@/hooks/use-setelan-pengurus';
+import { bulatkanKg, galatBeratSetoran } from '@/lib/weighings';
 import { depositPointsEstimate } from '@/lib/points';
 import { depositDate } from '@/lib/contribution';
 import { formatDate, formatQty, formatRupiah } from '@/lib/format';
@@ -45,7 +46,7 @@ import {
 } from '@/lib/waste-types';
 import type { CorrectionRequestView, PaginatedData, WasteCatalogItemSummary, WasteFacility, WasteTransactionSummary } from '@green-community/types';
 import { HapusSetoran } from './hapus-setoran';
-import { barisDampakKoreksi, galatLewatBatas, galatPerluPersetujuan, kg2, pesanTerkunci, rp, tanggalHari, type PratinjauKoreksi } from './pratinjau';
+import { barisDampakKoreksi, galatLewatBatas, galatPerluPersetujuan, keteranganModeSetoran, kg2, pesanTerkunci, rp, tanggalHari, type PratinjauKoreksi } from './pratinjau';
 
 /*
  * Koreksi setoran PWA 1.0.
@@ -104,10 +105,12 @@ export default function KoreksiSetoranPage() {
   const router = useRouter();
   const { membership } = useActiveMembership();
 
+  // Setelah hapus sukses, detail setoran tidak diambil lagi (404): layar sukses dibangun dari data yang sudah ada (audit L2).
+  const [terhapus, setTerhapus] = useState(false);
   const detailQuery = useQuery({
     queryKey: ['waste-transaction-detail', id],
     queryFn: () => api<EditableTransaction>(`/waste-transactions/${id}`),
-    enabled: !!id && sessionStatus === 'authenticated'
+    enabled: !!id && sessionStatus === 'authenticated' && !terhapus
   });
   const tx = detailQuery.data;
   const { data: komunitas } = useKomunitasDetail(membership?.komunitasId);
@@ -169,7 +172,7 @@ export default function KoreksiSetoranPage() {
   if (hapus) {
     if (membership?.role !== 'PENGURUS') return pesan('Setoran hanya bisa dihapus oleh Pengurus komunitas.');
     if (!setelan.pengurusCanDeleteDeposits) return pesan('Hapus setoran terverifikasi tidak diizinkan di komunitas ini.');
-    return <HapusSetoran tx={tx} peranLabel={KOMUNITAS_ROLE_LABEL.PENGURUS} />;
+    return <HapusSetoran tx={tx} peranLabel={KOMUNITAS_ROLE_LABEL.PENGURUS} onTerhapus={() => setTerhapus(true)} />;
   }
 
   // Lewat batas waktu (node 34303): hanya Petugas, setoran SUBMITTED, dihitung dari tanggal timbang. VERIFIED diputuskan BE.
@@ -406,6 +409,20 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
   // UP01/UG13: hanya item bersatuan KG yang dihitung sebagai berat (dan dasar poin).
   const totalWeight = rows.reduce((sum, x) => sum + (x.item.uom === 'KG' ? x.qty : 0), 0);
   const hasDeposit = rows.length > 0;
+  // BE menolak total berat 0 (termasuk hanya PCS) dan > 5.000 kg per setoran (bukan 100.000); tahan di klien dengan teks yang sama.
+  const galatBeratTotal = hasDeposit ? galatBeratSetoran(totalWeight) : null;
+  // Tanpa perubahan: baris dan berat sama dengan setoran asli (juga tanggal timbang dan catatan sama). BE menolak 400, jadi tombol kirim dinonaktifkan dengan keterangan.
+  const catatanSama = (notes || '') === (tx.notes ?? '');
+  const tanpaPerubahanLokal = (() => {
+    if (!hasDeposit) return false;
+    if (rows.length !== tx.lines.length) return false;
+    const lama = new Map(tx.lines.map((l) => [l.catalogItemId ?? `${LEGACY_LINE_PREFIX}${l.id}`, Number(l.qty)]));
+    const sama = rows.every((x) => {
+      const q = lama.get(x.item.id);
+      return q !== undefined && Math.abs(q - x.qty) < 0.0005;
+    });
+    return sama && weighedDate === awalTanggal && catatanSama;
+  })();
 
   const combinedLines = useMemo(
     () =>
@@ -431,13 +448,13 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
   const weighedAtBaru = !isVerified && weighedDate && weighedDate !== awalTanggal ? { weighedAt: `${weighedDate}T12:00:00+07:00` } : {};
   // Body pratinjau = body simpan tanpa teks (alasan/catatan tidak memengaruhi dampak, jadi mengetik tidak memicu permintaan baru).
   const bodyPratinjau = useMemo(
-    () => ({ totalWeightKg: totalWeight, lines: combinedLines, ...weighedAtBaru }),
+    () => ({ totalWeightKg: bulatkanKg(totalWeight), lines: combinedLines, ...weighedAtBaru }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [totalWeight, combinedLines, weighedAtBaru.weighedAt]
   );
   const bodyDitunda = useDitunda(bodyPratinjau, 400);
   const sinkron = bodyDitunda === bodyPratinjau;
-  const perlukanPratinjau = hasDeposit && combinedLines.length === rows.length && !ajukan && (!isVerified || layar === 'dampak');
+  const perlukanPratinjau = hasDeposit && !galatBeratTotal && combinedLines.length === rows.length && !ajukan && (!isVerified || layar === 'dampak');
   const pratinjau = useQuery({
     queryKey: ['koreksi-pratinjau', id, JSON.stringify(bodyDitunda)],
     queryFn: () => api<PratinjauKoreksi>(`/waste-transactions/${id}/correct/preview`, { method: 'POST', body: bodyDitunda }),
@@ -446,6 +463,9 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
     staleTime: 0
   });
   const p = pratinjau.data && sinkron ? pratinjau.data : null;
+  // BE (`previewCorrection.tanpaPerubahan`) adalah sumber kebenaran: baris, jenis, berat, dan tanggal timbang sama dengan setoran. Pratinjau
+  // tidak membawa catatan, jadi perubahan catatan saja tetap dihitung sebagai perubahan di sini. Sebelum pratinjau ada, pakai hitungan lokal.
+  const tanpaPerubahan = hasDeposit && (p ? p.tanpaPerubahan && catatanSama : tanpaPerubahanLokal);
   const galatPratinjau = pratinjau.isError
     ? pratinjau.error instanceof ApiError
       ? pratinjau.error.message
@@ -465,11 +485,15 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
         : null
     : null;
   const ditolak = p?.wouldBeRejected ?? null;
-  const mode = p?.rewardDisplay ?? tx.rewardDisplay;
+  // Mode imbalan SETORAN saat dicatat (`tx.rewardDisplay`) dipakai konsisten di pratinjau, dialog konfirmasi, dan layar hasil, karena BE
+  // menghitung dampak dengan mode itu. Bila beda dari mode komunitas kini, ada keterangan kecil.
+  const modeKomunitasKini = komunitasDetailQuery.data?.rewardDisplay;
+  const mode = tx.rewardDisplay ?? p?.rewardDisplay ?? modeKomunitasKini;
+  const ketModeSetoran = keteranganModeSetoran(mode, modeKomunitasKini);
 
   const bodySimpan = {
     notes: notes || undefined,
-    totalWeightKg: totalWeight,
+    totalWeightKg: bulatkanKg(totalWeight),
     lines: combinedLines,
     ...weighedAtBaru,
     metadata: { correctionReason: correctionReason.trim() }
@@ -612,7 +636,7 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
   /* ---------- Berhasil ---------- */
   if (layar === 'berhasil' && hasil) {
     const hp = hasil.pratinjau;
-    const bar: BarisPerubahan[] = hp ? (isVerified ? barisDampakKoreksi(hp, hp.rewardDisplay ?? tx.rewardDisplay, r.nama) : []) : [];
+    const bar: BarisPerubahan[] = hp ? (isVerified ? barisDampakKoreksi(hp, mode, r.nama) : []) : [];
     const oleh = `Dikoreksi oleh ${session?.user?.name ?? 'Anda'} · ${KOMUNITAS_ROLE_LABEL[peran]} · ${formatDate(new Date())}`;
     if (!isVerified) {
       // Petugas 1.0 / Koreksi setoran / Berhasil (node 34385).
@@ -644,10 +668,10 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
               <KartuPerubahan1
                 judul="Yang sudah berubah"
                 baris={[
-                  ...(showsRupiah(hp.rewardDisplay ?? tx.rewardDisplay)
+                  ...(showsRupiah(mode)
                     ? [{ label: 'Tabungan', sebelum: rp(hp.before.totalValue), sesudah: rp(hp.after.totalValue) }]
                     : []),
-                  ...(showsPoints(hp.rewardDisplay ?? tx.rewardDisplay) && tx.anggotaName
+                  ...(showsPoints(mode) && tx.anggotaName
                     ? [
                         {
                           label: 'Poin',
@@ -713,7 +737,7 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
   // 400 lewat batas koreksi Pengurus dari BE (node 86554), dengan pesan BE.
   if (pesanLewatBatas) return <LewatBatasPengurus tx={tx} pesanBe={pesanLewatBatas} onKembali={kembaliDaftar} />;
 
-  const tombolNonaktif = !hasDeposit || simpan.isPending || ajukanMut.isPending;
+  const tombolNonaktif = !hasDeposit || !!galatBeratTotal || tanpaPerubahan || simpan.isPending || ajukanMut.isPending;
   const alasanNonaktif = !hasDeposit ? 'Isi berat minimal satu baris.' : ditolak ? ditolak.message : galatPratinjau;
 
   /* ---------- Dampak koreksi (hanya setoran terverifikasi): node 84602, 85319 ---------- */
@@ -736,12 +760,13 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
           {galatSimpan && galatSimpan !== galatPratinjau ? <Banner1 varian={perluPersetujuan ? 'peringatan' : 'galat'}>{galatSimpan}</Banner1> : null}
           {!p && !galatPratinjau ? <MemuatBaris1 label="Menghitung dampak koreksi" jumlah={1} tinggi={160} /> : null}
           {p ? <KartuPerubahan1 judul={ditolak ? 'Yang akan berubah bila disimpan' : 'Yang akan berubah'} baris={barisDampak} /> : null}
+          {p && ketModeSetoran ? <p className="px-1 text-xs text-tinta-500">{ketModeSetoran}</p> : null}
           {/* Mode satu imbalan (91991, 92034): hanya nilai atau hanya poin yang berubah. Mode keduanya: saldo tetap di atas Rp 0 (84602). */}
           {p && !ditolak && showsRupiah(mode) && !showsPoints(mode) ? (
-            <Banner1 varian="info">Komunitas Anda memakai rupiah saja, jadi hanya nilai yang berubah.</Banner1>
+            <Banner1 varian="info">Setoran ini dicatat dengan rupiah saja, jadi hanya nilai yang berubah.</Banner1>
           ) : null}
           {p && !ditolak && showsPoints(mode) && !showsRupiah(mode) ? (
-            <Banner1 varian="info">Komunitas Anda memakai poin saja, jadi hanya poin yang berubah.</Banner1>
+            <Banner1 varian="info">Setoran ini dicatat dengan poin saja, jadi hanya poin yang berubah.</Banner1>
           ) : null}
           {p && !ditolak && p.savings.enabled && p.savings.balanceAfter !== null && showsRupiah(mode) && showsPoints(mode) ? (
             <Banner1 varian="info">{`Saldo ${r.nama} tetap di atas Rp 0, jadi koreksi ini boleh disimpan.`}</Banner1>
@@ -819,8 +844,8 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
                   `Berat ${r.nama} berubah dari ${kg2(tx.totalWeightKg)} kg ke ${kg2(totalWeight)} kg.`,
                   p
                     ? `${[
-                        showsRupiah(mode) ? `Nilai ${rp(p.before.totalValue)} jadi ${rp(p.after.totalValue)}` : null,
-                        showsPoints(mode) && (p.before.points !== 0 || p.after.points !== 0) ? `poin ${formatRupiah(p.before.points)} jadi ${formatRupiah(p.after.points)} pts` : null
+                        showsRupiah(mode) ? `Nilai ${rp(p.before.totalValue)} menjadi ${rp(p.after.totalValue)}` : null,
+                        showsPoints(mode) && (p.before.points !== 0 || p.after.points !== 0) ? `poin ${formatRupiah(p.before.points)} pts menjadi ${formatRupiah(p.after.points)} pts` : null
                       ]
                         .filter(Boolean)
                         .join(', ')}.`.replace(/^\.$/, '')
@@ -831,9 +856,9 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
                   .join(' ')
               : [
           `Berat ${r.nama} berubah dari ${kg2(tx.totalWeightKg)} kg ke ${kg2(totalWeight)} kg.`,
-          p && showsRupiah(mode) ? `Nilai ${rp(p.before.totalValue)} jadi ${rp(p.after.totalValue)}.` : null,
+          p && showsRupiah(mode) ? `Nilai ${rp(p.before.totalValue)} menjadi ${rp(p.after.totalValue)}.` : null,
           p && isVerified && showsPoints(mode) && (p.before.points !== 0 || p.after.points !== 0)
-            ? `Poin ${formatRupiah(p.before.points)} jadi ${formatRupiah(p.after.points)}.`
+            ? `Poin ${formatRupiah(p.before.points)} pts menjadi ${formatRupiah(p.after.points)} pts.`
             : null,
           `Alasan: ${correctionReason.trim()}.`
         ]
@@ -989,9 +1014,18 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
             Setoran ini belum diverifikasi. Perubahan berlaku langsung tanpa memengaruhi poin maupun tabungan anggota.
           </Banner1>
         ) : null}
+        {galatBeratTotal ? (
+          <p role="alert" className="text-sm font-bold text-bahaya-600">
+            {galatBeratTotal}. Periksa kembali berat tiap baris.
+          </p>
+        ) : null}
         {alasanNonaktif && !hasDeposit ? (
           <p id="alasan-simpan-nonaktif" className="text-sm text-tinta-500">
             {alasanNonaktif}
+          </p>
+        ) : tanpaPerubahan ? (
+          <p id="alasan-simpan-nonaktif" className="text-sm text-tinta-500">
+            Belum ada perubahan
           </p>
         ) : null}
       </div>
@@ -1003,7 +1037,7 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
           </Tombol1>
           <Tombol1
             disabled={tombolNonaktif}
-            aria-describedby={!hasDeposit ? 'alasan-simpan-nonaktif' : undefined}
+            aria-describedby={!hasDeposit || tanpaPerubahan ? 'alasan-simpan-nonaktif' : undefined}
             onClick={lanjut}
             className="flex-1 px-2"
           >
@@ -1016,8 +1050,8 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
             Batal
           </Tombol1>
           <Tombol1
-            disabled={!hasDeposit}
-            aria-describedby={!hasDeposit ? 'alasan-simpan-nonaktif' : undefined}
+            disabled={!hasDeposit || !!galatBeratTotal || tanpaPerubahan}
+            aria-describedby={!hasDeposit || tanpaPerubahan ? 'alasan-simpan-nonaktif' : undefined}
             onClick={lanjut}
             className="flex-1 px-2"
           >
@@ -1028,7 +1062,7 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
         <AksiBawah1>
           <Tombol1
             disabled={nonaktifSimpanPetugas}
-            aria-describedby={!hasDeposit ? 'alasan-simpan-nonaktif' : undefined}
+            aria-describedby={!hasDeposit || tanpaPerubahan ? 'alasan-simpan-nonaktif' : undefined}
             onClick={lanjut}
             // Alasan kosong ditekan: tombol baru dinonaktifkan setelah galat muncul (frame "Alasan kosong (setelah ditekan)").
           >

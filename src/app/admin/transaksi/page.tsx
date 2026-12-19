@@ -451,7 +451,7 @@ function TransaksiAdmin() {
         </nav>
       }
       judul="Setoran"
-      subjudul="Pantau setoran semua komunitas dan yang menunggu terlalu lama."
+      subjudul={`Pantau setoran ${isSuperAdminUser(session?.user) ? 'semua komunitas' : 'komunitas di wilayah Anda'} dan yang menunggu terlalu lama.`}
       aksi={aksi}
     />
   );

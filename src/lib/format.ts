@@ -8,7 +8,8 @@ export function formatNumber(value: number): string {
 
 /** E06: berat dalam kg, selalu satu angka desimal dengan pemisah id-ID ("15,5", "1.234,0"); pengganti `toFixed(1)` ("15.5"). */
 export function formatKg(value: number | string): string {
-  return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(value));
+  // Audit L8: berat yang bukan kelipatan 0,1 (mis. 2,25) tidak dibulatkan diam-diam ke 1 desimal; kelipatan 0,1 tetap "2,5".
+  return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 3 }).format(Number(value));
 }
 
 /** E06: jumlah baris setoran sesuai satuannya: kg memakai `formatKg`, satuan lain (pcs, dst.) bilangan biasa ("2", bukan "2.0"). */

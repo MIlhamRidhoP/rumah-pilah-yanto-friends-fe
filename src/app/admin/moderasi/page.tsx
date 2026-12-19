@@ -20,7 +20,7 @@ import {
   type KolomTabel
 } from '@/components/admin-1';
 import { AntreanLaporan } from './antrean-laporan';
-import { DialogDetailPostingan, DialogSembunyikanPostingan, DialogTulisPostingan, DialogUbahPostingan, VARIAN_STATUS } from './dialog-postingan';
+import { DialogDetailPostingan, DialogSembunyikanPostingan, DialogTampilkanPostingan, DialogTulisPostingan, DialogUbahPostingan, VARIAN_STATUS } from './dialog-postingan';
 import { LABEL_STATUS_POSTINGAN, pesanGalat, type BarisPostingan, type DetailPostingan, type StatusModerasi } from './data';
 
 const UKURAN = 10;
@@ -58,6 +58,7 @@ function Moderasi() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [ubah, setUbah] = useState<DetailPostingan | null>(null);
   const [sembunyi, setSembunyi] = useState<DetailPostingan | null>(null);
+  const [tampilkan, setTampilkan] = useState<DetailPostingan | null>(null);
   const [menulis, setMenulis] = useState(false);
 
   // GET /moderation/reasons: daftar alasan baku (keputusan tim No. 76), satu sumber untuk semua dialog.
@@ -267,7 +268,12 @@ function Moderasi() {
           setDetailId(null);
           setSembunyi(d);
         }}
+        onTampilkan={(d) => {
+          setDetailId(null);
+          setTampilkan(d);
+        }}
       />
+      <DialogTampilkanPostingan post={tampilkan} onTutup={() => setTampilkan(null)} />
       <DialogUbahPostingan post={ubah} alasanBaku={alasanBaku} onTutup={() => setUbah(null)} />
       <DialogSembunyikanPostingan post={sembunyi} alasanBaku={alasanBaku} onTutup={() => setSembunyi(null)} />
       <DialogTulisPostingan buka={menulis} onTutup={() => setMenulis(false)} komunitas={daftarKomunitas} namaPenulis={session?.user?.name ?? undefined} />

@@ -13,6 +13,7 @@ import { DialogAlasan1, DialogKonfirmasi1, SheetBawah1 } from '@/components/pwa-
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
+import { masalahTandaKurung } from '@/lib/nama';
 import { formatNumber } from '@/lib/format';
 import { REWARD_CATEGORY_LABEL, REWARD_FULFILLMENT_METHOD_LABEL } from '@/lib/labels';
 import { invalidateDomains } from '@/lib/query-keys';
@@ -248,7 +249,7 @@ function FormHadiah1({ awal, ditukar, komunitasId, komunitasName, onKembali, onS
   const ubah = (k: Partial<IsiForm>) => setF((s) => ({ ...s, ...k }));
   const kategoriTerkunci = !!awal && ditukar > 0;
 
-  const galatLangkah1 = f.name.trim() ? null : 'Nama hadiah wajib diisi';
+  const galatLangkah1 = f.name.trim() ? masalahTandaKurung(f.name) : 'Nama hadiah wajib diisi';
   const galatKategori = f.category ? null : 'Pilih kategori hadiah';
   const galatBiaya = !bulatTak(f.costPoints) || Number(f.costPoints) < 1 ? 'Biaya poin minimal 1' : null;
   const galatTanggal = f.expires && f.expires < tanggalLokal1() ? 'Tanggal berlaku tidak boleh di masa lampau' : null;
@@ -729,7 +730,7 @@ function TabPermintaan1({ semua, memuat, gagal, onUlang }: { semua: PenukaranKel
         labelField="Alasan penolakan"
         keteranganLabel="(wajib, maks 300)"
         aksiPadat
-        placeholder="Tulis singkat, tanpa nomor telepon"
+        placeholder="Tulis alasan singkat"
         maksimum={300}
         labelAksi="Tolak permintaan"
         sibuk={batalkan.isPending}

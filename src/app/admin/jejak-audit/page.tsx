@@ -147,7 +147,7 @@ function JejakAudit() {
 
   const opsiAksi = [
     { value: SEMUA, label: 'Semua' },
-    ...(daftarAksi.data?.items ?? []).map((k) => ({ value: k, label: labelAksi(k) === k ? k : `${labelAksi(k)} (${k})` }))
+    ...(daftarAksi.data?.items ?? []).map((k) => ({ value: k, label: `${labelAksi(k)} (${k})` }))
   ];
   const opsiObjek = [{ value: SEMUA, label: 'Semua' }, ...Object.entries(LABEL_OBJEK).map(([value, label]) => ({ value, label }))];
 

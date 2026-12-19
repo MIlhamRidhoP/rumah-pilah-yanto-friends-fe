@@ -10,7 +10,9 @@ import { AppBarDetail1, Banner1, KeadaanGagal1, KeadaanKosong1, MemuatBaris1, Sh
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
+import { masalahTandaKurung } from '@/lib/nama';
 import { cn } from '@/lib/utils';
+import { periksaFoto } from '@/lib/foto';
 
 /*
  * Profil komunitas Pengurus 1.0 (Pengaturan / Profil komunitas 114504, galat kolom 114540, Memuat 114575, Gagal 114595, Petugas 114613).
@@ -76,6 +78,7 @@ function validasi(f: IsiForm): Galat {
   const nama = f.name.trim();
   if (!nama) g.name = 'Nama komunitas wajib diisi.';
   else if (nama.length > MAKS_NAMA) g.name = `Nama komunitas maksimal ${MAKS_NAMA} karakter.`;
+  else if (masalahTandaKurung(nama)) g.name = masalahTandaKurung(nama) ?? undefined;
   if (!f.address.trim()) g.address = 'Alamat wajib diisi.';
   else if (f.address.length > MAKS_ALAMAT) g.address = `Alamat maksimal ${MAKS_ALAMAT} karakter.`;
   if (f.description.length > MAKS_DESKRIPSI) g.description = `Deskripsi maksimal ${MAKS_DESKRIPSI} karakter.`;
@@ -272,6 +275,12 @@ export function ProfilKomunitas1() {
   };
 
   async function unggahFoto(file: File) {
+    const salah = periksaFoto(file);
+    if (salah) {
+      toast.error(salah);
+      if (inputFoto.current) inputFoto.current.value = '';
+      return;
+    }
     setMengunggah(true);
     try {
       const formData = new FormData();

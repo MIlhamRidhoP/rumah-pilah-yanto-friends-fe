@@ -28,6 +28,21 @@ export function SheetBawah1({ buka, onTutup, judul, deskripsi, judulTersembunyi,
 const kelasDialog =
   'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[342px] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-r1-24 bg-kartu p-6 font-r1 text-tinta-900 shadow-r1-dialog focus-visible:outline-none';
 
+/**
+ * Aktivasi ganda tombol aksi (klik ganda, Enter + klik) dalam jendela singkat dijatuhkan. Dialog baru tertutup setelah permintaan selesai, jadi
+ * klik kedua lolos; permintaan tulis identik digabung `dedupeWrite`, tetapi dua pemanggil sama-sama menjalankan toast sukses (audit N6).
+ */
+const JENDELA_AKTIVASI_MS = 800;
+function useSekaliAktif(): (aksi: () => void) => void {
+  const terakhir = React.useRef(0);
+  return React.useCallback((aksi: () => void) => {
+    const kini = Date.now();
+    if (kini - terakhir.current < JENDELA_AKTIVASI_MS) return;
+    terakhir.current = kini;
+    aksi();
+  }, []);
+}
+
 /** Dialog konfirmasi (node 28227 dan 95569): judul 20/700 tengah, isi 14, tombol utama di atas "Kembali". */
 export function DialogKonfirmasi1({
   buka,
@@ -54,6 +69,8 @@ export function DialogKonfirmasi1({
   /** Tombol aksi merah penuh (Dialog / Konfirmasi Sejajar, Aksi=Danger: Pengurus 1.0 89491). */
   aksiBahaya?: boolean;
 }) {
+  const sekali = useSekaliAktif();
+  const ya = () => sekali(onYa);
   return (
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
@@ -71,7 +88,7 @@ export function DialogKonfirmasi1({
               <Tombol1
                 varian={aksiBahaya ? 'bahaya' : 'primer'}
                 disabled={sibuk}
-                onClick={onYa}
+                onClick={ya}
                 className={cn('h-12 flex-1 px-4', aksiBahaya && 'border-bahaya-600 bg-bahaya-600 text-white hover:bg-bahaya-600')}
               >
                 {labelYa}
@@ -79,7 +96,7 @@ export function DialogKonfirmasi1({
             </div>
           ) : (
             <>
-              <Tombol1 disabled={sibuk} onClick={onYa} className="mt-2">
+              <Tombol1 disabled={sibuk} onClick={ya} className="mt-2">
                 {labelYa}
               </Tombol1>
               <Tombol1 varian="garis" onClick={onTutup}>
@@ -131,6 +148,7 @@ export function DialogAlasan1({
       setDisentuh(false);
     }
   }, [buka]);
+  const sekali = useSekaliAktif();
   const kosong = alasan.trim().length === 0;
   const galat = disentuh && kosong;
   return (
@@ -169,7 +187,7 @@ export function DialogAlasan1({
             <Tombol1
               varian="bahaya"
               disabled={sibuk || kosong}
-              onClick={() => onKirim(alasan.trim())}
+              onClick={() => sekali(() => onKirim(alasan.trim()))}
               // Nonaktif sampai alasan terisi; ketukan saat kosong menampilkan galat (frame "Tolak alasan kosong").
               onClickCapture={() => {
                 if (kosong) setDisentuh(true);

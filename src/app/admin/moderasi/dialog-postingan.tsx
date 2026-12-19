@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '@/hooks/use-api';
+import { ApiError } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
 import {
   AreaIsian,
@@ -18,6 +19,7 @@ import {
 } from '@/components/admin-1';
 import {
   LABEL_STATUS_POSTINGAN,
+  dihapusPenulis,
   muatUlangModerasi,
   pesanGalat,
   type DetailPostingan,
@@ -40,12 +42,14 @@ export function DialogDetailPostingan({
   id,
   onTutup,
   onUbah,
-  onSembunyikan
+  onSembunyikan,
+  onTampilkan
 }: {
   id: string | null;
   onTutup: () => void;
   onUbah: (d: DetailPostingan) => void;
   onSembunyikan: (d: DetailPostingan) => void;
+  onTampilkan: (d: DetailPostingan) => void;
 }) {
   const api = useApi();
   const detail = useQuery({
@@ -70,9 +74,18 @@ export function DialogDetailPostingan({
             <Tombol varian="sekunder" onClick={() => onUbah(d)}>
               Ubah
             </Tombol>
-            <Tombol varian="bahayaGaris" disabled={d.status === 'REMOVED'} onClick={() => onSembunyikan(d)}>
-              Sembunyikan postingan
-            </Tombol>
+            {/* Audit M7: sudah disembunyikan = tombol Sembunyikan diganti "Tampilkan kembali" (POST /moderation/posts/:id/restore, hanya status REMOVED). */}
+            {d.status === 'REMOVED' ? (
+              dihapusPenulis(d) ? (
+                <span className="self-center text-xs text-tinta-700">Dihapus penulisnya, tidak bisa ditampilkan kembali</span>
+              ) : (
+                <Tombol onClick={() => onTampilkan(d)}>Tampilkan kembali</Tombol>
+              )
+            ) : (
+              <Tombol varian="bahayaGaris" onClick={() => onSembunyikan(d)}>
+                Sembunyikan postingan
+              </Tombol>
+            )}
           </>
         ) : undefined
       }
@@ -179,6 +192,55 @@ function IsiSembunyikan({ post, alasanBaku, onTutup }: { post: DetailPostingan; 
         hapus.mutate();
       }}
     />
+  );
+}
+
+/** Tampilkan kembali postingan yang disembunyikan: POST /moderation/posts/:id/restore dengan `{ reason }` (5-300 karakter, wajib; BE membalas 409 bila postingan tidak sedang disembunyikan). */
+export function DialogTampilkanPostingan({ post, onTutup }: { post: DetailPostingan | null; onTutup: () => void }) {
+  if (!post) return null;
+  return <IsiTampilkan key={post.id} post={post} onTutup={onTutup} />;
+}
+
+function IsiTampilkan({ post, onTutup }: { post: DetailPostingan; onTutup: () => void }) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const id = useId();
+  const [alasan, setAlasan] = useState('');
+  const [galat, setGalat] = useState<string | undefined>();
+  const bersih = alasan.trim();
+  const sah = bersih.length >= 5 && bersih.length <= 300;
+  const pulihkan = useMutation({
+    mutationFn: () => api(`/moderation/posts/${post.id}/restore`, { method: 'POST', body: { reason: bersih } }),
+    onSuccess: () => {
+      muatUlangModerasi(queryClient);
+      tampilkanToastBerhasil('Postingan ditampilkan kembali');
+      onTutup();
+    },
+    onError: (err) => {
+      // 409: sudah ditampilkan orang lain; daftar dimuat ulang supaya statusnya mengikuti keadaan terbaru.
+      if (err instanceof ApiError && err.status === 409) muatUlangModerasi(queryClient);
+      setGalat(pesanGalat(err, 'Gagal menampilkan kembali postingan. Coba lagi.'));
+    }
+  });
+  return (
+    <DialogFormulir
+      buka
+      onBukaBerubah={(b) => !b && onTutup()}
+      judul="Tampilkan kembali postingan?"
+      objek={`${post.author.name} · ${post.komunitasName ?? 'Tanpa komunitas'}`}
+      labelSimpan="Tampilkan kembali"
+      simpanNonaktif={!sah}
+      sedangMemproses={pulihkan.isPending}
+      galat={galat}
+      onSimpan={() => {
+        setGalat(undefined);
+        pulihkan.mutate();
+      }}
+    >
+      <Isian id={`${id}-alasan`} label="Alasan (wajib, 5-300 karakter)" bantuan={`${bersih.length}/300 karakter. Alasan tercatat di jejak audit.`}>
+        <AreaIsian id={`${id}-alasan`} rows={4} maxLength={300} value={alasan} onChange={(e) => setAlasan(e.target.value)} required />
+      </Isian>
+    </DialogFormulir>
   );
 }
 

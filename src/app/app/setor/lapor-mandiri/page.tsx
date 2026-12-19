@@ -5,20 +5,22 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Info } from 'lucide-react';
-import { AppBar } from '@/components/app-shell/app-bar';
+import { AppBarDetail1, Kartu1, kelasIsian1 } from '@/components/anggota-1/umum';
+import { ChipKategori1 } from '@/components/anggota-1/pasar';
+import { AksiBawah1, Banner1, DialogKonfirmasi1, KeadaanGagal1, MemuatBaris1, Tombol1 } from '@/components/pwa-1';
 import { LaporMandiriNonaktif1 } from '@/components/anggota-1/setor';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
 import { useApi } from '@/hooks/use-api';
 import { usePointRules } from '@/hooks/use-point-rules';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { ApiError } from '@/lib/api-client';
 import { formatKg, formatRupiah } from '@/lib/format';
+import { bulatkanKg, galatBeratSetoran, parseWeighingInput } from '@/lib/weighings';
 import { COLLECTION_WASTE_TYPES, SOON_COLLECTION_WASTE_TYPES, WASTE_TYPES, type WasteTypeConfig } from '@/lib/waste-types';
-import { CatalogItemsState, FormFooter, FormSection, WasteTypeGrid } from '@/app/app/pendataan/_components/form-shared';
-import { rewardPreview } from '@/components/payout/cash-payout-row';
+import { cn } from '@/lib/utils';
+import { rewardPreview, showsRupiah } from '@/components/payout/cash-payout-row';
 import type { PaginatedData, WasteCatalogItemSummary, WasteTransactionSummary } from '@green-community/types';
+import { LayarTulisDimatikan1 } from '@/components/anggota-1/nonaktif';
+import { useActiveMembership } from '@/hooks/use-active-membership';
 
 // Only offer waste types an individual anggota can realistically self-report — see
 // COLLECTION_WASTE_TYPES for the shared definition (also used by the petugas per-anggota form).
@@ -35,7 +37,7 @@ interface EditableTransaction extends WasteTransactionSummary {
   lines: { catalogItemId: string | null; material: string; qty: number | string; uom: string; unitPrice: number | string }[];
 }
 
-export default function LaporMandiriPage() {
+function LaporMandiriPageIsi() {
   return (
     <Suspense fallback={null}>
       <LaporMandiriForm />
@@ -54,6 +56,8 @@ function LaporMandiriForm() {
 
   const [selectedSlug, setSelectedSlug] = useState(SELF_REPORT_TYPES[0]?.slug);
   const [qtyByItem, setQtyByItem] = useState<Record<string, number>>({});
+  // T9: teks isian per item (koma atau titik desimal, sama dengan Catat langsung lewat parseWeighingInput); qtyByItem hanya menyimpan angka sahnya.
+  const [teksByItem, setTeksByItem] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
   const [soonFacility, setSoonFacility] = useState<WasteTypeConfig | null>(null);
 
@@ -123,6 +127,7 @@ function LaporMandiriForm() {
     });
     setItemsById((prev) => ({ ...prev, ...nextItemsById }));
     setQtyByItem(nextQtyByItem);
+    setTeksByItem(Object.fromEntries(Object.entries(nextQtyByItem).map(([k, v]) => [k, String(v).replace('.', ',')])));
     setPrefilled(true);
   }, [editQuery.data, prefilled]);
 
@@ -169,6 +174,20 @@ function LaporMandiriForm() {
   const { pointsPerKg, keaktifanPoints } = usePointRules();
   const preview = rewardPreview(komunitasDetailQuery.data?.rewardDisplay, totalWeight, totalValue, pointsPerKg, keaktifanPoints);
   const hasDeposit = rows.length > 0;
+  // Isian yang tidak sah (bukan angka, lebih dari 2 desimal, PCS pecahan) memblokir pengiriman dan diberi pesan di barisnya.
+  const galatByItem = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [itemId, teks] of Object.entries(teksByItem)) {
+      const item = itemsById[itemId];
+      if (!item) continue;
+      const hasil = parseWeighingInput(teks, item.uom);
+      if (hasil.error) out[itemId] = hasil.error;
+    }
+    return out;
+  }, [teksByItem, itemsById]);
+  const adaGalatIsian = Object.keys(galatByItem).length > 0;
+  // BE menolak total berat 0 (termasuk hanya PCS) dan > 5.000 kg per setoran.
+  const galatBeratTotal = hasDeposit ? galatBeratSetoran(totalWeight) : null;
 
   // One combined submission per session, even when several tabs were used (e.g. Plastik + Kaca
   // + Organik) — each line carries its own wasteType so the backend can still distribute
@@ -197,12 +216,12 @@ function LaporMandiriForm() {
       if (editId) {
         return api<WasteTransactionSummary>(`/waste-transactions/${editId}`, {
           method: 'PATCH',
-          body: { notes: notes || undefined, totalWeightKg: totalWeight, lines: combinedLines }
+          body: { notes: notes || undefined, totalWeightKg: bulatkanKg(totalWeight), lines: combinedLines }
         });
       }
       return api<WasteTransactionSummary>('/waste-transactions/self-report', {
         method: 'POST',
-        body: { komunitasId, notes: notes || undefined, totalWeightKg: totalWeight, lines: combinedLines }
+        body: { komunitasId, notes: notes || undefined, totalWeightKg: bulatkanKg(totalWeight), lines: combinedLines }
       });
     },
     onSuccess: () => {
@@ -220,8 +239,10 @@ function LaporMandiriForm() {
   if (!homeKomunitasId) {
     return (
       <div>
-        <AppBar title="Lapor Mandiri" />
-        <p className="p-4 text-sm text-muted">Kamu perlu menjadi anggota terdaftar di sebuah komunitas untuk melapor setoran mandiri.</p>
+        <AppBarDetail1 judul="Lapor Mandiri" onKembali={() => router.push('/app/setor')} />
+        <div className="px-5 pb-8 pt-1">
+          <Banner1 varian="info">Kamu perlu menjadi anggota terdaftar di sebuah komunitas untuk melapor setoran mandiri.</Banner1>
+        </div>
       </div>
     );
   }
@@ -229,8 +250,10 @@ function LaporMandiriForm() {
   if (editId && editQuery.isLoading) {
     return (
       <div>
-        <AppBar title="Edit Laporan" />
-        <p className="p-4 text-center text-sm text-muted">Memuat laporan...</p>
+        <AppBarDetail1 judul="Edit Laporan" onKembali={() => router.push('/app/riwayat')} />
+        <div className="px-5 pb-8 pt-1">
+          <MemuatBaris1 jumlah={3} label="Memuat laporan" />
+        </div>
       </div>
     );
   }
@@ -238,113 +261,161 @@ function LaporMandiriForm() {
   if (editId && !isEditableSelfReport) {
     return (
       <div>
-        <AppBar title="Edit Laporan" />
-        <p className="p-4 text-sm text-muted">Laporan ini sudah diverifikasi/ditolak pencatat komunitas sehingga tidak bisa diedit lagi.</p>
+        <AppBarDetail1 judul="Edit Laporan" onKembali={() => router.push('/app/riwayat')} />
+        <div className="px-5 pb-8 pt-1">
+          <Banner1 varian="info">Laporan ini sudah diverifikasi/ditolak pencatat komunitas sehingga tidak bisa diedit lagi.</Banner1>
+        </div>
       </div>
     );
   }
 
+  const tombolKirim = submitMutation.isPending || !hasDeposit || !komunitasId || adaGalatIsian || !!galatBeratTotal;
+
   return (
     <div>
-      <AppBar title={editId ? 'Edit Laporan' : 'Lapor Mandiri'} subtitle="Catat setoranmu sendiri untuk diverifikasi pencatat komunitas" />
-      <div className="p-4">
-        <div className="mb-4 flex items-start gap-2.5 rounded-lg bg-gold-soft p-3.5 text-xs text-gold-deep">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>
-            Laporan ini berstatus <b>menunggu verifikasi</b>. Poin baru cair setelah pencatat komunitas memverifikasi setoran ini.
-          </p>
-        </div>
+      <AppBarDetail1 judul={editId ? 'Edit Laporan' : 'Lapor Mandiri'} onKembali={() => router.push(editId ? '/app/riwayat' : '/app/setor')} />
+      <div className="flex flex-col gap-3.5 px-5 pb-[120px] pt-1">
+        <p className="text-base text-tinta-500">Catat setoranmu sendiri untuk diverifikasi pencatat komunitas</p>
+        <Banner1 varian="info">
+          Laporan ini berstatus <b>menunggu verifikasi</b>. Poin baru cair setelah pencatat komunitas memverifikasi setoran ini.
+        </Banner1>
 
-        <FormSection step={1} title="Jenis Sampah">
-          <WasteTypeGrid
-            types={availableTypes}
-            selectedSlug={selectedSlug}
-            onSelect={setSelectedSlug}
-            soonTypes={availableSoonTypes}
-            onSoonClick={setSoonFacility}
-          />
+        <Kartu1 className="flex flex-col gap-3">
+          <h2 className="text-base font-bold text-tinta-900">1. Jenis Sampah</h2>
+          <div role="group" aria-label="Jenis sampah" className="flex flex-wrap gap-2">
+            {availableTypes.map((wt) => (
+              <ChipKategori1 key={wt.slug} aktif={selectedSlug === wt.slug} className="px-4" onClick={() => setSelectedSlug(wt.slug)}>
+                {wt.name.replace(/^Pengumpulan\s+/, '')}
+              </ChipKategori1>
+            ))}
+            {availableSoonTypes.map((wt) => (
+              <ChipKategori1 key={wt.slug} className="px-4 text-tinta-500" onClick={() => setSoonFacility(wt)}>
+                {wt.name.replace(/^Pengumpulan\s+/, '')} (segera)
+              </ChipKategori1>
+            ))}
+          </div>
           {facilitiesLoaded && availableTypes.length === 0 && availableSoonTypes.length === 0 ? (
-            <p className="text-xs text-muted">
-              Komunitasmu belum mengaktifkan jenis sampah apa pun untuk setor mandiri. Hubungi Pengurus komunitas.
-            </p>
+            <p className="text-sm text-tinta-500">Komunitasmu belum mengaktifkan jenis sampah apa pun untuk setor mandiri. Hubungi Pengurus komunitas.</p>
           ) : null}
-        </FormSection>
+        </Kartu1>
 
-        <FormSection step={2} title="Pilih Item & Berat">
-          <div className="flex flex-col divide-y divide-border">
+        <Kartu1 className="flex flex-col gap-3">
+          <h2 className="text-base font-bold text-tinta-900">2. Pilih Item dan Berat</h2>
+          <div className="flex flex-col divide-y divide-krem-200">
             {items.map((item) => (
               <div key={item.id} className="flex items-center gap-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-ink">{item.name}</div>
-                  <div className="truncate text-xs text-muted">
+                  <div className="truncate text-base font-bold text-tinta-900">{item.name}</div>
+                  <div className="truncate text-sm text-tinta-500">
                     {item.sku ? `${item.sku} · ` : ''}
                     {item.status === 'PENDING' || item.currentPrice == null || Number(item.currentPrice) <= 0
                       ? 'Belum bisa dinilai (harga belum diatur)'
                       : `Rp ${formatRupiah(Number(item.currentPrice))}/${item.uom}`}
                   </div>
                 </div>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step="0.1"
-                  min={0}
-                  value={qtyByItem[item.id] ?? ''}
-                  placeholder="0"
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    setQtyByItem((prev) => {
-                      if (raw === '') {
-                        const { [item.id]: _omit, ...rest } = prev;
-                        return rest;
-                      }
-                      return { ...prev, [item.id]: Number(raw) || 0 };
-                    });
-                  }}
-                  onFocus={(e) => e.target.select()}
-                  className="w-20 rounded-sm border border-border bg-surface px-2 py-1.5 text-right text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/30"
-                />
-                <span className="w-8 text-xs text-muted">{item.uom}</span>
+                <div className="flex flex-col items-end">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    aria-label={`Jumlah ${item.name} (${item.uom})`}
+                    aria-invalid={galatByItem[item.id] ? true : undefined}
+                    value={teksByItem[item.id] ?? ''}
+                    placeholder="0"
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setTeksByItem((prev) => {
+                        if (raw === '') {
+                          const { [item.id]: _omit, ...rest } = prev;
+                          return rest;
+                        }
+                        return { ...prev, [item.id]: raw };
+                      });
+                      setQtyByItem((prev) => {
+                        const hasil = parseWeighingInput(raw, item.uom);
+                        if (hasil.empty) {
+                          const { [item.id]: _omit, ...rest } = prev;
+                          return rest;
+                        }
+                        return { ...prev, [item.id]: hasil.error ? 0 : hasil.value };
+                      });
+                    }}
+                    onFocus={(e) => e.target.select()}
+                    className={cn(kelasIsian1, 'w-24 px-3 text-right font-bold', galatByItem[item.id] && 'border-bahaya-600')}
+                  />
+                  {galatByItem[item.id] ? <span role="alert" className="mt-1 max-w-[180px] text-right text-sm text-bahaya-600">{galatByItem[item.id]}</span> : null}
+                </div>
+                <span className="w-8 text-sm text-tinta-500">{item.uom}</span>
               </div>
             ))}
-            {items.length === 0 ? (
-              <CatalogItemsState isLoading={catalogLoading} isError={catalogError} isEmpty={catalogLoaded} onRetry={refetchCatalog} />
-            ) : null}
           </div>
-        </FormSection>
+          {items.length === 0 && catalogLoading ? <MemuatBaris1 jumlah={3} label="Memuat item katalog" /> : null}
+          {items.length === 0 && catalogError ? (
+            <KeadaanGagal1 judul="Item katalog belum bisa dimuat" keterangan="Periksa koneksi internet, lalu coba lagi." onCobaLagi={() => void refetchCatalog()} />
+          ) : null}
+          {items.length === 0 && catalogLoaded ? <p className="text-center text-sm text-tinta-500">Belum ada item untuk jenis sampah ini.</p> : null}
+        </Kartu1>
 
-        <div className="mb-4 flex items-center justify-between rounded-lg bg-primary-50 p-4">
+        <Kartu1 className="flex items-center justify-between gap-3 bg-daun-100">
           <div>
-            <div className="text-xs font-semibold text-primary">
+            <div className="text-sm font-bold text-hutan-700">
               Total {formatKg(totalWeight)} kg{totalPcs > 0 ? ` + ${totalPcs.toLocaleString('id-ID')} pcs` : ''}
             </div>
-            <div className="text-lg font-extrabold text-primary">Rp {formatRupiah(totalValue)}</div>
+            {/* R-6: mode "Poin saja" tidak menampilkan rupiah. */}
+            {showsRupiah(komunitasDetailQuery.data?.rewardDisplay) ? <div className="text-[22px] font-bold leading-[27px] text-tinta-900">Rp {formatRupiah(totalValue)}</div> : null}
+            {galatBeratTotal ? (
+              <div role="alert" className="mt-1 text-sm font-bold text-bahaya-600">
+                {galatBeratTotal}
+              </div>
+            ) : null}
           </div>
           <div className="text-right">
-            <div className="text-xs text-muted">{preview.label}</div>
-            <div className="text-lg font-extrabold text-gold-deep">{preview.value}</div>
+            <div className="text-sm text-tinta-500">{preview.label}</div>
+            <div className="text-lg font-bold text-tinta-900">{preview.value}</div>
           </div>
-        </div>
+        </Kartu1>
 
-        <FormSection step={3} title="Catatan">
-          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Catatan tambahan (opsional)" />
-        </FormSection>
-
-        <FormFooter
-          onSubmit={() => submitMutation.mutate()}
-          disabled={submitMutation.isPending || !hasDeposit || !komunitasId}
-          label={submitMutation.isPending ? 'Menyimpan...' : editId ? 'Simpan Perubahan' : 'Kirim Laporan'}
-        />
+        <Kartu1 className="flex flex-col gap-2">
+          <label htmlFor="catatan-lapor" className="text-base font-bold text-tinta-900">
+            3. Catatan
+          </label>
+          <textarea
+            id="catatan-lapor"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Catatan tambahan (opsional)"
+            rows={3}
+            className={cn(kelasIsian1, 'h-auto min-h-[88px] py-3')}
+          />
+        </Kartu1>
       </div>
 
-      <Dialog open={!!soonFacility} onOpenChange={(open) => !open && setSoonFacility(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{soonFacility?.name}</DialogTitle>
-            <DialogDescription>Pelaporan setoran untuk fasilitas ini belum tersedia — segera hadir.</DialogDescription>
-          </DialogHeader>
-          {soonFacility ? <p className="text-sm text-muted">{soonFacility.description}</p> : null}
-        </DialogContent>
-      </Dialog>
+      <AksiBawah1>
+        <Tombol1 disabled={tombolKirim} onClick={() => submitMutation.mutate()}>
+          {submitMutation.isPending ? 'Menyimpan...' : editId ? 'Simpan Perubahan' : 'Kirim Laporan'}
+        </Tombol1>
+      </AksiBawah1>
+
+      <DialogKonfirmasi1
+        buka={!!soonFacility}
+        onTutup={() => setSoonFacility(null)}
+        judul={soonFacility?.name ?? ''}
+        isi={
+          <>
+            <p>Pelaporan setoran untuk fasilitas ini belum tersedia, segera hadir.</p>
+            {soonFacility ? <p className="mt-2 text-tinta-500">{soonFacility.description}</p> : null}
+          </>
+        }
+        labelYa="Mengerti"
+        labelBatal="Tutup"
+        onYa={() => setSoonFacility(null)}
+      />
     </div>
   );
+}
+
+/** Mode baca-saja (anggota nonaktif): halaman tulis diganti keterangan. Pembungkus ini menjaga jumlah hook komponen asli tetap. */
+export default function LaporMandiriPage() {
+  const { bacaSaja } = useActiveMembership();
+  return bacaSaja ? <LayarTulisDimatikan1 judul="Lapor Setoran" /> : <LaporMandiriPageIsi />;
 }

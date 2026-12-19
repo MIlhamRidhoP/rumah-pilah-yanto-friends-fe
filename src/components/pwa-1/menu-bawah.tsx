@@ -77,7 +77,7 @@ function aktif(pathname: string, item: ItemMenu) {
 }
 
 /** Menu bawah 1.0 (node 34102 dan 80295): tinggi 84, bar putih radius atas 28, lekukan 84 untuk FAB 60, label 12/700. */
-export function MenuBawah1({ peran, hitungan = 0 }: { peran: PeranMenu1; hitungan?: number }) {
+export function MenuBawah1({ peran, hitungan = 0, bacaSaja = false }: { peran: PeranMenu1; hitungan?: number; /** Anggota dinonaktifkan Pengurus: FAB Setor dimatikan (BE menolak tulis 403 MEMBERSHIP_INACTIVE). */ bacaSaja?: boolean }) {
   const pathname = usePathname();
   const { kiri, kanan, fab } = itemMenu(peran, hitungan);
   return (
@@ -103,13 +103,23 @@ export function MenuBawah1({ peran, hitungan = 0 }: { peran: PeranMenu1; hitunga
             <TabMenu key={i.label} item={i} aktif={aktif(pathname, i)} />
           ))}
         </div>
-        <Link
-          href={fab.href}
-          aria-label={fab.label}
-          className="absolute left-1/2 top-[-22px] flex h-[60px] w-[60px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b from-hutan-700 to-hutan-900 text-white shadow-r1-fab focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 focus-visible:ring-offset-2"
-        >
-          <fab.ikon className="h-6 w-6" aria-hidden="true" />
-        </Link>
+        {bacaSaja ? (
+          <span
+            role="img"
+            aria-label={`${fab.label} tidak tersedia: akun dinonaktifkan Pengurus`}
+            className="absolute left-1/2 top-[-22px] flex h-[60px] w-[60px] -translate-x-1/2 items-center justify-center rounded-full bg-krem-200 text-tinta-500"
+          >
+            <fab.ikon className="h-6 w-6" aria-hidden="true" />
+          </span>
+        ) : (
+          <Link
+            href={fab.href}
+            aria-label={fab.label}
+            className="absolute left-1/2 top-[-22px] flex h-[60px] w-[60px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b from-hutan-700 to-hutan-900 text-white shadow-r1-fab focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 focus-visible:ring-offset-2"
+          >
+            <fab.ikon className="h-6 w-6" aria-hidden="true" />
+          </Link>
+        )}
         <span aria-hidden="true" className="absolute left-1/2 top-[62px] -translate-x-1/2 text-xs font-bold text-hutan-700">
           {fab.label}
         </span>

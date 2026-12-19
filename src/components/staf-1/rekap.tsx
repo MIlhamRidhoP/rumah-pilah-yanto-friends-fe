@@ -772,11 +772,12 @@ export function RekapPetugas1() {
             {detail.data ? (
               <>
                 <div className="flex flex-col gap-1.5 rounded-r1-20 bg-hutan-100 p-4">
-                  <p className="text-[13px] font-medium leading-4 text-tinta-500">Total sesi</p>
+                  <p className="text-[13px] font-medium leading-4 text-tinta-500">Total sesi (hanya terverifikasi)</p>
                   <p className="text-[36px] font-bold leading-[44px] text-hutan-900">{adaRupiah ? rp(detail.data.totalValue) : `${kg2(detail.data.totalWeightKg)} kg`}</p>
                   <p className="text-sm font-semibold text-hutan-700">
                     {[adaRupiah ? `${kg2(detail.data.totalWeightKg)} kg` : null, `${formatNumber(detail.data.memberCount)} nasabah`].filter(Boolean).join(' · ')}
                   </p>
+                  {/* L16: yang masih menunggu verifikasi tidak masuk total ini; barisnya terpisah di IsiSesi1 ("Menunggu verifikasi"). */}
                 </div>
                 <IsiSesi1 detail={detail.data} petugas komunitasId={membership?.komunitasId} />
               </>

@@ -63,11 +63,11 @@ export function useDaftarAntrean(p: ParamDaftar) {
 
 export const kunciButir = (b: AdminQueueItem) => b.id;
 
-/** Nama pengaju dari data butir: anggota, atau pencatat (anomali); pendaftaran/moderasi tidak punya. */
+/** Nama pengaju dari data butir: anggota, narahubung/pendaftar komunitas (L11: BE mengisi memberName dan contactName), atau pencatat (anomali); moderasi tidak punya. */
 export function pengaju(b: AdminQueueItem): string {
   const d = (b.data ?? {}) as Record<string, unknown>;
   const t = (d.title ?? d) as Record<string, unknown>;
-  for (const k of ['memberName', 'recorderName']) {
+  for (const k of ['memberName', 'contactName', 'recorderName']) {
     const v = d[k] ?? t[k];
     if (typeof v === 'string' && v) return v;
   }

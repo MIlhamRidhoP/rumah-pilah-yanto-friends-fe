@@ -1,6 +1,7 @@
 /**
  * Rute PWA staf yang sudah dimigrasi ke tema 1.0 dan memakai shell PWA 1.0 (menu bawah 1.0, latar krem/50).
- * Rute lain tetap memakai shell lama tanpa perubahan visual. Tambahkan rute di sini saat halamannya selesai dimigrasi.
+ * Shell lama (BottomNav lama) sudah dihapus: KerangkaPwa memakai shell staf 1.0 untuk semua rute /app bila peran PETUGAS/PENGURUS; daftar ini kini dipakai
+ * selama sesi dimuat dan oleh helper menu bawah.
  */
 export const RUTE_PWA_1: readonly string[] = ['/app/verifikasi', '/app/antrean', '/app/lainnya', '/app/pendataan/koreksi', '/app/scan-qr', '/app/pendataan/catat', '/app/pendataan/kertas', '/app/anggota', '/app/akun', '/app/notifikasi', '/app/kelola', '/app/riwayat', '/app/rekap', '/app/pendataan/setoran-bank', '/app/pendataan/penarikan', '/app/daftar-harga', '/app/pasar/kelola', '/app/pasar/pesanan', '/app/pengetahuan/kelola', '/app/pendataan/olahan', '/app/pendataan/olahan/jenis', '/app/pendataan/olahan/riwayat', '/app/pendataan/olahan/grafik', '/app/pendataan/olahan/produk', '/app/pendataan/statistik', '/app/hadiah/kelola', '/app/event/kelola', '/app/feed', '/app/penjualan'];
 

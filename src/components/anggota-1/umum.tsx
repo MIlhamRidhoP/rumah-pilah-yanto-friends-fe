@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { Tombol1 } from '@/components/pwa-1/elemen';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 
-/** Peran aktif ANGGOTA: tampilan Anggota 1.0 hanya untuk peran ini; peran lain memakai tampilan lama pada rute yang sama. */
+/** Peran aktif ANGGOTA (peran lain memakai layar 1.0 stafnya sendiri, atau layar Anggota 1.0 yang sama dalam mode lihat saja). */
 export function useAnggota1(): boolean {
   const { membership } = useActiveMembership();
   return membership?.role === 'ANGGOTA';

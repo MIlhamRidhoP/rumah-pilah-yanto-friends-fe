@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Search, X } from 'lucide-react';
+import { Check, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Banner1, Lencana1, Tombol1 } from './elemen';
 import { AksiBawah1 } from './koreksi';
@@ -48,7 +48,11 @@ export function LencanaKode1({ kode, className }: { kode: string; className?: st
   return <span className={cn('inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-lg bg-krem-200 px-2.5 py-1 text-sm font-bold text-tinta-900', className)}>{kode}</span>;
 }
 
-/** Kartu jenis sampah (node 38002/38006/38014): dipilih hutan/700 teks putih; biasa putih bergaris pasir/200; nonaktif krem/200 tinta/500. */
+/**
+ * Kartu jenis sampah (node 38002/38006/38014): dipilih hutan/700 teks putih; biasa putih bergaris pasir/200; nonaktif krem/200 tinta/500.
+ * Tiga keadaan (keputusan pemilik 17 Des): dipilih = hijau tua penuh; TERISI (ada berat, tidak sedang dipilih) = latar hijau muda penuh
+ * + garis hijau + centang di pojok + "Terisi x kg" tebal; belum diisi = putih.
+ */
 export function KartuJenis1({
   kode,
   nama,
@@ -78,20 +82,25 @@ export function KartuJenis1({
         if (!nonaktif) onPilih();
       }}
       className={cn(
-        'flex min-h-[75px] flex-col items-start justify-center gap-0.5 rounded-[14px] px-3 py-[5px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 focus-visible:ring-offset-2',
+        'relative flex min-h-[75px] flex-col items-start justify-center gap-0.5 rounded-[14px] px-3 py-[5px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 focus-visible:ring-offset-2',
         nonaktif
           ? 'cursor-not-allowed bg-krem-200 text-tinta-500'
           : terpilih
             ? 'bg-hutan-700 text-white'
             : terisi
-              ? 'border-2 border-daun-600 bg-kartu text-tinta-900'
+              ? 'border-2 border-daun-600 bg-daun-100 text-tinta-900'
               : 'border-2 border-pasir-200 bg-kartu text-tinta-900'
       )}
     >
+      {terisi && !terpilih && !nonaktif ? (
+        <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-hutan-700 text-white">
+          <Check className="h-3 w-3" strokeWidth={3} />
+        </span>
+      ) : null}
       <LencanaKode1 kode={kode} />
       <span className="text-base font-bold leading-[19px]">{nama}</span>
-      <span className={cn('text-sm font-medium', !terpilih && 'text-tinta-500')}>{harga}</span>
-      {poin ? <span className={cn('text-sm font-medium', !terpilih && 'text-tinta-500')}>{poin}</span> : null}
+      <span className={cn('text-sm font-medium', !terpilih && (terisi ? 'text-tinta-900' : 'text-tinta-500'))}>{harga}</span>
+      {poin ? <span className={cn('text-sm font-medium', !terpilih && (terisi ? 'text-tinta-900' : 'text-tinta-500'))}>{poin}</span> : null}
       {terisi ? <span className={cn('text-sm font-bold', terpilih ? 'text-white' : 'text-hutan-700')}>Terisi {terisi}</span> : null}
     </button>
   );
@@ -286,7 +295,7 @@ export function LayarDuplikat1({
           <div key={d.id} className="flex flex-col gap-1.5 rounded-r1-16 border border-pasir-200 bg-kartu p-4">
             <p className="text-sm font-bold text-kuning-900">Sudah tercatat</p>
             <p className="text-base font-semibold text-tinta-900">{d.berat}</p>
-            <p className="text-lg font-bold text-hutan-900">{d.nilai}</p>
+            {d.nilai ? <p className="text-lg font-bold text-hutan-900">{d.nilai}</p> : null}
             <p className="text-sm text-tinta-500">
               Dicatat {d.pencatat}, {d.waktu}
             </p>

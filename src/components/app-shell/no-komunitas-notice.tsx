@@ -1,24 +1,24 @@
-import Link from 'next/link';
-import { Users } from 'lucide-react';
-import { AppBar } from '@/components/app-shell/app-bar';
-import { Button } from '@/components/ui/button';
+'use client';
 
-/** Shown instead of a feature's normal content when the viewer has no active komunitas membership yet. */
+import { useRouter } from 'next/navigation';
+import { Users } from 'lucide-react';
+import { AppBarDetail1 } from '@/components/anggota-1/umum';
+import { KeadaanKosong1, Tombol1 } from '@/components/pwa-1/elemen';
+
+/** Tampil menggantikan isi fitur bila pengguna belum punya keanggotaan komunitas aktif. Bergaya 1.0 (AppBarDetail1, KeadaanKosong1, Tombol1). */
 export function NoKomunitasNotice({ title }: { title: string }) {
+  const router = useRouter();
   return (
     <div>
-      <AppBar title={title} />
-      <div className="flex flex-col items-center gap-4 p-8 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary">
-          <Users className="h-6 w-6" />
-        </div>
-        <div>
-          <p className="text-sm font-bold text-ink">Anda belum tergabung di komunitas manapun</p>
-          <p className="mt-1 text-xs text-muted">Gabung ke komunitas dulu untuk bisa menyetor sampah dan menukar poin.</p>
-        </div>
-        <Button asChild>
-          <Link href="/app/gabung-komunitas">Cari & Gabung Komunitas</Link>
-        </Button>
+      <AppBarDetail1 judul={title} onKembali={() => router.push('/app')} />
+      <div className="px-5 pb-8 pt-1">
+        <KeadaanKosong1
+          besar
+          ikon={<Users className="h-8 w-8 text-daun-600" aria-hidden="true" />}
+          judul="Anda belum tergabung di komunitas manapun"
+          keterangan="Gabung ke komunitas dulu untuk bisa menyetor sampah dan menukar poin."
+          aksi={<Tombol1 onClick={() => router.push('/app/gabung-komunitas')}>Cari dan Gabung Komunitas</Tombol1>}
+        />
       </div>
     </div>
   );

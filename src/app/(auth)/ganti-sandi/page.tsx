@@ -6,7 +6,7 @@ import { signIn, signOut, useSession } from 'next-auth/react';
 import { useMutation } from '@tanstack/react-query';
 import type { AuthUser, MfaChallenge } from '@green-community/types';
 import { ApiError, apiFetch } from '@/lib/api-client';
-import { ADMIN_PASSWORD_MAX, ADMIN_PASSWORD_MIN } from '@/lib/admin-password';
+import { masalahSandiBaru } from '@/lib/sandi';
 import { MFA_TOKEN_STORAGE_KEY } from '@/lib/mfa-api';
 import { getPostLoginPath } from '@/lib/post-login-path';
 import { useApi } from '@/hooks/use-api';
@@ -146,9 +146,7 @@ export default function GantiSandiPage() {
 
   function masalahBaru(): string | null {
     if (baru.length === 0) return 'Kata sandi baru wajib diisi.';
-    if (baru.length < ADMIN_PASSWORD_MIN) return `Kata sandi minimal ${ADMIN_PASSWORD_MIN} karakter.`;
-    if (baru.length > ADMIN_PASSWORD_MAX) return `Kata sandi maksimal ${ADMIN_PASSWORD_MAX} karakter.`;
-    return null;
+    return masalahSandiBaru(baru);
   }
   const galatBaruTampil = galatBaru ?? (dikirim ? masalahBaru() : null);
   const galatSementaraTampil = galatSementara ?? (dikirim && sementara.length === 0 ? 'Kata sandi sementara wajib diisi.' : null);
@@ -220,7 +218,7 @@ export default function GantiSandiPage() {
           <KolomSandi1
             id="baru"
             label="Kata sandi baru"
-            bantuan="Minimal 6 karakter. Beda dari kata sandi sementara."
+            bantuan="Minimal 8 karakter. Beda dari kata sandi sementara."
             galat={galatBaruTampil}
             autoComplete="new-password"
             placeholder="Ketik kata sandi baru"

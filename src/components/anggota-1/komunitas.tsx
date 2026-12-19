@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/format';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { invalidateDomains } from '@/lib/query-keys';
 import { cn, initialsOf } from '@/lib/utils';
+import { BagianNonaktif1 } from './nonaktif';
 import { AppBarDetail1, DialogBahaya1 } from './umum';
 import type { PaginatedData } from '@green-community/types';
 
@@ -76,11 +77,25 @@ export interface EventItem1 {
 
 export const HARI_PENUH1 = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 export const BULAN1 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-/** "Sabtu 07.00 - 10.00 WIB", ditambah " · N hari lagi" bila belum mulai. */
+/** Selisih hari menurut tanggal kalender lokal (audit L6): event pukul 23.30 hari ini = 0, bukan "1 hari lagi". Negatif bila sudah lewat. */
+export function hariKalenderMenuju(mulai: Date, sekarang: Date = new Date()): number {
+  const a = new Date(mulai.getFullYear(), mulai.getMonth(), mulai.getDate()).getTime();
+  const b = new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate()).getTime();
+  return Math.round((a - b) / 86_400_000);
+}
+
+/** Teks relatif event yang belum mulai: "hari ini", "besok", "N hari lagi" (null bila tanggalnya sudah lewat). */
+export function teksHariMenuju(mulai: Date, sekarang: Date = new Date()): string | null {
+  const hari = hariKalenderMenuju(mulai, sekarang);
+  if (hari < 0) return null;
+  return hari === 0 ? 'hari ini' : hari === 1 ? 'besok' : `${hari} hari lagi`;
+}
+
+/** "Sabtu 07.00 - 10.00 WIB", ditambah " · hari ini / besok / N hari lagi" bila belum mulai. */
 export function jamRentang1(startsAt: string, endsAt: string | null, hitungMundur: boolean) {
   const mulai = new Date(startsAt);
-  const hari = Math.ceil((mulai.getTime() - Date.now()) / 86_400_000);
-  return `${HARI_PENUH1[mulai.getDay()]} ${jamEvent1(startsAt)}${endsAt ? ` - ${jamEvent1(endsAt)}` : ''} WIB${hitungMundur && hari > 0 ? ` · ${hari} hari lagi` : ''}`;
+  const menuju = mulai.getTime() > Date.now() ? teksHariMenuju(mulai) : null;
+  return `${HARI_PENUH1[mulai.getDay()]} ${jamEvent1(startsAt)}${endsAt ? ` - ${jamEvent1(endsAt)}` : ''} WIB${hitungMundur && menuju ? ` · ${menuju}` : ''}`;
 }
 
 /** Lencana lingkup (Lencana / Lingkup 145516): Komunitas daun/100 + hutan/700, Global langit/100 + langit/700. `unggulan` = limau di atas kartu gelap. */
@@ -205,6 +220,7 @@ const ALASAN_LAPOR1 = ['Spam', 'Tidak pantas', 'Informasi salah', 'Lainnya'] as 
 export function MenuPost1({ post, setelahHapus }: { post: { id: string; author: { id: string } }; setelahHapus?: () => void }) {
   const api = useApi();
   const { data: session } = useSession();
+  const { bacaSaja } = useActiveMembership();
   const queryClient = useQueryClient();
   const [menu, setMenu] = React.useState(false);
   const [konfirmasi, setKonfirmasi] = React.useState(false);
@@ -216,6 +232,8 @@ export function MenuPost1({ post, setelahHapus }: { post: { id: string; author: 
     onSuccess: () => {
       toast.success('Postingan dihapus');
       setKonfirmasi(false);
+      // T8: detail post yang baru dihapus dibuang dari cache SEBELUM invalidasi, supaya tidak di-refetch (404) saat layar menutup.
+      queryClient.removeQueries({ queryKey: ['feed-post', post.id] });
       void invalidateDomains(queryClient, 'feed');
       setelahHapus?.();
     },
@@ -230,7 +248,8 @@ export function MenuPost1({ post, setelahHapus }: { post: { id: string; author: 
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Laporan belum bisa dikirim. Coba lagi.')
   });
-  if (!session?.user?.id) return null;
+  // Akun nonaktif: hapus dan lapor postingan adalah aksi tulis, jadi menu disembunyikan (hook di atas tetap dipanggil tiap render).
+  if (!session?.user?.id || bacaSaja) return null;
   const milikSendiri = session.user.id === post.author.id;
   return (
     <>
@@ -344,19 +363,22 @@ function KartuPost1({ post }: { post: PostFeed1 }) {
 
 function DaftarFeed1({ lihatSaja }: { lihatSaja?: boolean }) {
   const api = useApi();
-  const { membership } = useActiveMembership();
+  const { membership, bacaSaja } = useActiveMembership();
   const q = useQuery({
     queryKey: ['feed-posts', membership?.komunitasId],
     queryFn: () => api<PaginatedData<PostFeed1>>('/community-feed/posts', { query: { komunitasId: membership?.komunitasId, pageSize: 30 } }),
-    enabled: !!membership?.komunitasId
+    // T7: akun nonaktif ditolak BE (403) untuk Feed; tidak diminta.
+    enabled: !!membership?.komunitasId && !bacaSaja
   });
   return (
     <>
       <h2 className="text-base font-bold leading-[19px] text-tinta-900">Feed Komunitas</h2>
-      {q.isLoading ? (
+      {bacaSaja ? (
+        <BagianNonaktif1 />
+      ) : q.isLoading ? (
         <MemuatBaris1 jumlah={3} tinggi={200} label="Memuat feed" />
       ) : q.isError ? (
-        <KeadaanGagal1 judul="Feed belum bisa dimuat" keterangan="Periksa koneksi, lalu coba lagi." onCobaLagi={() => void q.refetch()} />
+        <KeadaanGagal1 judul="Feed belum bisa dimuat" keterangan="Periksa koneksi, lalu coba lagi." galat={q.error} onCobaLagi={() => void q.refetch()} />
       ) : (q.data?.items.length ?? 0) === 0 ? (
         <KeadaanKosong1 judul="Belum ada cerita hari ini" keterangan={lihatSaja ? 'Belum ada postingan di komunitas ini. Cek lagi nanti.' : 'Bagikan kabar setoran Anda dan jadilah yang pertama menyapa tetangga.'} />
       ) : (
@@ -536,7 +558,7 @@ export function KartuEvent1({ e, unggulan, href }: { e: EventItem1; unggulan?: b
 function DaftarEvent1({ lihatSaja }: { lihatSaja?: boolean }) {
   const api = useApi();
   const { data: session } = useSession();
-  const { membership } = useActiveMembership();
+  const { membership, bacaSaja } = useActiveMembership();
   const router = useRouter();
   const [waktu, setWaktu] = React.useState<'upcoming' | 'past'>('upcoming');
   const [lingkup, setLingkup] = React.useState<'SEMUA' | 'KOMUNITAS' | 'GLOBAL'>('SEMUA');
@@ -546,7 +568,7 @@ function DaftarEvent1({ lihatSaja }: { lihatSaja?: boolean }) {
       api<PaginatedData<EventItem1>>('/events', {
         query: { when: waktu, pageSize: 30, scope: lingkup === 'SEMUA' ? undefined : lingkup, komunitasId: membership?.komunitasId }
       }),
-    enabled: !!session
+    enabled: !!session && !bacaSaja
   });
   const items = q.data?.items ?? [];
   const [utama, ...lain] = items;
@@ -584,10 +606,12 @@ function DaftarEvent1({ lihatSaja }: { lihatSaja?: boolean }) {
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      {q.isLoading ? (
+      {bacaSaja ? (
+        <BagianNonaktif1 />
+      ) : q.isLoading ? (
         <MemuatBaris1 jumlah={3} tinggi={160} label="Memuat event" />
       ) : q.isError ? (
-        <KeadaanGagal1 judul="Gagal memuat daftar event" keterangan="Periksa koneksi internet, lalu coba lagi." onCobaLagi={() => void q.refetch()} />
+        <KeadaanGagal1 judul="Gagal memuat daftar event" keterangan="Periksa koneksi internet, lalu coba lagi." galat={q.error} onCobaLagi={() => void q.refetch()} />
       ) : items.length === 0 ? (
         <KeadaanKosong1
           judul={waktu === 'upcoming' ? 'Belum ada kegiatan' : 'Belum ada riwayat event'}
@@ -620,7 +644,9 @@ function DaftarEvent1({ lihatSaja }: { lihatSaja?: boolean }) {
 export function KomunitasAnggota1() {
   const router = useRouter();
   const params = useSearchParams();
-  const { membership } = useActiveMembership();
+  const { membership, bacaSaja: nonaktif } = useActiveMembership();
+  // Petugas hanya melihat Feed dan Event (keputusan pemilik 10 Des 2026): tanpa Buat post.
+  const bacaSaja = nonaktif || membership?.role === 'PETUGAS';
   const tab: 'feed' | 'event' = params.get('tab') === 'event' ? 'event' : 'feed';
   return (
     <div>
@@ -638,9 +664,9 @@ export function KomunitasAnggota1() {
             { id: 'event', label: 'Event' }
           ]}
         />
-        {tab === 'feed' ? <DaftarFeed1 /> : <DaftarEvent1 />}
+        {tab === 'feed' ? <DaftarFeed1 lihatSaja={bacaSaja} /> : <DaftarEvent1 lihatSaja={bacaSaja} />}
       </div>
-      {tab === 'feed' ? (
+      {tab === 'feed' && !bacaSaja ? (
         <div className="fixed inset-x-0 bottom-[84px] z-20 mx-auto flex h-[76px] max-w-md items-center bg-kartu px-4">
           <Tombol1 className="h-14 text-base" onClick={() => router.push('/app/feed/compose')}>
             Buat post

@@ -26,6 +26,12 @@ describe('describeAccessChange', () => {
     assert.deepEqual(c2, { messages: ['Anda sekarang Pengurus di Komunitas A.'], lost: false });
   });
 
+  it('dinonaktifkan Pengurus: pesan khusus (saldo aman), bukan "tidak lagi tercatat"', () => {
+    const sesudah = { ...snap([]), komunitasNonaktif: ['A'] };
+    const c = describeAccessChange(snap([['A', 'ANGGOTA']]), sesudah);
+    assert.deepEqual(c, { messages: ['Akun Anda di Komunitas A dinonaktifkan Pengurus. Saldo tetap aman; hubungi Pengurus.'], lost: true });
+  });
+
   it('peran dicabut tapi masih anggota komunitas itu', () => {
     const c = describeAccessChange(snap([['A', 'ANGGOTA'], ['A', 'PETUGAS']]), snap([['A', 'ANGGOTA']]));
     assert.deepEqual(c, { messages: ['Peran Petugas Anda di Komunitas A dicabut.'], lost: true });

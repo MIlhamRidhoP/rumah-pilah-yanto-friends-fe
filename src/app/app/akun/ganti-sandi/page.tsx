@@ -10,7 +10,7 @@ import { AppBarDetail1 } from '@/components/anggota-1/umum';
 import { KolomSandi1 } from '@/components/auth-1/auth-1';
 import { AksiBawah1, Banner1, Tombol1 } from '@/components/pwa-1';
 import { useApi } from '@/hooks/use-api';
-import { ADMIN_PASSWORD_MAX, ADMIN_PASSWORD_MIN } from '@/lib/admin-password';
+import { masalahSandiBaru } from '@/lib/sandi';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { MFA_TOKEN_STORAGE_KEY } from '@/lib/mfa-api';
 
@@ -96,9 +96,8 @@ export default function GantiSandiAkunPage() {
 
   function masalahBaru(): string | null {
     if (baru.length === 0) return 'Kata sandi baru wajib diisi.';
-    if (baru.length < ADMIN_PASSWORD_MIN) return `Kata sandi baru minimal ${ADMIN_PASSWORD_MIN} karakter.`;
-    if (baru.length > ADMIN_PASSWORD_MAX) return `Kata sandi baru maksimal ${ADMIN_PASSWORD_MAX} karakter.`;
-    return null;
+    const masalah = masalahSandiBaru(baru);
+    return masalah ? masalah.replace('Kata sandi', 'Kata sandi baru') : null;
   }
   const tidakCocok = ulang.length > 0 && ulang !== baru && (sentuhUlang || dikirim);
   const galatBaruTampil = galatBaru ?? (dikirim ? masalahBaru() : null);
@@ -172,7 +171,7 @@ export default function GantiSandiAkunPage() {
         <KolomSandi1
           id="baru"
           label="Kata sandi baru"
-          bantuan="Minimal 6 karakter. Beda dari kata sandi saat ini."
+          bantuan="Minimal 8 karakter. Beda dari kata sandi saat ini."
           galat={galatBaruTampil}
           autoComplete="new-password"
           placeholder="Ketik kata sandi baru"

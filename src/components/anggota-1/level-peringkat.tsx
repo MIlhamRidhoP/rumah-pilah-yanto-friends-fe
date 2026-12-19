@@ -104,6 +104,7 @@ function KolomPodium1({ entri, posisi }: { entri: LeaderboardKomunitasEntry; pos
 export function PeringkatAnggota1() {
   const api = useApi();
   const { data: session } = useSession();
+  const { membership, bacaSaja } = useActiveMembership();
   const kom = useQuery({
     queryKey: ['leaderboard', 'komunitas', 'poin'],
     queryFn: () => api<LeaderboardResult<LeaderboardKomunitasEntry>>('/leaderboard/komunitas', { query: { urut: 'poin', limit: 10 } }),
@@ -125,12 +126,25 @@ export function PeringkatAnggota1() {
         ) : kom.isError && !kom.data ? (
           <KeadaanGagal1 judul="Peringkat gagal dimuat" keterangan="Periksa koneksi internet, lalu coba lagi." onCobaLagi={() => void kom.refetch()} />
         ) : items.length === 0 ? (
+          // B-7: tanpa keanggotaan aktif, peringkat anggota dari BE kosong. Akun tanpa komunitas diajak bergabung; akun nonaktif (baca-saja)
+          // tidak ditawari QR Setor karena penulisan ditolak BE (403 MEMBERSHIP_INACTIVE).
+          !membership && !bacaSaja ? (
+            <div className="flex flex-col gap-3.5">
+              <KeadaanKosong1 judul="Belum bergabung ke komunitas" keterangan="Peringkat muncul setelah Anda bergabung ke komunitas." />
+              <Link href="/app/gabung-komunitas" className="inline-flex h-12 w-full items-center justify-center rounded-full bg-daun-600 px-6 text-[15px] font-bold text-white hover:bg-hutan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 focus-visible:ring-offset-2">
+                Cari komunitas
+              </Link>
+            </div>
+          ) : bacaSaja ? (
+            <KeadaanKosong1 judul="Peringkat belum tersedia" keterangan="Akun Anda sedang nonaktif di komunitas ini, jadi peringkat tidak ditampilkan." />
+          ) : (
           <div className="flex flex-col gap-3.5">
             <KeadaanKosong1 judul="Peringkat belum terbentuk" keterangan="Peringkat muncul setelah ada setoran yang terverifikasi oleh petugas." />
             <Link href="/app/qr-saya" className="inline-flex h-12 w-full items-center justify-center rounded-full bg-daun-600 px-6 text-[15px] font-bold text-white hover:bg-hutan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 focus-visible:ring-offset-2">
               Buka QR Setor
             </Link>
           </div>
+          )
         ) : (
           <>
             <div className="flex min-h-[250px] items-end justify-center gap-2.5">

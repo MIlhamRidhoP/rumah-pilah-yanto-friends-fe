@@ -308,7 +308,9 @@ export function CatatPenarikanPengurus1({ anggotaAwal }: { anggotaAwal?: string 
     const kata = kataCari.trim().toLowerCase();
     // Bila BE menyertakan saldo per baris, anggota bersaldo nol disembunyikan ("Belum ada anggota dengan saldo"); tanpa itu semua anggota aktif tampil.
     const adaSaldoDiBaris = anggotaAktif.some((m) => typeof m.balance === 'number');
-    const kandidat = adaSaldoDiBaris ? anggotaAktif.filter((m) => (m.balance ?? 0) > 0 || m.user.id === idSaya) : anggotaAktif;
+    // L17/T11: pencatat tidak ditawarkan menarik atas namanya sendiri (BE menolak), jadi diri sendiri tidak masuk daftar pilihan.
+    const tanpaSaya = anggotaAktif.filter((m) => m.user.id !== idSaya);
+    const kandidat = adaSaldoDiBaris ? tanpaSaya.filter((m) => (m.balance ?? 0) > 0) : tanpaSaya;
     const cocok = kandidat.filter((m) => !kata || m.user.name.toLowerCase().includes(kata) || (m.memberCode ?? '').toLowerCase().includes(kata) || (m.rtRw ?? '').toLowerCase().includes(kata));
     return (
       <>

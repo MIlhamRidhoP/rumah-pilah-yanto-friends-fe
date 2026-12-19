@@ -14,6 +14,7 @@ import { DialogKonfirmasi1, SheetBawah1 } from '@/components/pwa-1/sheet';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
+import { pastikanFoto, pesanGalatUnggah, ACCEPT_FOTO } from '@/lib/foto';
 import { invalidateDomains } from '@/lib/query-keys';
 import { cn, initialsOf } from '@/lib/utils';
 import type { PaginatedData } from '@green-community/types';
@@ -87,11 +88,12 @@ function TanpaHak({ judul, onKembali }: { judul: string; onKembali: () => void }
 
 /** Sheet alasan baku (122437): pilih satu alasan atau Lainnya (teks bebas, minimal 5 karakter). */
 function SheetAlasan1({ buka, onTutup, judul, deskripsi, labelAksi, sibuk, galat, onKirim }: { buka: boolean; onTutup: () => void; judul: string; deskripsi: string; labelAksi: string; sibuk?: boolean; galat?: string | null; onKirim: (alasan: string) => void }) {
-  const [pilih, setPilih] = React.useState<string>(ALASAN_BAKU[0]);
+  // Audit M8: tidak ada alasan yang terpilih lebih dulu; Pengurus harus memilih sendiri dan tombol nonaktif sampai dipilih.
+  const [pilih, setPilih] = React.useState<string>('');
   const [rinci, setRinci] = React.useState('');
   React.useEffect(() => {
     if (buka) {
-      setPilih(ALASAN_BAKU[0]);
+      setPilih('');
       setRinci('');
     }
   }, [buka]);
@@ -308,13 +310,18 @@ export function FeedPengurus1() {
             {milikSendiri ? (
               <>
                 <BarisAksi1 judul="Ubah post" sub="Ganti tulisan atau foto" onClick={() => router.push(`/app/feed/${post.id}/ubah`)} />
-                <BarisAksi1 judul={post.isPinned ? 'Lepas sematan' : 'Sematkan di atas Feed'} sub={post.isPinned ? undefined : 'Tampil paling atas di Feed, maks 1 post'} onClick={() => setAksi({ tipe: post.isPinned ? 'lepas' : 'sematkan', post })} />
+                {/* BE: hanya Pengumuman yang bisa disematkan; Kabar warga tidak ditawarkan (melepas sematan lama tetap boleh). */}
+                {post.isPinned || post.postType !== 'KABAR_WARGA' ? (
+                  <BarisAksi1 judul={post.isPinned ? 'Lepas sematan' : 'Sematkan di atas Feed'} sub={post.isPinned ? undefined : 'Tampil paling atas di Feed, maks 1 post'} onClick={() => setAksi({ tipe: post.isPinned ? 'lepas' : 'sematkan', post })} />
+                ) : null}
                 <BarisAksi1 bahaya judul="Hapus post" sub="Post tidak tampil lagi di Feed" onClick={() => setAksi({ tipe: 'hapus', post })} />
               </>
             ) : (
               <>
                 <BarisAksi1 judul={`Moderasi komentar${post.commentCount > 0 ? ` (${post.commentCount})` : ''}`} sub="Sembunyikan komentar yang melanggar" onClick={() => router.push(`/app/feed/moderasi?post=${post.id}`)} />
-                <BarisAksi1 judul={post.isPinned ? 'Lepas sematan' : 'Sematkan di atas Feed'} sub={post.isPinned ? undefined : 'Tampil paling atas di Feed, maks 1 post'} onClick={() => setAksi({ tipe: post.isPinned ? 'lepas' : 'sematkan', post })} />
+                {post.isPinned || post.postType !== 'KABAR_WARGA' ? (
+                  <BarisAksi1 judul={post.isPinned ? 'Lepas sematan' : 'Sematkan di atas Feed'} sub={post.isPinned ? undefined : 'Tampil paling atas di Feed, maks 1 post'} onClick={() => setAksi({ tipe: post.isPinned ? 'lepas' : 'sematkan', post })} />
+                ) : null}
                 <BarisAksi1 bahaya judul="Sembunyikan dari Feed" sub="Post tidak tampil untuk warga, alasan wajib" onClick={() => setAksi({ tipe: 'sembunyikan', post })} />
               </>
             )}
@@ -598,17 +605,20 @@ export function TulisPengumuman1({ postId }: { postId?: string }) {
     try {
       const baru = await Promise.all(
         Array.from(files).map(async (file) => {
+          pastikanFoto(file);
           const fd = new FormData();
           fd.append('file', file);
           fd.append('folder', 'feed');
-          if (pengurus?.komunitasId) fd.append('entityId', pengurus.komunitasId);
+          // BE: entityId wajib = id komunitas aktif pengguna atau id pengguna sendiri.
+          const entityId = pengurus?.komunitasId ?? sesi?.user?.id;
+          if (entityId) fd.append('entityId', entityId);
           const { url } = await api<{ url: string }>('/media/upload', { method: 'POST', body: fd });
           return { url, pratinjau: URL.createObjectURL(file) };
         })
       );
       setFoto([...vFoto, ...baru]);
     } catch (e) {
-      setGalatFoto(pesan(e, 'Foto belum terunggah. Coba lagi.'));
+      setGalatFoto(pesanGalatUnggah(e, 'Foto belum terunggah. Coba lagi.'));
     } finally {
       setMengunggah(false);
       if (berkas.current) berkas.current.value = '';
@@ -680,7 +690,7 @@ export function TulisPengumuman1({ postId }: { postId?: string }) {
                 id="isi-pengumuman"
                 value={vIsi}
                 onChange={(e) => setIsi(e.target.value)}
-                maxLength={2000}
+                maxLength={5000}
                 aria-invalid={pendek || undefined}
                 placeholder="Tulis pengumuman untuk anggota..."
                 className={cn('h-[198px] w-full resize-none rounded-r1-20 bg-kartu p-[18px] text-base leading-6 text-tinta-900 shadow-r1-kartu placeholder:text-tinta-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700', pendek ? 'border-[1.5px] border-bahaya-600' : 'border border-krem-200')}
@@ -707,7 +717,7 @@ export function TulisPengumuman1({ postId }: { postId?: string }) {
                   {mengunggah ? 'Mengunggah...' : 'Tambah foto'}
                 </button>
               </div>
-              <input ref={berkas} type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files && void pilihFoto(e.target.files)} />
+              <input ref={berkas} type="file" accept={ACCEPT_FOTO} multiple hidden onChange={(e) => e.target.files && void pilihFoto(e.target.files)} />
             </>
           )
         ) : null}

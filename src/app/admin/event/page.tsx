@@ -50,8 +50,9 @@ import {
 const SEMUA = 'ALL';
 const UKURAN_HALAMAN = 8;
 const BELUM_DIBAGI = 'BELUM_DIBAGI';
-/** Batas event yang diambil sekali jalan (BE tidak membatasi pageSize). */
+/** Batas event yang diambil sekali jalan: dikumpulkan per halaman karena BE menolak pageSize > 100 (400). */
 const AMBIL_MAKS = 500;
+const UKURAN_AMBIL = 100;
 
 const OPSI_LINGKUP = [
   { value: SEMUA, label: 'Semua' },
@@ -168,14 +169,25 @@ function EventAdmin() {
 
   const query = useQuery({
     queryKey: ['admin-events', lingkup, komunitasFilter],
-    queryFn: () =>
-      api<PaginatedData<EventItem>>('/events', {
-        query: {
-          pageSize: AMBIL_MAKS,
-          scope: lingkup === SEMUA ? undefined : lingkup,
-          komunitasId: komunitasFilter === SEMUA ? undefined : komunitasFilter
-        }
-      }),
+    queryFn: async () => {
+      const ambil = (page: number) =>
+        api<PaginatedData<EventItem>>('/events', {
+          query: {
+            page,
+            pageSize: UKURAN_AMBIL,
+            scope: lingkup === SEMUA ? undefined : lingkup,
+            komunitasId: komunitasFilter === SEMUA ? undefined : komunitasFilter
+          }
+        });
+      const pertama = await ambil(1);
+      const items = [...pertama.items];
+      for (let page = 2; items.length < pertama.total && items.length < AMBIL_MAKS && page <= AMBIL_MAKS / UKURAN_AMBIL; page++) {
+        const lanjut = await ambil(page);
+        if (lanjut.items.length === 0) break;
+        items.push(...lanjut.items);
+      }
+      return { ...pertama, items };
+    },
     enabled: siap,
     placeholderData: keepPreviousData
   });

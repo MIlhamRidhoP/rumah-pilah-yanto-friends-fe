@@ -19,7 +19,7 @@ export function Highlight({ text, words }: { text: string; words: string[] }) {
     <>
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <mark key={i} className="rounded-sm bg-gold-soft px-0.5 font-semibold text-ink">
+          <mark key={i} className="rounded-sm bg-kuning-100 px-0.5 font-bold text-tinta-900">
             {part}
           </mark>
         ) : (

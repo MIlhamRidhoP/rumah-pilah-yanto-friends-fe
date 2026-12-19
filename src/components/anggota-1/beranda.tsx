@@ -1,5 +1,6 @@
 'use client';
 
+import { syaratSetorBerlaku } from '@/lib/syarat-tarik';
 import { useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -17,11 +18,12 @@ import { useApi } from '@/hooks/use-api';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { useMarketProducts } from '@/hooks/use-market';
 import { useSavingsBalance, useSavingsConfig } from '@/hooks/use-savings';
-import { depositDate, sumKg, weighedThisMonth } from '@/lib/contribution';
+import { depositDate, sumKg, verifiedThisMonth } from '@/lib/contribution';
 import { formatDate, formatKg, sapaanWib } from '@/lib/format';
 import { cn, initialsOf } from '@/lib/utils';
 import type { KomunitasJoinRequestSummary, PaginatedData, PointsBalance, WasteTransactionSummary } from '@green-community/types';
 import { CincinLevel1, levelUntukPoin } from './lencana-level';
+import { KartuUndanganBeranda1 } from './undangan-beranda';
 import { rupiah1 } from './umum';
 import gaya from '@/components/auth-1/auth-1.module.css';
 
@@ -263,7 +265,7 @@ export function BerandaMemuat1() {
 /** Beranda Anggota 1.0 (frame 18699, 30797, 30576, 28549, 28328, 22472, 22473). Data: poin, tabungan, setoran sendiri, produk Pasar. */
 export function BerandaAnggota1() {
   const api = useApi();
-  const { membership } = useActiveMembership();
+  const { membership, bacaSaja } = useActiveMembership();
   const komunitasQuery = useKomunitasDetail(membership?.komunitasId);
   const komunitas = komunitasQuery.data;
   const aktifAnggota = !!membership?.membershipId;
@@ -310,7 +312,8 @@ export function BerandaAnggota1() {
   if (memuat) return <BerandaMemuat1 />;
 
   const semua = [...(setoran.data?.items ?? [])].sort((a, b) => depositDate(b).getTime() - depositDate(a).getTime());
-  const bulanIni = sumKg(semua.filter((t) => weighedThisMonth(t, new Date())));
+  // Hanya setoran terverifikasi (audit L3).
+  const bulanIni = sumKg(semua.filter((t) => verifiedThisMonth(t, new Date())));
   // Rata-rata harian = kontribusi bulan ini dibagi hari yang sudah berjalan bulan ini.
   const hariBerjalan = new Date().getDate();
   const rataHarian = bulanIni / Math.max(1, hariBerjalan);
@@ -335,8 +338,9 @@ export function BerandaAnggota1() {
   const poinSaldo = poin.data?.balance ?? 0;
   const poinSeumurHidup = poin.data?.lifetimePoints ?? poin.data?.balance ?? 0;
   const jumlahSetor = tabungan.data?.verifiedDepositCount ?? 0;
-  const syarat = tabungan.data?.withdrawMinDeposits ?? 0;
-  const tampilSyarat = adaRupiah && tabunganAktif && !!tabungan.data;
+  const syarat = tabungan.data ? syaratSetorBerlaku(tabungan.data) : 0;
+  // T5: anggota nonaktif tidak bisa menarik saldo, jadi kartu syarat tarik tidak ditampilkan.
+const tampilSyarat = adaRupiah && tabunganAktif && !!tabungan.data && !bacaSaja;
   const sisa = Math.max(0, syarat - jumlahSetor);
 
   return (
@@ -379,8 +383,9 @@ export function BerandaAnggota1() {
         </div>
         <p className="absolute left-5 top-[232px] text-xs text-hutan-100">Kontribusi {formatKg(bulanIni)} kg bulan ini</p>
         <div className="absolute inset-x-5 top-[252px] z-10 flex min-h-[112px] items-center justify-between rounded-r1-28 bg-kartu px-[18px] shadow-r1-melayang">
-          <Aksi1 href="/app/setor" label="Setor" latar="bg-hutan-100" ikon={<Recycle className="h-6 w-6" />} />
-          {adaPoin ? <Aksi1 href="/app/hadiah" label="Tukar Poin" latar="bg-kuning-100" ikon={<Star className="h-6 w-6" />} /> : null}
+          {/* Mode baca-saja (anggota nonaktif, T5): Setor dan Tukar Poin disembunyikan (BE menolak tulis); alasannya dijelaskan banner nonaktif. */}
+          {bacaSaja ? null : <Aksi1 href="/app/setor" label="Setor" latar="bg-hutan-100" ikon={<Recycle className="h-6 w-6" />} />}
+          {adaPoin && !bacaSaja ? <Aksi1 href="/app/hadiah" label="Tukar Poin" latar="bg-kuning-100" ikon={<Star className="h-6 w-6" />} /> : null}
           {adaRupiah ? <Aksi1 href="/app/tabungan" label="Tabungan" latar="bg-pasir-200" ikon={<BookOpen className="h-6 w-6" />} /> : null}
           <Aksi1 href="/app/peringkat" label="Peringkat" latar="bg-limau-100" ikon={<Trophy className="h-6 w-6" />} />
         </div>
@@ -388,6 +393,8 @@ export function BerandaAnggota1() {
 
       <div className="flex flex-col gap-4 px-5 pb-8 pt-[78px]">
         <SpandukPasang1 dalamAlur />
+        {/* Anggota nonaktif boleh menjawab undangan komunitas lain (keputusan maestro), jadi kartu undangan tetap tampil. */}
+        <KartuUndanganBeranda1 />
         {komunitas?.suspendedAt ? (
           <Banner1 varian="peringatan" judul={`Komunitas ditangguhkan sejak ${formatDate(komunitas.suspendedAt)}`}>
             <p className="mt-0.5 font-normal">Pencatatan setoran dan Pasar dihentikan sementara. Penarikan tabungan tetap berjalan. Hubungi admin untuk penjelasan.</p>
@@ -483,6 +490,7 @@ export function BerandaTanpaKomunitas1() {
   return (
     <div className="flex flex-col gap-3.5 px-5 pb-8 pt-7">
       <Sapaan1 />
+      <KartuUndanganBeranda1 />
       {menunggu.map((r) => (
         <Banner1 key={r.id} varian="peringatan" judul={`Menunggu persetujuan: ${r.komunitas.name}`}>
           <p className="mt-0.5 font-normal">Diajukan {formatDate(r.requestedAt)}</p>

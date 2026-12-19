@@ -3,7 +3,8 @@
 import { getSession, useSession } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import { useCallback, useEffect, useRef } from 'react';
-import { apiFetch, apiFetchBerkas, ApiError, MUST_CHANGE_PASSWORD_CODE, type BerkasUnduhan } from '@/lib/api-client';
+import { apiFetch, apiFetchBerkas, ApiError, MEMBERSHIP_INACTIVE_CODE, MUST_CHANGE_PASSWORD_CODE, type BerkasUnduhan } from '@/lib/api-client';
+import { toast } from 'sonner';
 import { endSession } from '@/lib/session-end';
 import { callWithSessionRetry, isTokenStale, type RefreshedSession } from '@/lib/session-retry';
 import { dedupeWrite, writeRequestKey } from '@/lib/write-dedupe';
@@ -70,6 +71,11 @@ function useJalankanDenganSesi() {
       } catch (err) {
         if (err instanceof ApiError && err.status === 403 && err.code === MUST_CHANGE_PASSWORD_CODE) {
           keLayarGantiSandi(updateRef.current);
+        } else if (err instanceof ApiError && err.status === 403 && err.code === MEMBERSHIP_INACTIVE_CODE) {
+          // Anggota dinonaktifkan Pengurus: semua tulis ditolak. Tampilkan pesan BE sekali (pagar toast ganda menggabung toast pemanggil
+          // yang berteks sama) dan segarkan sesi supaya Beranda masuk mode baca-saja tanpa harus login ulang.
+          toast.error(err.message);
+          if (startToken) refreshAfterForbidden(updateRef.current);
         } else if (err instanceof ApiError && err.status === 403 && startToken) refreshAfterForbidden(updateRef.current);
         throw err;
       }

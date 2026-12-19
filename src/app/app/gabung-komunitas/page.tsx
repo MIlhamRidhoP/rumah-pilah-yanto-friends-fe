@@ -39,6 +39,7 @@ interface MyInvitationItem {
   invitedBy: { id: string; name: string } | null;
 }
 
+/** Anggota nonaktif (mode baca-saja) BOLEH bergabung ke komunitas lain dan menjawab undangan (keputusan maestro), jadi tidak ada pembungkus layar-dimatikan. */
 export default function GabungKomunitasPage() {
   const api = useApi();
   const router = useRouter();

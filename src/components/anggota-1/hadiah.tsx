@@ -18,6 +18,7 @@ import { REWARD_CATEGORY_LABEL, REWARD_FULFILLMENT_METHOD_LABEL } from '@/lib/la
 import { invalidateDomains } from '@/lib/query-keys';
 import { cn } from '@/lib/utils';
 import type { PaginatedData, PointsBalance, RewardCatalogItemSummary, RewardRedemptionResult, RewardRedemptionSummary } from '@green-community/types';
+import { BagianNonaktif1 } from './nonaktif';
 import { AppBarDetail1, BarStok1, kelasDialog, tanggalPendek1, teksStok1 } from './umum';
 
 /*
@@ -231,31 +232,38 @@ export function HadiahAnggota1({ lihatSaja = false }: { lihatSaja?: boolean }) {
 }
 
 function KatalogHadiah1({ lihatSaja = false }: { lihatSaja?: boolean }) {
+  // Anggota nonaktif memakai katalog lihat-saja yang sama, tetapi kembali ke Beranda (tidak punya menu Lainnya).
+  const { bacaSaja } = useActiveMembership();
+  const tujuanKembali = lihatSaja && !bacaSaja ? '/app/lainnya' : '/app';
   const router = useRouter();
   const { api, komunitasId, saldo, modeRupiah } = useHadiahData();
   const rewards = useQuery({
     queryKey: ['rewards', komunitasId],
     queryFn: () => api<Hadiah[]>('/rewards', { query: { komunitasId } }),
-    enabled: !!komunitasId && !modeRupiah
+    // T7: akun nonaktif tidak boleh membaca katalog (BE 403), jadi tidak diminta.
+    enabled: !!komunitasId && !modeRupiah && !bacaSaja
   });
   React.useEffect(() => {
-    if (modeRupiah) router.replace(lihatSaja ? '/app/lainnya' : '/app');
-  }, [modeRupiah, router, lihatSaja]);
+    if (modeRupiah) router.replace(tujuanKembali);
+  }, [modeRupiah, router, tujuanKembali]);
   if (modeRupiah) return null;
 
   const daftar = (rewards.data ?? []).filter((h) => h.isActive !== false);
   const urut = [...daftar].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || a.costPoints - b.costPoints);
   return (
     <div>
-      <AppBarDetail1 judul={lihatSaja ? 'Hadiah' : 'Tukar Poin'} onKembali={() => router.push(lihatSaja ? '/app/lainnya' : '/app')} />
+      <AppBarDetail1 judul={lihatSaja ? 'Hadiah' : 'Tukar Poin'} onKembali={() => router.push(tujuanKembali)} />
       <div className="flex flex-col gap-3.5 px-5 pb-6 pt-1">
         {lihatSaja ? null : <KartuSaldo1 saldo={saldo.data?.balance} />}
-        {rewards.isLoading ? (
+        {bacaSaja ? (
+          <BagianNonaktif1 />
+        ) : rewards.isLoading ? (
           <KerangkaDaftar1 label="Memuat hadiah" />
         ) : rewards.isError ? (
           <KeadaanGagal1
             judul="Hadiah belum bisa dimuat"
             keterangan="Periksa koneksi internet Anda, lalu coba lagi. Poin Anda tidak berkurang."
+            galat={rewards.error}
             onCobaLagi={() => {
               void rewards.refetch();
               void saldo.refetch();
@@ -344,6 +352,8 @@ function KotakKode1({ kode }: { kode: string }) {
 
 /** Detail hadiah (146448 Poin cukup, 146567 Poin kurang, 147200 Stok habis), Konfirmasi tukar (147244), Berhasil (147302), Gagal tukar (147498). */
 export function HadiahDetail1({ id, lihatSaja = false }: { id: string; lihatSaja?: boolean }) {
+  const { bacaSaja } = useActiveMembership();
+  const tujuanKembali = lihatSaja && !bacaSaja ? '/app/lainnya' : '/app';
   const router = useRouter();
   const queryClient = useQueryClient();
   const { api, membershipId, saldo, modeRupiah } = useHadiahData();
@@ -354,12 +364,12 @@ export function HadiahDetail1({ id, lihatSaja = false }: { id: string; lihatSaja
   const detail = useQuery({
     queryKey: ['rewards', 'detail', id],
     queryFn: () => api<Hadiah>(`/rewards/${id}`),
-    enabled: !modeRupiah,
+    enabled: !modeRupiah && !bacaSaja,
     retry: false
   });
   React.useEffect(() => {
-    if (modeRupiah) router.replace(lihatSaja ? '/app/lainnya' : '/app');
-  }, [modeRupiah, router, lihatSaja]);
+    if (modeRupiah) router.replace(tujuanKembali);
+  }, [modeRupiah, router, tujuanKembali]);
 
   const tukar = useMutation({
     mutationFn: () => api<HasilTukar>(`/rewards/${id}/redeem`, { method: 'POST', body: { membershipId } }),
@@ -461,6 +471,16 @@ export function HadiahDetail1({ id, lihatSaja = false }: { id: string; lihatSaja
       </div>
     );
   }
+  if (bacaSaja) {
+    return (
+      <div>
+        <AppBarDetail1 judul="Detail Hadiah" onKembali={ke('/app/hadiah')} />
+        <div className="px-5 pb-8 pt-1">
+          <BagianNonaktif1 />
+        </div>
+      </div>
+    );
+  }
   if (detail.isError || (!lihatSaja && saldo.isError) || !hadiah) {
     const tidakAda = detail.error instanceof ApiError && detail.error.status === 404;
     return (
@@ -473,6 +493,7 @@ export function HadiahDetail1({ id, lihatSaja = false }: { id: string; lihatSaja
             <KeadaanGagal1
               judul="Hadiah belum bisa dimuat"
               keterangan="Periksa koneksi internet Anda, lalu coba lagi. Poin Anda tidak berkurang."
+              galat={detail.error ?? saldo.error}
               onCobaLagi={() => {
                 void detail.refetch();
                 void saldo.refetch();

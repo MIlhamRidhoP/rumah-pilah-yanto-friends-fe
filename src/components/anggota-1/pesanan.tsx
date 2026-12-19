@@ -146,7 +146,7 @@ function DialogBatalkanPesanan1({ buka, onTutup, onYa, sibuk }: { buka: boolean;
             <label htmlFor="alasan-batal-pesanan" className="text-sm font-bold text-tinta-900">
               Alasan (opsional)
             </label>
-            <input id="alasan-batal-pesanan" value={alasan} maxLength={300} onChange={(e) => setAlasan(e.target.value)} placeholder="Tulis singkat, tanpa nomor telepon" className="h-11 w-full rounded-r1-16 border-[1.5px] border-krem-200 bg-krem-50 px-3.5 text-base text-tinta-900 placeholder:text-tinta-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700" />
+            <input id="alasan-batal-pesanan" value={alasan} maxLength={300} onChange={(e) => setAlasan(e.target.value)} placeholder="Tulis alasan singkat" className="h-11 w-full rounded-r1-16 border-[1.5px] border-krem-200 bg-krem-50 px-3.5 text-base text-tinta-900 placeholder:text-tinta-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700" />
           </div>
           <div className="flex w-full gap-3">
             <Tombol1 varian="garis" onClick={onTutup} className="h-14 flex-1 border-[1.5px] border-krem-200 px-4 text-base text-tinta-900">

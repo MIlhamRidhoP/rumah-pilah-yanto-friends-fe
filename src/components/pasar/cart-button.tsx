@@ -12,11 +12,11 @@ export function CartButton() {
     <Link
       href="/app/pasar/keranjang"
       aria-label={count > 0 ? `Keranjang, ${count} produk` : 'Keranjang kosong'}
-      className="relative flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-surface"
+      className="relative flex h-11 w-11 items-center justify-center rounded-full border border-krem-200 bg-kartu text-tinta-900 hover:bg-krem-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700"
     >
-      <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+      <ShoppingCart className="h-6 w-6" aria-hidden="true" />
       {count > 0 ? (
-        <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold px-1 text-[10px] font-extrabold text-ink">{count}</span>
+        <span className="absolute -right-1 -top-1 flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-daun-600 px-1 text-[11px] font-bold text-white">{count}</span>
       ) : null}
     </Link>
   );

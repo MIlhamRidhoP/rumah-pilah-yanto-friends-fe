@@ -19,6 +19,7 @@ import { useApi } from '@/hooks/use-api';
 import { useJumlahPengajuanKoreksi } from '@/hooks/use-correction-requests';
 import { useMarketSummary } from '@/hooks/use-market';
 import { ApiError } from '@/lib/api-client';
+import { ACCEPT_FOTO, periksaFoto } from '@/lib/foto';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { logout } from '@/lib/session-end';
 import { cn, initialsOf } from '@/lib/utils';
@@ -114,7 +115,7 @@ export function AkunAnggota1() {
   const inputFoto = useRef<HTMLInputElement>(null);
   const [mengunggah, setMengunggah] = useState(false);
   const [foto, setFoto] = useState<{ file: File; pratinjau: string } | null>(null);
-  const { membership, memberships, setActiveMembershipId } = useActiveMembership();
+  const { membership, memberships, setActiveMembershipId, bacaSaja } = useActiveMembership();
   const { data: pasar } = useMarketSummary();
   const jumlahPengajuanKoreksi = useJumlahPengajuanKoreksi();
   const { siap: siapPasang, terpasang } = usePasangAplikasi();
@@ -152,7 +153,8 @@ export function AkunAnggota1() {
     setActiveMembershipId(p.membershipId, p.tampilan);
     router.push('/app');
   }
-  const bisaKeluarKomunitas = !!membership && !punyaPeranStaf;
+  // Akun nonaktif (mode baca-saja): keluar komunitas adalah aksi tulis keanggotaan, jadi disembunyikan.
+  const bisaKeluarKomunitas = !!membership && !punyaPeranStaf && !bacaSaja;
   const keluarKomunitas = useMutation({
     mutationFn: (komunitasId: string) => api(`/komunitas/${komunitasId}/membership/mine`, { method: 'DELETE' }),
     onSuccess: async () => {
@@ -194,6 +196,13 @@ export function AkunAnggota1() {
   const staf = membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS';
 
   function pilihFoto(file: File) {
+    // Audit N8: berkas bukan gambar atau terlalu besar ditolak di klien (sama dengan form foto produk).
+    const galatBerkas = periksaFoto(file);
+    if (galatBerkas) {
+      toast.error(galatBerkas);
+      if (inputFoto.current) inputFoto.current.value = '';
+      return;
+    }
     setFoto({ file, pratinjau: URL.createObjectURL(file) });
     if (inputFoto.current) inputFoto.current.value = '';
   }
@@ -213,8 +222,8 @@ export function AkunAnggota1() {
       await update({ avatarUrl: url });
       toast.success('Foto profil berhasil diperbarui');
       batalFoto();
-    } catch {
-      toast.error('Gagal mengunggah foto, silakan coba lagi');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Gagal mengunggah foto, silakan coba lagi');
     } finally {
       setMengunggah(false);
     }
@@ -262,7 +271,7 @@ export function AkunAnggota1() {
                 {mengunggah ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" /> : <Camera className="h-6 w-6" aria-hidden="true" />}
               </button>
             ) : null}
-            <input ref={inputFoto} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && pilihFoto(e.target.files[0])} />
+            <input ref={inputFoto} type="file" accept={ACCEPT_FOTO} className="hidden" onChange={(e) => e.target.files?.[0] && pilihFoto(e.target.files[0])} />
           </div>
           {foto ? (
             <>
@@ -364,7 +373,7 @@ export function AkunAnggota1() {
             {!bisaGantiPeran && membership?.role === 'PENGURUS' ? <BarisTaut1 href="/app/kelola/pengaturan" ikon={<Settings className="h-6 w-6" aria-hidden="true" />} judul="Pengaturan komunitas" sub="Syarat tarik, Lapor Mandiri, fasilitas" /> : null}
             {!bisaGantiPeran && membership?.role === 'PETUGAS' ? <BarisTaut1 href="/app/kelola/pengaturan" ikon={<Settings className="h-6 w-6" aria-hidden="true" />} judul="Pengaturan komunitas" sub="Diatur Pengurus" /> : null}
             {membership?.role === 'PENGURUS' ? <BarisTaut1 href="/app/pengetahuan/kelola" ikon={<BookOpen className="h-6 w-6" aria-hidden="true" />} judul="Kelola pengetahuan" sub="Tulis dan terbitkan konten komunitas" /> : null}
-            <BarisTaut1 href="/app/kelola/pencairan" ikon={<Wallet className="h-6 w-6" aria-hidden="true" />} judul="Pengajuan pencairan" sub="Pencairan tabungan anggota" />
+            {membership?.role === 'PENGURUS' ? <BarisTaut1 href="/app/kelola/pencairan" ikon={<Wallet className="h-6 w-6" aria-hidden="true" />} judul="Pengajuan pencairan" sub="Pencairan tabungan anggota" /> : null}
             {membership?.role === 'PENGURUS' ? <BarisTaut1 href="/app/pasar/kelola" ikon={<Store className="h-6 w-6" aria-hidden="true" />} judul="Kelola Pasar" sub="Produk dan pesanan komunitas" /> : null}
           </>
         ) : null}
@@ -409,7 +418,7 @@ export function AkunAnggota1() {
           </div>
         ) : null}
 
-        <MfaSettingsCard gaya1 />
+        <MfaSettingsCard />
 
         {memberships.length >= 2 && (adaKomunitasLain || !bisaGantiPeran) ? (
           <div>

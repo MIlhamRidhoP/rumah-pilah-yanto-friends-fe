@@ -3,6 +3,7 @@
 import { Suspense, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
+import { isSuperAdminUser } from '@green-community/types';
 import { useApi } from '@/hooks/use-api';
 import { formatNumber, formatRupiah } from '@/lib/format';
 import { labelPeriode } from '@/lib/periode';
@@ -53,7 +54,7 @@ export default function PenjualanPage() {
 
 function Penjualan() {
   const api = useApi();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const { dari, sampai } = usePeriode();
   const tabel = useStateTabelUrl({ ukuranHalaman: UKURAN });
   const komunitasFilter = tabel.param('komunitas') ?? SEMUA;
@@ -124,7 +125,7 @@ function Penjualan() {
         </nav>
       }
       judul="Penjualan"
-      subjudul={`Penjualan sampah terpilah semua komunitas, ${dari || sampai ? labelPeriode(dari, sampai) : 'semua periode'}. Admin dapat membatalkan dengan alasan.`}
+      subjudul={`Penjualan sampah terpilah ${isSuperAdminUser(session?.user) ? 'semua komunitas' : 'komunitas di wilayah Anda'}, ${dari || sampai ? labelPeriode(dari, sampai) : 'semua periode'}. Admin dapat membatalkan dengan alasan.`}
     />
   );
 

@@ -60,11 +60,11 @@ export const VARIAN_STATUS: Record<StatusItem, VarianLencana> = { ACTIVE: 'sukse
 export const rupiah = (n: number) => `Rp ${formatRupiah(n)}`;
 export const hargaPerSatuan = (n: number | null, uom: string) => (n == null ? 'Belum ada harga' : `${rupiah(Number(n))}/${labelSatuan(uom)}`);
 
-/** Harga rupiah bulat >= 0 (BE: IsInt, Min 0). Kosong dianggap tidak valid; pemanggil yang opsional memeriksa kosong dulu. */
+/** Harga rupiah bulat >= 1 (BE M6: IsInt, Min 1, harga mengaktifkan jenis). Kosong dianggap tidak valid; pemanggil yang opsional memeriksa kosong dulu. */
 export function hargaTidakValid(nilai: string): boolean {
   if (nilai.trim() === '') return true;
   const n = Number(nilai);
-  return Number.isNaN(n) || n < 0 || !Number.isInteger(n);
+  return Number.isNaN(n) || n < 1 || !Number.isInteger(n);
 }
 
 export const URUTAN = {
@@ -124,7 +124,8 @@ export function susunMasaHarga(titik: TitikHarga[]): MasaHarga[] {
     if (berikut) {
       const hari = new Date(berikut.date);
       hari.setDate(hari.getDate() - 1);
-      selesai = hari.toISOString();
+      // Dua perubahan harga di hari yang sama: masa pertama berakhir di hari itu juga (bukan sehari sebelum mulai; audit M6).
+      selesai = (hari < new Date(t.date) ? new Date(t.date) : hari).toISOString();
     }
     return { mulai: t.date, selesai, harga: Number(t.price), selisih: i === 0 ? null : Number(t.price) - Number(titik[i - 1].price) };
   });
@@ -136,6 +137,7 @@ export function labelMasa(m: MasaHarga): string {
   if (!m.selesai) return `Sejak ${formatDate(m.mulai)}`;
   const a = new Date(m.mulai);
   const b = new Date(m.selesai);
+  if (formatDate(a) === formatDate(b)) return formatDate(a);
   const awal =
     a.getFullYear() === b.getFullYear() ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(a) : formatDate(a);
   return `${awal} – ${formatDate(b)}`;

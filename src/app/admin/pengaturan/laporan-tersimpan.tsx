@@ -8,6 +8,7 @@ import { useApi } from '@/hooks/use-api';
 import { useUnduhEkspor } from '@/hooks/use-unduh-ekspor';
 import { formatDate, formatNumber } from '@/lib/format';
 import { DialogFormulir, DialogKonfirmasiBerisiko, Isian, KeadaanGagal, KeadaanKosong, KolomIsian, Lencana, MemuatTabel, PilihanIsian, Tombol, tampilkanToastBerhasil } from '@/components/admin-1';
+import { labelNilaiData } from '@/lib/label-mentah';
 import { pesanGalat } from './data';
 
 export type FormatLaporan = 'csv' | 'xlsx' | 'pdf';
@@ -68,8 +69,8 @@ export function ringkasFilter(f: Record<string, string>): string {
   const bagian = [
     labelPeriodeTetap(f),
     f.komunitasId ? 'Satu komunitas' : 'Semua komunitas',
-    f.rincian ? `Rincian ${f.rincian}` : '',
-    f.status ? `Status ${f.status}` : '',
+    f.rincian ? `Rincian per ${({ komunitas: 'komunitas', jenis: 'jenis sampah', periode: 'periode' } as Record<string, string>)[f.rincian] ?? f.rincian}` : '',
+    f.status ? `Status ${labelNilaiData('status', f.status)}` : '',
     f.search ? `Cari "${f.search}"` : ''
   ];
   return bagian.filter(Boolean).join(' · ');
