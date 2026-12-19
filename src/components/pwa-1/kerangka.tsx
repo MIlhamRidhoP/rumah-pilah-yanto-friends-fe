@@ -11,7 +11,7 @@ import { useJumlahAntrean } from '@/hooks/use-antrean';
 import { WAITING_POLL_MS } from '@/lib/query-keys';
 import type { PaginatedData, WasteTransactionSummary } from '@green-community/types';
 import { MenuBawah1 } from './menu-bawah';
-import { berandaStaf1, pakaiShellAnggota1, pakaiShellLainnyaPetugas1, pakaiShellPwa1, tanpaMenuAnggota1, tanpaMenuBawahPeran1 } from './rute-1';
+import { berandaStaf1, pakaiShellAnggota1, pakaiShellLainnyaPengurus1, pakaiShellLainnyaPetugas1, pakaiShellPwa1, tanpaMenuAnggota1, tanpaMenuBawahPeran1 } from './rute-1';
 
 /** Lencana menu: jumlah setoran menunggu verifikasi di komunitas aktif (kunci sama dengan antrean, jadi tidak ada permintaan ganda). */
 function MenuStaf1({ peran }: { peran: 'PETUGAS' | 'PENGURUS' }) {
@@ -43,8 +43,8 @@ export function KerangkaPwa({ children }: { children: React.ReactNode }) {
   const peran = membership?.role;
   const staf = peran === 'PETUGAS' || peran === 'PENGURUS';
 
-  // Shell staf 1.0: rute staf 1.0, beranda staf, dan (khusus PETUGAS) rute Anggota 1.0 "lihat saja" dari menu Lainnya. Pengurus dan Anggota tidak berubah.
-  if ((pakaiShellPwa1(pathname) && (staf || status === 'loading')) || (berandaStaf1(pathname) && staf) || (pakaiShellLainnyaPetugas1(pathname) && (peran === 'PETUGAS' || status === 'loading'))) {
+  // Shell staf 1.0: rute staf 1.0, beranda staf, rute Anggota 1.0 "lihat saja" dari menu Lainnya (PETUGAS), dan tujuan menu Lainnya Pengurus (PENGURUS). Anggota tidak berubah.
+  if ((pakaiShellPwa1(pathname) && (staf || status === 'loading')) || (berandaStaf1(pathname) && staf) || (pakaiShellLainnyaPetugas1(pathname) && (peran === 'PETUGAS' || status === 'loading')) || (pakaiShellLainnyaPengurus1(pathname) && peran === 'PENGURUS')) {
     // Rute lihat-saja Petugas: selama sesi dimuat (peran belum terbaca) tampilkan kerangka 1.0 tanpa menu, bukan shell lama, agar tidak berkedip. Anggota/Pengurus kembali ke shell masing-masing setelah peran terbaca.
     const tanpaMenu = tanpaMenuBawahPeran1(pathname, peran);
     return (

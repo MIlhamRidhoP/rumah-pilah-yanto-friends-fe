@@ -1,5 +1,6 @@
 'use client';
 
+import { Saklar1 } from '@/components/anggota-1/umum';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -9,7 +10,6 @@ import { catalogCategoriesForFacilities, type KomunitasDetail, type PaginatedDat
 import { toast } from 'sonner';
 import { AppBarDetail1, Banner1, KeadaanGagal1, KeadaanKosong1, MemuatBaris1, SheetBawah1, Tombol1 } from '@/components/pwa-1';
 import { DialogKonfirmasi1 } from '@/components/pwa-1/sheet';
-import { Switch } from '@/components/ui/switch';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
@@ -169,7 +169,8 @@ function BarisSakelar1({ judul, sub, aktif, disabled, onUbah, polos }: { judul: 
         <span className="block text-base font-bold text-tinta-900">{judul}</span>
         {sub ? <span className="block text-sm text-tinta-500">{sub}</span> : null}
       </span>
-      <Switch checked={aktif} disabled={disabled || bacaSaja} onCheckedChange={onUbah} aria-label={judul} />
+      {/* Saklar 1.0 (node 23564): target sentuh 44; menggantikan Switch lama (tinggi 24). */}
+      <Saklar1 nyala={aktif} nonaktif={disabled || bacaSaja} onUbah={onUbah} aria-label={judul} />
     </div>
   );
 }

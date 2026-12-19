@@ -96,9 +96,9 @@ function PasarLama() {
   );
 }
 
-/** Peran aktif ANGGOTA memakai Pasar Anggota 1.0; Petugas juga (menu Lainnya, lihat saja: tanpa keranjang); Pengurus tetap layar lama. */
+/** Peran aktif ANGGOTA memakai Pasar Anggota 1.0; Petugas dan Pengurus juga (menu Lainnya, lihat saja: tanpa keranjang, sama seperti layar lama yang hanya mengizinkan ANGGOTA membeli). */
 export default function PasarPage() {
   const { membership } = useActiveMembership();
-  if (membership?.role === 'PETUGAS') return <PasarAnggota1 lihatSaja />;
+  if (membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS') return <PasarAnggota1 lihatSaja />;
   return membership?.role === 'ANGGOTA' ? <PasarAnggota1 /> : <PasarLama />;
 }

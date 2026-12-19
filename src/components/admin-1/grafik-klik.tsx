@@ -127,10 +127,14 @@ export function GrafikKlik({ jenis, data, terpilih = null, onPilih, formatNilai 
   const garis = [0, 1, 2, 3].map((i) => (batas / 3) * i);
   const ringkas = `${label}. ${data.map((d) => `${d.label} ${formatNilai(d.nilai)}`).join(', ')}.`;
 
+  // Label sumbu Y tepat di tengah garis bantunya (translate +50% karena diposisikan dari bawah).
+  // Grafik garis memakai bantalan atas/bawah, grafik batang tidak.
+  const PAD_GARIS = 12;
+  const bawahSumbu = (v: number) => (jenis === 'garis' ? PAD_GARIS + (v / batas) * (tinggi - 2 * PAD_GARIS) : (v / batas) * tinggi);
   const sumbuY = (
     <div className="relative w-12 shrink-0 text-right text-xs font-medium text-tinta-500" style={{ height: tinggi }} aria-hidden="true">
       {garis.map((v) => (
-        <span key={v} className="absolute right-0 -translate-y-1/2" style={{ bottom: (v / batas) * tinggi }}>
+        <span key={v} className="absolute right-0 translate-y-1/2" style={{ bottom: bawahSumbu(v) }}>
           {formatNumber(Math.round(v))}
         </span>
       ))}
@@ -141,7 +145,7 @@ export function GrafikKlik({ jenis, data, terpilih = null, onPilih, formatNilai 
   if (jenis === 'batang') {
     const kerapatan = data.length > 14 ? Math.ceil(data.length / 8) : 1;
     isi = (
-      <div className="flex gap-2">
+      <div className="flex gap-2 pt-2">
         {sumbuY}
         <div className="relative min-w-0 flex-1">
           <div className="relative" style={{ height: tinggi }}>
@@ -203,7 +207,7 @@ export function GrafikKlik({ jenis, data, terpilih = null, onPilih, formatNilai 
   } else if (jenis === 'garis') {
     const W = 600;
     const H = tinggi;
-    const pad = 12;
+    const pad = PAD_GARIS;
     const x = (i: number) => (data.length > 1 ? pad + (i / (data.length - 1)) * (W - 2 * pad) : W / 2);
     const y = (v: number) => H - pad - (v / batas) * (H - 2 * pad);
     const jalur = data.map((d, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(d.nilai).toFixed(1)}`).join(' ');

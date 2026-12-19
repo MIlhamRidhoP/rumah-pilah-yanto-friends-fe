@@ -127,5 +127,5 @@ function LinkageLama() {
 
 export default function LinkagePage() {
   const { membership } = useActiveMembership();
-  return membership?.role === 'ANGGOTA' || membership?.role === 'PETUGAS' ? <Jelajah1 /> : <LinkageLama />;
+  return membership?.role === 'ANGGOTA' || membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS' ? <Jelajah1 /> : <LinkageLama />;
 }

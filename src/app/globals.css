@@ -44,6 +44,8 @@
   /* lapisan = rgba(16, 36, 26, 0.45): kanal tinta/900 + alfa terpisah */
   --r1-lapisan: 16 36 26;
   --r1-lapisan-alfa: 0.45;
+  /* bayangan 1.0 = hutan-900; variabel sendiri agar tidak ikut dibalik di mode gelap */
+  --r1-bayangan: 10 64 41;
 }
 
 @layer base {
@@ -97,4 +99,112 @@
     margin: 0 !important;
     box-shadow: none !important;
   }
+}
+
+/* HP (layar sentuh): iOS Safari memperbesar layar bila kolom isian berhuruf < 16px diketuk. Di dalam tema 1.0, kolom bergaya kecil
+   dinaikkan ke 16px hanya di perangkat sentuh; desktop tetap ukuran Figma. Kolom berhuruf besar (mis. kotak OTP) tidak tersentuh. */
+@media (pointer: coarse) {
+  [data-tema='1.0'] :is(input, textarea, select):is(.text-xs, .text-sm, .text-\[13px\], .text-\[14px\], .text-\[15px\]) {
+    font-size: 16px;
+  }
+}
+
+/* ===== Mode gelap 1.0 (spec 2026-12-15-mode-gelap-design) =====
+   Hanya halaman bertema 1.0: dialog/sheet 1.0 dirender lewat Portal di luar Tema1, jadi variabel dipasang di <html>
+   bila halaman memuat [data-tema='1.0']. Admin tidak pernah mendapat kelas `dark` (src/lib/tema.ts). Layar gaya lama
+   tidak memuat Tema1 sehingga tetap terang. Mode terang tidak tersentuh. */
+html.dark:has([data-tema='1.0']) {
+  color-scheme: dark;
+  /* Peran tunggal: nilai gelap. */
+  --r1-krem-50: 18 18 18; /* #121212 latar halaman, abu-hitam netral */
+  --r1-kartu: 30 30 30; /* #1E1E1E kartu, sheet, dialog */
+  --r1-krem-200: 44 44 44; /* #2C2C2C garis, latar tekan */
+  --r1-pasir-200: 58 58 58; /* #3A3A3A garis kartu/chip */
+  --r1-tinta-900: 232 232 232; /* #E8E8E8 teks utama, tidak putih murni */
+  --r1-tinta-700: 189 189 189; /* #BDBDBD teks kedua */
+  --r1-tinta-500: 158 158 158; /* #9E9E9E teks redup */
+  --r1-daun-100: 32 46 38; /* #202E26 latar hijau lembut */
+  --r1-amber-100: 52 43 28; /* #342B1C latar kuning lembut */
+  --r1-amber-900: 244 200 115; /* #F4C873 teks kuning */
+  --r1-bahaya-50: 44 29 28; /* #2C1D1C */
+  --r1-bahaya-100: 56 32 30; /* #38201E */
+  --r1-bahaya-300: 104 50 45; /* #68322D garis galat */
+  --r1-langit-100: 28 38 50; /* #1C2632 latar info */
+  --r1-langit-700: 169 203 235; /* #A9CBEB teks info */
+  --r1-limau-100: 44 49 28; /* #2C311C */
+  --r1-limau-900: 213 236 138; /* #D5EC8A */
+  --r1-grafik-garis-sumbu: 64 64 64; /* #404040 */
+  --r1-lapisan-alfa: 0.65;
+}
+html.dark:has([data-tema='1.0']) body {
+  background-color: rgb(var(--r1-krem-50));
+}
+/* krem-50 sebagai teks/garis di atas hero hijau tua tetap krem terang. */
+:where(html.dark:has([data-tema='1.0'])) :is(.text-krem-50) {
+  color: rgb(246 242 231);
+}
+:where(html.dark:has([data-tema='1.0'])) :is(.border-krem-50) {
+  border-color: rgb(246 242 231);
+}
+:where(html.dark:has([data-tema='1.0'])) .border-krem-50\/10 {
+  border-color: rgb(246 242 231 / 0.1);
+}
+:where(html.dark:has([data-tema='1.0'])) .border-krem-50\/20 {
+  border-color: rgb(246 242 231 / 0.2);
+}
+:where(html.dark:has([data-tema='1.0'])) .bg-krem-50\/10 {
+  background-color: rgb(246 242 231 / 0.1);
+}
+:where(html.dark:has([data-tema='1.0'])) .stroke-krem-50 {
+  stroke: rgb(246 242 231);
+}
+:where(html.dark:has([data-tema='1.0'])) .focus-visible\:ring-krem-50:focus-visible {
+  --tw-ring-color: rgb(246 242 231);
+}
+
+/* --- Mode gelap 1.0: warna berperan ganda ---
+   hutan-900/hutan-700/daun-600/bahaya-600 jauh lebih sering dipakai sebagai teks, garis, ikon, dan cincin fokus daripada latar.
+   Maka nilai variabelnya dibalik ke versi terang (semua varian text-/border-/ring-/stroke-/fill-/focus-visible: ikut otomatis),
+   lalu pemakaian sebagai LATAR (hero, tombol utama, tombol bahaya, gradien) dikembalikan ke warna aslinya. */
+html.dark:has([data-tema='1.0']) {
+  --r1-hutan-900: 220 239 217; /* #DCEFD9 judul hijau */
+  --r1-hutan-700: 111 207 156; /* #6FCF9C tautan, ikon, cincin fokus */
+  --r1-daun-600: 92 196 142; /* #5CC48E teks/ikon hijau */
+  --r1-bahaya-600: 255 138 128; /* #FF8A80 teks galat */
+}
+:where(html.dark:has([data-tema='1.0'])) .bg-hutan-900, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-hutan-900:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(10 64 41); }
+:where(html.dark:has([data-tema='1.0'])) .bg-hutan-900\/90 { background-color: rgb(10 64 41 / 0.9); }
+:where(html.dark:has([data-tema='1.0'])) .bg-hutan-700, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-hutan-700:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(21 112 73); }
+:where(html.dark:has([data-tema='1.0'])) .bg-daun-600, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-daun-600:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(21 127 82); }
+:where(html.dark:has([data-tema='1.0'])) .bg-daun-600\/50 { background-color: rgb(21 127 82 / 0.5); }
+:where(html.dark:has([data-tema='1.0'])) .bg-bahaya-600, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-bahaya-600:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(180 35 24); }
+:where(html.dark:has([data-tema='1.0'])) .bg-bahaya-600\/90, :where(html.dark:has([data-tema='1.0'])) .hover\:bg-bahaya-600\/90:hover:where(:not([aria-disabled='true']):not(:disabled)) { background-color: rgb(180 35 24 / 0.9); }
+:where(html.dark:has([data-tema='1.0'])) .from-hutan-900 { --tw-gradient-from: rgb(10 64 41) var(--tw-gradient-from-position); }
+:where(html.dark:has([data-tema='1.0'])) .from-hutan-700 { --tw-gradient-from: rgb(21 112 73) var(--tw-gradient-from-position); }
+:where(html.dark:has([data-tema='1.0'])) .from-daun-600 { --tw-gradient-from: rgb(21 127 82) var(--tw-gradient-from-position); }
+:where(html.dark:has([data-tema='1.0'])) .to-hutan-900 { --tw-gradient-to: rgb(10 64 41) var(--tw-gradient-to-position); }
+:where(html.dark:has([data-tema='1.0'])) .to-hutan-700 { --tw-gradient-to: rgb(21 112 73) var(--tw-gradient-to-position); }
+/* Token latar yang juga dipakai sebagai latar tombol/penanda tegas: tetap warna aslinya. */
+:where(html.dark:has([data-tema='1.0'])) .bg-kuning-900 { background-color: rgb(138 91 0); }
+:where(html.dark:has([data-tema='1.0'])) .bg-langit-700 { background-color: rgb(31 78 121); }
+/* Token latar lembut yang juga dipakai sebagai teks/garis di atas hero hijau tua: tetap terang. */
+:where(html.dark:has([data-tema='1.0'])) .text-daun-100 { color: rgb(220 239 217); }
+:where(html.dark:has([data-tema='1.0'])) .text-limau-100 { color: rgb(225 242 166); }
+:where(html.dark:has([data-tema='1.0'])) .text-kuning-100 { color: rgb(253 235 203); }
+:where(html.dark:has([data-tema='1.0'])) .border-daun-100 { border-color: rgb(220 239 217); }
+:where(html.dark:has([data-tema='1.0'])) .border-limau-100 { border-color: rgb(225 242 166); }
+:where(html.dark:has([data-tema='1.0'])) .stroke-daun-100 { stroke: rgb(220 239 217); }
+:where(html.dark:has([data-tema='1.0'])) .fill-daun-100 { fill: rgb(220 239 217); }
+/* Latar lembut yang tidak memakai variabel tertukar. */
+:where(html.dark:has([data-tema='1.0'])) .bg-hutan-100 { background-color: rgb(34 50 41); } /* #223229 chip hijau */
+:where(html.dark:has([data-tema='1.0'])) .bg-nonaktif-bg { background-color: rgb(44 44 44); } /* #2C2C2C tombol nonaktif */
+/* Pulau terang (isian cerah yang tidak digelapkan): teks di dalamnya memakai nilai terang aslinya agar tetap gelap. */
+:where(html.dark:has([data-tema='1.0'])) :is(.bg-limau-400, .bg-kuning-500, .bg-kuning-300, .bg-white):where(:not([aria-disabled='true']):not(:disabled)) {
+  --r1-tinta-900: 16 36 26;
+  --r1-tinta-700: 63 79 70;
+  --r1-tinta-500: 85 100 91;
+  --r1-hutan-900: 10 64 41;
+  --r1-hutan-700: 21 112 73;
+  --r1-daun-600: 21 127 82;
+  --r1-bahaya-600: 180 35 24;
 }
