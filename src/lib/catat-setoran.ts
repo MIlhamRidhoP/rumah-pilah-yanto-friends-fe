@@ -83,11 +83,8 @@ export function pesanDuplikat(d: WasteTransactionDuplicate): string {
 
 /** Kunci idempoten: 8-64 karakter [A-Za-z0-9_-] (aturan BE). randomUUID hanya ada di konteks aman; cadangan memakai getRandomValues. */
 export function buatKunciIdempoten(): string {
-  const c = typeof crypto !== 'undefined' ? crypto : undefined;
-  if (c?.randomUUID) return c.randomUUID();
-  const bytes = new Uint8Array(16);
-  if (c?.getRandomValues) c.getRandomValues(bytes);
-  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 

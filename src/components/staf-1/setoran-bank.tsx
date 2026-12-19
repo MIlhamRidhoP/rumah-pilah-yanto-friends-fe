@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import { PESAN_DITANGGUHKAN } from '@/lib/batas-pencairan';
 import type { CashSettlementEntry, CashSettlementPage, SettlementCandidate, SettlementSuggestion, WasteTransactionSummary } from '@green-community/types';
 import { periksaFoto, ACCEPT_FOTO } from '@/lib/foto';
+import { bandingTeks } from '@/lib/banding-teks';
 
 /*
  * Setoran Bank Sampah staf 1.0: Pengurus 1.0 section 15 (alur 5 langkah, frame 107631 dan seterusnya) dan section 16 (riwayat, detail, batal; frame 105682, 106419).
@@ -321,7 +322,7 @@ export function SetoranBankStaf1() {
   const namaSaran = useMemo(() => (tujuanQuery.data ?? []).filter((t) => t.destinationType === tujuan && t.destinationName).map((t) => t.destinationName as string), [tujuanQuery.data, tujuan]);
   // Rincian timbangan akhir: jumlah kg per jenis dari setoran terpilih (hanya baris berstuan kg), dibaca dari GET /waste-transactions/:id.
   const rincianQuery = useQuery({
-    queryKey: ['cash-settlements-rincian-timbang', [...selected].sort()],
+    queryKey: ['cash-settlements-rincian-timbang', [...selected].sort(bandingTeks)],
     queryFn: () => Promise.all([...selected].map((id) => api<RincianSetoran>(`/waste-transactions/${id}`))),
     enabled: sub2 === 'rincian' && selected.size > 0
   });

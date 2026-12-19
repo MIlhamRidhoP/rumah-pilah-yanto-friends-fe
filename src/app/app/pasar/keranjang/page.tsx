@@ -15,10 +15,11 @@ import { ApiError } from '@/lib/api-client';
 import { clearSubmitKey, MAX_CART_QTY, submitKeyFor, useCart } from '@/lib/market-cart';
 import type { MarketProductSummary } from '@green-community/types';
 import { LayarTulisDimatikan1 } from '@/components/anggota-1/nonaktif';
+import { buatKunciIdempoten } from '@/lib/catat-setoran';
 
 const NOTE_MAX = 300;
 
-const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2, 12)}`);
+const newKey = buatKunciIdempoten;
 
 function KeranjangPageIsi() {
   const router = useRouter();

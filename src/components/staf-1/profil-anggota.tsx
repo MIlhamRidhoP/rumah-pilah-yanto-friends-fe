@@ -31,6 +31,7 @@ import type {
   WasteTransactionSummary
 } from '@green-community/types';
 import { AvatarInisial1, HAK_PERAN, LABEL_PERAN, LencanaPeran1, kuotaPeran, kunciAnggota, useDaftarAnggota, useIdPenggunaSaya, type BarisAnggota, type PeranAnggota } from './anggota';
+import { bandingTeks } from '@/lib/banding-teks';
 
 const RANK: Record<PeranAnggota, number> = { ANGGOTA: 1, PETUGAS: 2, PENGURUS: 3 };
 const URUTAN_PERAN: PeranAnggota[] = ['PENGURUS', 'PETUGAS', 'ANGGOTA'];
@@ -1073,6 +1074,6 @@ function kelompokkanOrangLokal(items: BarisAnggota[], id: string) {
     baris,
     peranAktif: Array.from(new Set(baris.filter((b) => b.status === 'ACTIVE').map((b) => b.role))),
     idAnggota: anggota?.id,
-    joinedAt: baris.map((b) => b.joinedAt).sort()[0]
+    joinedAt: baris.map((b) => b.joinedAt).sort(bandingTeks)[0]
   };
 }

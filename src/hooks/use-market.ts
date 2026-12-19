@@ -20,6 +20,7 @@ import type {
   MarketSummary,
   PaginatedData
 } from '@green-community/types';
+import { bandingTeks } from '@/lib/banding-teks';
 
 const KEYS = ['market-products', 'market-product', 'market-orders-mine', 'market-order', 'market-summary', 'market-my-products', 'market-manage-products', 'market-manage-orders', 'market-owner-orders'];
 
@@ -54,7 +55,7 @@ export function useMarketProducts(komunitasId: string | undefined, params: { q?:
 export function useMarketLookup(komunitasId: string | undefined, ids: string[]) {
   const api = useApi();
   const { data: session } = useSession();
-  const sorted = [...ids].sort();
+  const sorted = [...ids].sort(bandingTeks);
   return useQuery({
     queryKey: ['market-products', 'lookup', komunitasId, sorted],
     queryFn: () => api<{ items: MarketProductSummary[] }>(`/market/komunitas/${komunitasId}/products/lookup`, { query: { ids: sorted.join(',') } }),

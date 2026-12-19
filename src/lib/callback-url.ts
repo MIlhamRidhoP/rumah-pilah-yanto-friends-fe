@@ -2,7 +2,7 @@
  * A09: validasi `callbackUrl` setelah login dan penerusannya ke alur MFA.
  * Dipisahkan ke modul murni (tanpa React/Next) supaya bisa diuji langsung di callback-url.spec.ts.
  */
-const DUMMY_ORIGIN = 'http://local.invalid';
+const DUMMY_ORIGIN = 'https://local.invalid';
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 
 function isLoginRoute(pathname: string): boolean {

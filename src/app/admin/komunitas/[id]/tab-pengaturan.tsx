@@ -46,7 +46,7 @@ const bulanWib = () => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().s
  * Tab Pengaturan (frame 267285): 12 grup, tiap grup dengan tombol Ubah. Menyimpan = dialog isian, lalu tinjau lama ke baru + alasan wajib
  * (frame 267872). Kurs dan usulan kurs di grup sendiri. eventPointsMax hanya bisa diubah Admin (Pengurus melihat saja).
  */
-export function TabPengaturan({ d, superAdmin }: { d: DetailAdmin; superAdmin: boolean }) {
+export function TabPengaturan({ d }: { d: DetailAdmin }) {
   const [grup, setGrup] = useState<GrupPengaturan | null>(null);
   const [kurs, setKurs] = useState(false);
   const api = useApi();
@@ -96,7 +96,7 @@ export function TabPengaturan({ d, superAdmin }: { d: DetailAdmin; superAdmin: b
   return (
     <>
       <p className="text-sm text-tinta-700">
-        {superAdmin ? 'Setiap grup disimpan sendiri.' : 'Setiap grup disimpan sendiri.'} Setelah mengisi, Anda meninjau perubahan lama ke baru dan menulis alasan. Pengurus komunitas diberi tahu dan perubahan tercatat di Jejak audit.
+        Setiap grup disimpan sendiri. Setelah mengisi, Anda meninjau perubahan lama ke baru dan menulis alasan. Pengurus komunitas diberi tahu dan perubahan tercatat di Jejak audit.
       </p>
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         {kartu(g1)}

@@ -18,7 +18,7 @@ function ComposePostPageIsi() {
   }, [petugas, router]);
   if (petugas) return null;
   if (membership?.role === 'PENGURUS') return <TulisPengumuman1 />;
-  return membership?.role === 'ANGGOTA' ? <FeedCompose1 /> : <FeedCompose1 />;
+  return <FeedCompose1 />;
 }
 
 /** Mode baca-saja (anggota nonaktif): halaman tulis diganti keterangan. Pembungkus ini menjaga jumlah hook komponen asli tetap. */

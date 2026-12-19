@@ -9,11 +9,12 @@ import { Textarea } from '@/components/ui/textarea';
 import type { KnowledgeBlock, KnowledgeContent } from '@green-community/types';
 import { BolehJanganEditor, type BlokPengetahuan } from './blok-boleh-jangan';
 import { periksaFoto } from '@/lib/foto';
+import { buatKunciIdempoten } from '@/lib/catat-setoran';
 
 /** Blok di dalam editor: blok konten ditambah `key` lokal untuk React (tidak pernah dikirim ke server). */
 export type EditorBlock = BlokPengetahuan & { key: string };
 
-const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Math.random()));
+const newKey = buatKunciIdempoten;
 
 export const BLOCK_TYPE_LABEL: Record<BlokPengetahuan['type'], string> = {
   heading: 'Judul',

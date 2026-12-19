@@ -7,5 +7,5 @@ import { ProdukDetailAnggota1 } from '@/components/anggota-1/pasar';
 export default function ProdukDetailPage() {
   const { membership } = useActiveMembership();
   if (membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS') return <ProdukDetailAnggota1 lihatSaja />;
-  return membership?.role === 'ANGGOTA' ? <ProdukDetailAnggota1 /> : <ProdukDetailAnggota1 />;
+  return <ProdukDetailAnggota1 />;
 }

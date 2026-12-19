@@ -149,7 +149,7 @@ function Detail() {
         {tab === 'ringkasan' ? <TabRingkasan d={d} /> : null}
         {tab === 'anggota' ? <TabAnggota d={d} /> : null}
         {tab === 'riwayat' ? <TabRiwayat d={d} /> : null}
-        {tab === 'pengaturan' ? <TabPengaturan d={d} superAdmin={superAdmin} /> : null}
+        {tab === 'pengaturan' ? <TabPengaturan d={d} /> : null}
       </div>
       <DialogAksiKomunitas aksi={aksi} onUbah={setAksi} />
     </>

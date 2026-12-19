@@ -7,5 +7,5 @@ import { PasarAnggota1 } from '@/components/anggota-1/pasar';
 export default function PasarPage() {
   const { membership } = useActiveMembership();
   if (membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS') return <PasarAnggota1 lihatSaja />;
-  return membership?.role === 'ANGGOTA' ? <PasarAnggota1 /> : <PasarAnggota1 />;
+  return <PasarAnggota1 />;
 }

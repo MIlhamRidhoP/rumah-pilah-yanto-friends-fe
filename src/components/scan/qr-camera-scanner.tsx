@@ -46,7 +46,7 @@ export function QrCameraScanner({ onScan, paused, onGalatKamera, mulaiAktif = fa
     frameCountRef.current = 0;
     lastFailureRef.current = null;
 
-    (async () => {
+    const mulai = async () => {
       const { Html5Qrcode } = await import('html5-qrcode');
       if (cancelled) return;
 
@@ -73,7 +73,14 @@ export function QrCameraScanner({ onScan, paused, onGalatKamera, mulaiAktif = fa
           onGalatRef.current?.();
         }
       }
-    })();
+    };
+    // Modul pemindai dimuat terpisah; tanpa internet pemuatannya bisa gagal sebelum kamera dinyalakan.
+    mulai().catch((e) => {
+      if (cancelled) return;
+      lastFailureRef.current = `memuat pemindai gagal: ${e instanceof Error ? e.message : String(e)}`;
+      setError('Pemindai belum bisa dimuat. Periksa koneksi internet Anda, lalu coba lagi.');
+      onGalatRef.current?.();
+    });
 
     const debugInterval = window.setInterval(() => {
       const videoEl = document.querySelector<HTMLVideoElement>(`#${REGION_ID} video`);

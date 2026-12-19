@@ -1,6 +1,7 @@
 import { SELECTABLE_WASTE_FACILITY_TYPES } from '@/lib/waste-types';
 import { WASTE_FACILITY_LABEL } from '@/lib/labels';
 import { formatRupiah } from '@/lib/format';
+import { bandingTeks } from '@/lib/banding-teks';
 
 /*
  * 12 grup Pengaturan komunitas untuk Admin (frame 267285), sama dengan Pengaturan Pengurus 1.0. Tiap grup disimpan sendiri lewat dialog
@@ -180,7 +181,7 @@ export const DAFTAR_FASILITAS: string[] = SELECTABLE_WASTE_FACILITY_TYPES as unk
 
 /** Normalisasi untuk membandingkan lama dan baru (angka sebagai angka, daftar terurut). */
 export function normal(f: Field, v: unknown): unknown {
-  if (f.tipe === 'fasilitas') return [...((v as string[] | undefined) ?? [])].sort().join(',');
+  if (f.tipe === 'fasilitas') return [...((v as string[] | undefined) ?? [])].sort(bandingTeks).join(',');
   if (f.tipe === 'angka') return v === null || v === undefined || v === '' ? null : Number(v);
   if (f.tipe === 'pilih') return v === null || v === undefined ? null : String(v);
   if (f.tipe === 'sakelar') return Boolean(v);
