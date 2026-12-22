@@ -9,6 +9,7 @@ import { kelasDialog } from '@/components/anggota-1/umum';
 import { KeadaanGagal1, Tombol1 } from '@/components/pwa-1/elemen';
 import { useKnowledgeList } from '@/hooks/use-knowledge';
 import { cn } from '@/lib/utils';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /**
  * PDF Ilham 7.3 kiri (F4): Dialog "Cara memilah" yang dibuka langsung di atas form Catat Setoran
@@ -38,7 +39,7 @@ export function SortingGuideDialog({
     <DialogPrimitive.Root open={!!code} onOpenChange={(open) => (!open ? tutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className={cn(kelasDialog, 'max-h-[85vh]')}>
+        <IsiDialog className={cn(kelasDialog, 'max-h-[85vh]')}>
           <DialogPrimitive.Title className="flex items-center gap-2 text-xl font-bold leading-6">
             <BookOpen className="h-5 w-5 text-daun-600" aria-hidden="true" />
             Cara memilah {code ? `· ${code}` : ''}
@@ -72,7 +73,7 @@ export function SortingGuideDialog({
           <Tombol1 varian="garis" onClick={tutup}>
             Tutup
           </Tombol1>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

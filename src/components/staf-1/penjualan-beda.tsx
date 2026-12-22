@@ -4,6 +4,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ChevronLeft } from 'lucide-react';
 import { Tombol1 } from '@/components/pwa-1';
 import { AksiBawah1 } from '@/components/pwa-1/koreksi';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /*
  * Beda dengan Setoran Bank (Pengurus 1.0 frame 115669, tautan 116580): layar penjelasan baca-saja yang membandingkan Setoran Bank Sampah
@@ -44,7 +45,7 @@ export function KartuBedaSetoranBank1({ buka, onTutup }: { buka: boolean; onTutu
   return (
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Content className="fixed inset-0 z-[70] mx-auto flex max-w-md flex-col overflow-y-auto bg-krem-50 pb-[calc(6rem+env(safe-area-inset-bottom))] font-r1 text-tinta-900 focus-visible:outline-none">
+        <IsiDialog className="fixed inset-0 z-[70] mx-auto flex max-w-md flex-col overflow-y-auto bg-krem-50 pb-[calc(6rem+env(safe-area-inset-bottom))] font-r1 text-tinta-900 focus-visible:outline-none">
           <header className="flex h-[76px] shrink-0 items-center gap-3 bg-krem-50 pb-3 pl-3 pr-5 pt-4">
             <button
               type="button"
@@ -80,7 +81,7 @@ export function KartuBedaSetoranBank1({ buka, onTutup }: { buka: boolean; onTutu
               Tutup
             </Tombol1>
           </AksiBawah1>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

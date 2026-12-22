@@ -25,6 +25,7 @@ import { invalidateDomains } from '@/lib/query-keys';
 import { cn } from '@/lib/utils';
 import type { PaginatedData, PointsBalance, PointsLedgerEntrySummary, SavingsLedgerEntrySummary, WasteTransactionSummary } from '@green-community/types';
 import { AppBarDetail1, DialogBahaya1, kelasDialog, rupiah1, tanggalPendek1 } from './umum';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 interface PengajuanTarik {
   id: string;
@@ -125,7 +126,7 @@ function DialogTarikSaldo1({ buka, onTutup, membershipId, saldoTersedia, jumlahS
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? tutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className={cn(kelasDialog, 'max-w-[318px] p-[22px] shadow-r1-sheet')}>
+        <IsiDialog className={cn(kelasDialog, 'max-w-[318px] p-[22px] shadow-r1-sheet')}>
           {fase === 'terkirim' ? (
             <>
               <DialogPrimitive.Title className="text-xl font-bold leading-6">Pengajuan terkirim</DialogPrimitive.Title>
@@ -189,7 +190,7 @@ function DialogTarikSaldo1({ buka, onTutup, membershipId, saldoTersedia, jumlahS
           <Tombol1 varian="garis" onClick={tutup} className="text-tinta-900">
             Tutup
           </Tombol1>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

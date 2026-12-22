@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';
 import { Tombol1 } from './elemen';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /** Sheet / Bawah (node 37881): putih, radius atas 28, padding 12/24/32, gap 12, pegangan 44x5 krem/200; lapisan gelap tinta/900 alfa 0,45. */
 export function SheetBawah1({ buka, onTutup, judul, deskripsi, judulTersembunyi, rapat, children }: { buka: boolean; onTutup: () => void; judul: string; deskripsi?: string; /** Judul hanya untuk pembaca layar (Pengurus 1.0 node 82680: nama ada di dalam kartu rincian). */ judulTersembunyi?: boolean; /** Sheet / Aksi risiko (Pengurus 1.0 101643): padding 12/16/24, isi 358 lebar. */ rapat?: boolean; children: React.ReactNode }) {
@@ -11,7 +12,7 @@ export function SheetBawah1({ buka, onTutup, judul, deskripsi, judulTersembunyi,
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-lapisan" />
-        <DialogPrimitive.Content
+        <IsiDialog
           className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto [&>*]:shrink-0 overscroll-contain rounded-t-r1-28 bg-kartu pt-3 font-r1 text-tinta-900 focus-visible:outline-none"
           style={{ paddingInline: rapat ? 16 : 24, paddingBottom: `calc(${rapat ? '1.5rem' : '2rem'} + env(safe-area-inset-bottom))` }}
         >
@@ -19,7 +20,7 @@ export function SheetBawah1({ buka, onTutup, judul, deskripsi, judulTersembunyi,
           <DialogPrimitive.Title className={cn('text-center text-xl font-bold leading-6 text-tinta-900', judulTersembunyi && 'sr-only')}>{judul}</DialogPrimitive.Title>
           {deskripsi ? <DialogPrimitive.Description className="text-center text-sm text-tinta-500">{deskripsi}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">{judul}</DialogPrimitive.Description>}
           {children}
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
@@ -75,7 +76,7 @@ export function DialogKonfirmasi1({
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className={cn(kelasDialog, 'z-[60]')}>
+        <IsiDialog className={cn(kelasDialog, 'z-[60]')}>
           <DialogPrimitive.Title className="text-center text-xl font-bold leading-6">{judul}</DialogPrimitive.Title>
           <DialogPrimitive.Description asChild>
             <div className="text-center text-sm text-tinta-700">{isi}</div>
@@ -104,7 +105,7 @@ export function DialogKonfirmasi1({
               </Tombol1>
             </>
           )}
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
@@ -155,7 +156,7 @@ export function DialogAlasan1({
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className={cn(kelasDialog, 'z-[60]')}>
+        <IsiDialog className={cn(kelasDialog, 'z-[60]')}>
           <DialogPrimitive.Title className="text-xl font-bold leading-6">{judul}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="text-sm text-tinta-500">{isi}</DialogPrimitive.Description>
           <label htmlFor="alasan-tolak-1" className="text-sm font-bold text-tinta-900">
@@ -197,7 +198,7 @@ export function DialogAlasan1({
               {labelAksi}
             </Tombol1>
           </div>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

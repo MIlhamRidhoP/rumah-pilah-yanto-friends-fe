@@ -13,6 +13,7 @@ import { ApiError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import type { MarketOrderStatus } from '@green-community/types';
 import { AppBarDetail1, Kartu1, kelasDialog, rupiah1, tanggalPendek1 } from './umum';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 const VARIAN_PESANAN: Record<MarketOrderStatus, VarianLencana1> = { PENDING: 'menunggu', CONFIRMED: 'terverifikasi', COMPLETED: 'terverifikasi', REJECTED: 'ditolak', CANCELLED: 'netral' };
 
@@ -128,7 +129,7 @@ function DialogBatalkanPesanan1({ buka, onTutup, onYa, sibuk }: { buka: boolean;
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content
+        <IsiDialog
           ref={isiRef}
           // Frame 20782: dialog 350x333 berawal di y=200 (bukan terpusat). Fokus awal ke dialog (bukan kolom alasan) agar tidak ada ring saat dibuka.
           className={cn(kelasDialog, 'top-[min(200px,max(1rem,calc(100dvh-349px)))] max-w-[350px] -translate-y-0 items-center gap-3 p-[22px]')}
@@ -156,7 +157,7 @@ function DialogBatalkanPesanan1({ buka, onTutup, onYa, sibuk }: { buka: boolean;
               {sibuk ? 'Memproses...' : 'Ya, batalkan'}
             </Tombol1>
           </div>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

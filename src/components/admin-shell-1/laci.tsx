@@ -5,7 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Dialog } from '@/components/ui/dialog';
 import { Sidebar, type SidebarProps } from '@/components/admin-1';
-import { useFokusKembali } from '@/components/admin-1/fokus-kembali';
+import { useFokusKembali } from '@/components/ui/fokus-kembali';
 
 /**
  * Laci sidebar tablet (komponen 261840, "Admin / Laci sidebar 280"): sidebar penuh yang menimpa konten dari kiri dengan scrim.

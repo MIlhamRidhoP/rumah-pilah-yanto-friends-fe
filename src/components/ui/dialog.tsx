@@ -5,6 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -28,7 +29,7 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
   ({ className, children, ...props }, ref) => (
     <DialogPrimitive.Portal>
       <DialogOverlay />
-      <DialogPrimitive.Content
+      <IsiDialog
         ref={ref}
         className={cn('fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2', className)}
         {...props}
@@ -56,7 +57,7 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
         >
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>
-      </DialogPrimitive.Content>
+      </IsiDialog>
     </DialogPrimitive.Portal>
   )
 );

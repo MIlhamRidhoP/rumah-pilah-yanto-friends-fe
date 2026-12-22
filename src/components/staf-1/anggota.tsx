@@ -19,6 +19,7 @@ import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { cn, initialsOf } from '@/lib/utils';
 import { formatNumber, formatRupiah } from '@/lib/format';
 import type { KomunitasDetail, MemberWithdrawRule } from '@green-community/types';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 export type PeranAnggota = 'PENGURUS' | 'PETUGAS' | 'ANGGOTA';
 
@@ -213,7 +214,7 @@ function TambahAnggotaLayar1({ buka, onTutup, peranAwal }: { buka: boolean; onTu
   return (
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Content className="fixed inset-0 z-[55] mx-auto flex max-w-md flex-col overflow-y-auto bg-krem-50 font-r1 text-tinta-900 focus-visible:outline-none">
+        <IsiDialog className="fixed inset-0 z-[55] mx-auto flex max-w-md flex-col overflow-y-auto bg-krem-50 font-r1 text-tinta-900 focus-visible:outline-none">
           <DialogPrimitive.Title className="sr-only">{hasil ? (hasil.diundang ? 'Undangan terkirim' : 'Anggota ditambahkan') : 'Tambah Anggota'}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">Formulir menambahkan anggota ke komunitas.</DialogPrimitive.Description>
           {hasil ? (
@@ -330,7 +331,7 @@ function TambahAnggotaLayar1({ buka, onTutup, peranAwal }: { buka: boolean; onTu
               </div>
             </>
           )}
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

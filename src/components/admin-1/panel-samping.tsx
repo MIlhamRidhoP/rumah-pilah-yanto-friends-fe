@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog } from '@/components/ui/dialog';
-import { useFokusKembali } from './fokus-kembali';
+import { useFokusKembali } from '@/components/ui/fokus-kembali';
 
 export interface PanelSampingProps {
   buka: boolean;

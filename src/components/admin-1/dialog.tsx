@@ -5,7 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog } from '@/components/ui/dialog';
-import { useFokusKembali } from './fokus-kembali';
+import { useFokusKembali } from '@/components/ui/fokus-kembali';
 import { Tombol } from './tombol';
 
 /*

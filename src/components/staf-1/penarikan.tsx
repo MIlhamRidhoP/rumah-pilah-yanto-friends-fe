@@ -17,6 +17,7 @@ import { cn, displayName, initialsOf } from '@/lib/utils';
 import { formatNumber } from '@/lib/format';
 import { galatBatasPencairan, PESAN_DITANGGUHKAN, petunjukBatasPencairan } from '@/lib/batas-pencairan';
 import { useDaftarAnggota, useIdPenggunaSaya, type BarisAnggota } from './anggota';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /*
  * Catat penarikan Petugas 1.0 (halaman 32388, section 8 "Catat penarikan"): Anggota lama bebas 39737, Anggota baru belum memenuhi syarat 40301,
@@ -129,7 +130,7 @@ function DialogKonfirmasiPenarikan1({ buka, onTutup, isi, onYa, sibuk }: { buka:
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o && !sibuk ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content
+        <IsiDialog
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => {
             if (sibuk) e.preventDefault();
@@ -144,7 +145,7 @@ function DialogKonfirmasiPenarikan1({ buka, onTutup, isi, onYa, sibuk }: { buka:
           <Tombol1 varian="garis" disabled={sibuk} onClick={onTutup} className="h-12 border-[1.5px] border-krem-200 text-tinta-900">
             Batal
           </Tombol1>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

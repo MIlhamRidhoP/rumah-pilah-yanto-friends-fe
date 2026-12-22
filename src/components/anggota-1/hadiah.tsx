@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import type { PaginatedData, PointsBalance, RewardCatalogItemSummary, RewardRedemptionResult, RewardRedemptionSummary } from '@green-community/types';
 import { BagianNonaktif1 } from './nonaktif';
 import { AppBarDetail1, BarStok1, kelasDialog, tanggalPendek1, teksStok1 } from './umum';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /*
  * Hadiah & Penukaran Anggota 1.0 (Anggota 1.0 section 11: Katalog 145840, Detail 146448 / 146567 / 147200, Konfirmasi tukar 147244,
@@ -120,7 +121,7 @@ function DialogSejajar1({
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content
+        <IsiDialog
           className={cn(kelasDialog, 'top-[min(330px,max(1rem,calc(100dvh-213px)))] max-w-[350px] -translate-y-0 items-center gap-3 p-[22px] text-center')}
         >
           <DialogPrimitive.Title className="w-full text-lg font-bold leading-[22px]">{judul}</DialogPrimitive.Title>
@@ -133,7 +134,7 @@ function DialogSejajar1({
               {sibuk ? 'Memproses...' : labelUtama}
             </Tombol1>
           </div>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
