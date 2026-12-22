@@ -33,7 +33,10 @@ const LABEL_KUNCI: Record<string, string> = {
   targetType: 'Jenis target',
   reportReason: 'Alasan laporan',
   weighedAt: 'Tanggal timbang',
-  createdAt: 'Dibuat'
+  createdAt: 'Dibuat',
+  // Rentang berat setoran yang biasa bagi anggota (rentangBiasaKg.bawah dan .atas).
+  bawah: 'Berat biasa terendah (kg)',
+  atas: 'Berat biasa tertinggi (kg)'
 };
 
 const nilaiTeks = (v: unknown, kunci?: string): string => {

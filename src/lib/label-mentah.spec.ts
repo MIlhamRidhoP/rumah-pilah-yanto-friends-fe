@@ -10,6 +10,9 @@ describe('labelKunciData', () => {
   it('kunci dikenal dipetakan, kunci tak dikenal dirapikan', () => {
     assert.equal(labelKunciData('contactName'), 'Nama narahubung');
     assert.equal(labelKunciData('title.memberName'), 'Anggota');
+    assert.equal(labelKunciData('title.thresholdKg'), 'Batas (kg)');
+    assert.equal(labelKunciData('title.thresholdDays'), 'Batas (hari)');
+    assert.equal(labelKunciData('title.thresholdPercent'), 'Batas (%)');
     assert.equal(labelKunciData('pointsPerKgTotal'), 'Points per kg total');
   });
   it('id/kode (angka atau tanda hubung) dibiarkan', () => {

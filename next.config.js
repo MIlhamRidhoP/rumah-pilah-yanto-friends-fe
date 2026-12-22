@@ -90,9 +90,28 @@ const withPWA = require('@ducanh2912/next-pwa').default({
   }
 });
 
+// Header keamanan untuk semua jawaban FE.
+const headerKeamanan = [
+  // Situs lain tidak boleh menampilkan aplikasi ini di dalam bingkai (clickjacking). X-Frame-Options untuk peramban lama.
+  // script-src, style-src, img-src, dan connect-src belum dibatasi: skrip sebaris Next.js memerlukan nonce per permintaan.
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  // Jangan diganti 'no-referrer': server ubin OpenStreetMap (peta komunitas) mewajibkan Referer.
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  // Kamera dipakai pindai QR, lokasi dipakai profil komunitas.
+  { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=(), usb=()' },
+  // Peramban hanya mematuhi HSTS lewat HTTPS, jadi pengembangan di http://localhost tidak terpengaruh.
+  { key: 'Strict-Transport-Security', value: 'max-age=15552000' }
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: '/:path*', headers: headerKeamanan }];
+  },
   transpilePackages: ['@green-community/types'],
   // Halaman lama /app/profil sudah dihapus; tautan atau bookmark lama dialihkan ke Pengaturan komunitas 1.0.
   async redirects() {
