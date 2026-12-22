@@ -67,6 +67,27 @@ async function pullAuthUser(token: JWT): Promise<JWT> {
   }
 }
 
+/** Untuk admin global, lengkapi `regionScope` dan `isSuperAdmin` dari GET /auth/me (tidak disimpan di JWT BE). */
+async function hydrateAdminScope(user: AuthUser, accessToken: string, fallback?: AuthUser): Promise<AuthUser> {
+  if (!user.globalRole) return user;
+  try {
+    const meRes = await fetch(`${API_BASE}/auth/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (meRes.ok) {
+      const meJson = (await meRes.json()) as ApiResponse<AuthUser>;
+      if (meJson.success) return meJson.data;
+    }
+  } catch {
+    // Abaikan gangguan jaringan sementara; pertahankan metadata terakhir bila tersedia.
+  }
+  return {
+    ...user,
+    ...(fallback?.regionScope !== undefined ? { regionScope: fallback.regionScope } : {}),
+    ...(fallback?.isSuperAdmin !== undefined ? { isSuperAdmin: fallback.isSuperAdmin } : {})
+  };
+}
+
 async function refreshAccessToken(token: JWT): Promise<JWT> {
   try {
     const res = await fetch(`${API_BASE}/auth/refresh`, {
@@ -82,13 +103,14 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
     }
     const json = (await res.json()) as ApiResponse<LoginResponseData>;
     if (!res.ok || !json.success) throw new Error(json.message ?? 'Refresh failed');
+    const authUser = await hydrateAdminScope(json.data.user, json.data.accessToken, token.authUser);
 
     return {
       ...token,
       accessToken: json.data.accessToken,
       refreshToken: json.data.refreshToken,
       accessTokenExpires: getJwtExpiryMs(json.data.accessToken),
-      authUser: json.data.user,
+      authUser,
       error: undefined,
       endReason: undefined
     };
@@ -134,8 +156,9 @@ export const authConfig: NextAuthConfig = {
         const json = (await res.json()) as ApiResponse<LoginResponseData | MfaChallenge>;
         if (!res.ok || !json.success || 'mfa' in json.data) return null;
 
+        const authUser = await hydrateAdminScope(json.data.user, json.data.accessToken);
         return {
-          ...json.data.user,
+          ...authUser,
           accessToken: json.data.accessToken,
           refreshToken: json.data.refreshToken
         } satisfies User;
@@ -160,6 +183,8 @@ export const authConfig: NextAuthConfig = {
             avatarUrl: authUser.avatarUrl ?? null,
             globalRole: authUser.globalRole,
             memberships: authUser.memberships,
+            ...(authUser.regionScope !== undefined ? { regionScope: authUser.regionScope } : {}),
+            ...(authUser.isSuperAdmin !== undefined ? { isSuperAdmin: authUser.isSuperAdmin } : {}),
             // Keanggotaan nonaktif: pemiliknya tetap bisa membaca saldo/riwayatnya sendiri (mode baca-saja di FE).
             inactiveMemberships: authUser.inactiveMemberships ?? [],
             // Sandi sementara: middleware dan layar /ganti-sandi membacanya dari sesi (login, refresh, dan /auth/me mengirimnya).

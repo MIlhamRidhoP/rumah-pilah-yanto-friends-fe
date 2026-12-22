@@ -10,6 +10,7 @@ import {
   detikTunggu,
   JEDA_KIRIM_ULANG_DETIK,
   kodeGalatAuth,
+  OTP_TTL_MENIT,
   PESAN_JARINGAN,
   pesanTerlaluBanyak,
   REGISTER_NAME_STORAGE_KEY,
@@ -30,6 +31,7 @@ import {
   KartuAuth1,
   LayarAuth1,
   LingkaranBerhasil1,
+  TautanTeks1,
   TombolAuth1,
   TombolTautan1,
   type VarianBannerAuth
@@ -206,11 +208,17 @@ export function VerifyEmailForm() {
     : galatKode
       ? 'Salah ketik? Ketik lagi dari awal, atau minta kode baru.'
       : batas
-        ? 'Kode terakhir masih berlaku sampai 10 menit sejak dikirim.'
+        ? `Kode terakhir masih berlaku sampai ${OTP_TTL_MENIT} menit sejak dikirim.`
         : terkirimUlang
           ? 'Cek juga folder spam. Kode lama tidak bisa dipakai lagi.'
           : 'Belum menerima kode? Cek folder spam, atau tunggu sebentar.';
-  const labelKirim = batas ? 'Kirim ulang kode (belum bisa)' : cooldown > 0 ? `Kirim ulang kode (${cooldown} detik)` : 'Kirim ulang kode';
+  const labelKirim = mengirim
+    ? 'Mengirim ulang kode...'
+    : batas
+      ? 'Kirim ulang kode (belum bisa)'
+      : cooldown > 0
+        ? `Kirim ulang kode (${cooldown} detik)`
+        : 'Kirim ulang kode';
   const bannerTampil: { varian: VarianBannerAuth; teks: string } | null =
     banner ??
     (batas && !memeriksa ? { varian: 'peringatan', teks: 'Anda sudah meminta 3 kode dalam 1 jam. Kode baru belum bisa dikirim, coba lagi nanti atau pakai kode terakhir.' } : null) ??
@@ -232,13 +240,15 @@ export function VerifyEmailForm() {
           className="flex flex-col gap-4"
         >
           {bannerAkhir ? <Banner1 varian={bannerAkhir.varian}>{bannerAkhir.teks}</Banner1> : null}
-          <p className="text-base text-tinta-900">Kami mengirim kode 6 angka ke {samarkanEmail(email as string)}. Kode berlaku 10 menit.</p>
+          <p className="text-base text-tinta-900">
+            Kami mengirim kode 6 angka ke {samarkanEmail(email as string)}. Kode berlaku {OTP_TTL_MENIT} menit.
+          </p>
           <KotakOtp1
             id="kode"
             nilai={kode}
             onUbah={ubahKode}
             galat={galatKode}
-            bantuan={galatKode ? undefined : 'Ketik 6 angka dari pesan yang kami kirim.'}
+            bantuan={galatKode ? undefined : 'Ketik atau tempel 6 angka dari email yang kami kirim.'}
             nonaktif={memeriksa}
             autoFocus
           />
@@ -250,6 +260,18 @@ export function VerifyEmailForm() {
           <TombolTautan1 nonaktif={batas || cooldown > 0 || mengirim} onClick={() => void kirimUlang()}>
             {labelKirim}
           </TombolTautan1>
+          <div className="flex flex-col gap-0.5 border-t border-pasir-200 pt-2">
+            <TautanTeks1 href="/register">Ubah email</TautanTeks1>
+            <TautanTeks1
+              href="/login"
+              onClick={() => {
+                clearPendingEmail(REGISTER_EMAIL_STORAGE_KEY);
+                clearPendingEmail(REGISTER_NAME_STORAGE_KEY);
+              }}
+            >
+              Kembali ke halaman masuk
+            </TautanTeks1>
+          </div>
         </form>
       </KartuAuth1>
     </LayarAuth1>

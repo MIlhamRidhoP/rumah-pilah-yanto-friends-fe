@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApi } from '@/hooks/use-api';
 import { tandaAkses, type SumberAkses } from '@/lib/access-change';
 import { WAITING_POLL_MS } from '@/lib/query-keys';
+import { isSessionEnding } from '@/lib/session-end';
 
 const THROTTLE_MS = 30_000;
 
@@ -31,13 +32,13 @@ export function SessionRefresher() {
   const akses = useQuery({
     queryKey: ['akses-sesi', session?.user?.id],
     queryFn: () => api<SumberAkses>('/auth/me'),
-    enabled: status === 'authenticated' && !session?.error,
+    enabled: status === 'authenticated' && !session?.error && !isSessionEnding(),
     staleTime: 0,
     refetchInterval: WAITING_POLL_MS
   });
   // Dipicu per jawaban server (dataUpdatedAt), bukan per perubahan sesi, jadi paling banyak satu pembaruan per pengecekan.
   useEffect(() => {
-    if (!akses.data || !userRef.current) return;
+    if (isSessionEnding() || !akses.data || !userRef.current) return;
     if (tandaAkses(akses.data) === tandaAkses(userRef.current)) return;
     lastRunRef.current = Date.now();
     void update({ refresh: true });
@@ -49,6 +50,7 @@ export function SessionRefresher() {
     if (status !== 'authenticated') return;
 
     const refresh = () => {
+      if (isSessionEnding()) return;
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
       const now = Date.now();
       if (now - lastRunRef.current < THROTTLE_MS) return;
@@ -72,6 +74,7 @@ export function SessionRefresher() {
       lastRunRef.current = Date.now();
       return;
     }
+    if (isSessionEnding()) return;
     const now = Date.now();
     if (now - lastRunRef.current < THROTTLE_MS) return;
     lastRunRef.current = now;

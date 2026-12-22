@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { requestPasswordReset } from '@/lib/forgot-password-api';
 import { ApiError } from '@/lib/api-client';
 import { catatKirim, detikTunggu, kodeGalatAuth, PESAN_JARINGAN, pesanTerlaluBanyak } from '@/lib/auth-kode';
-import { RESET_EMAIL_STORAGE_KEY, savePendingEmail } from '@/lib/pending-email';
+import { clearPendingEmail, readPendingEmail, RESET_EMAIL_STORAGE_KEY, savePendingEmail } from '@/lib/pending-email';
 import { Banner1, HeroAuth1, KartuAuth1, KolomTeks1, LayarAuth1, TautanTeks1, TombolAuth1, type VarianBannerAuth } from '@/components/auth-1/auth-1';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -17,6 +17,10 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
+  useEffect(() => {
+    const tersimpan = readPendingEmail(RESET_EMAIL_STORAGE_KEY);
+    if (tersimpan) setEmail(tersimpan);
+  }, []);
   const [galatEmail, setGalatEmail] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ varian: VarianBannerAuth; teks: string } | null>(null);
   const [jaringan, setJaringan] = useState(false);
@@ -82,7 +86,9 @@ export default function ForgotPasswordPage() {
               Mohon tunggu sebentar.
             </p>
           ) : (
-            <TautanTeks1 href="/login">Kembali ke halaman masuk</TautanTeks1>
+            <TautanTeks1 href="/login" onClick={() => clearPendingEmail(RESET_EMAIL_STORAGE_KEY)}>
+              Kembali ke halaman masuk
+            </TautanTeks1>
           )}
         </form>
       </KartuAuth1>

@@ -25,7 +25,7 @@ const tunda = (d: number) => ({ '--d': `${d}s` }) as CSSProperties;
  */
 export default async function RootPage() {
   const session = await auth();
-  if (session?.user) {
+  if (session?.user && !session.error) {
     redirect(getPostLoginPath(session.user));
   }
 

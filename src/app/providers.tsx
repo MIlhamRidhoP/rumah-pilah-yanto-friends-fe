@@ -7,7 +7,7 @@ import { Toaster } from 'sonner';
 import { ConfirmProvider } from '@/components/ui/confirm-dialog';
 import { AccessChangeNotice } from '@/components/app-shell/access-change-notice';
 import { BannerOffline } from '@/components/app-shell/banner-offline';
-import { daftarkanQueryClient, endSession } from '@/lib/session-end';
+import { daftarkanQueryClient, endSession, isSessionEnding } from '@/lib/session-end';
 import { pasangPagarToastGanda } from '@/lib/toast-dedupe';
 
 pasangPagarToastGanda();
@@ -24,13 +24,14 @@ function SessionErrorGate() {
   const handledRef = useRef(false);
 
   useEffect(() => {
-    if (session?.error !== 'RefreshFailed' || handledRef.current) return;
+    if (isSessionEnding() || session?.error !== 'RefreshFailed' || handledRef.current) return;
     handledRef.current = true;
 
     let cancelled = false;
     const timer = setTimeout(async () => {
+      if (isSessionEnding()) return;
       const next = await update();
-      if (cancelled) return;
+      if (cancelled || isSessionEnding()) return;
       if (next?.error === 'RefreshFailed') {
         endSession(next.endReason ?? 'berakhir');
       } else {

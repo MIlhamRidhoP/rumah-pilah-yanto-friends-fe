@@ -3,7 +3,7 @@ import { auth } from '@/server/auth';
 
 export default auth((req) => {
   const { nextUrl } = req;
-  const isLoggedIn = !!req.auth;
+  const isLoggedIn = !!req.auth && !req.auth.error;
   const isAdminRoute = nextUrl.pathname.startsWith('/admin');
   const isAppRoute = nextUrl.pathname.startsWith('/app');
 
@@ -13,7 +13,11 @@ export default auth((req) => {
 
   if (!isLoggedIn && (isAdminRoute || isAppRoute)) {
     const loginUrl = new URL('/login', nextUrl);
-    loginUrl.searchParams.set('callbackUrl', nextUrl.pathname);
+    if (req.auth?.error && req.auth.endReason) {
+      loginUrl.searchParams.set('sesi', req.auth.endReason);
+    } else {
+      loginUrl.searchParams.set('callbackUrl', nextUrl.pathname);
+    }
     return NextResponse.redirect(loginUrl);
   }
 

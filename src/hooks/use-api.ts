@@ -5,7 +5,7 @@ import type { Session } from 'next-auth';
 import { useCallback, useEffect, useRef } from 'react';
 import { apiFetch, apiFetchBerkas, ApiError, MEMBERSHIP_INACTIVE_CODE, MUST_CHANGE_PASSWORD_CODE, type BerkasUnduhan } from '@/lib/api-client';
 import { toast } from 'sonner';
-import { endSession } from '@/lib/session-end';
+import { endSession, isSessionEnding } from '@/lib/session-end';
 import { callWithSessionRetry, isTokenStale, sesiDitolak, type RefreshedSession } from '@/lib/session-retry';
 import { dedupeWrite, writeRequestKey } from '@/lib/write-dedupe';
 
@@ -14,6 +14,7 @@ type UpdateSession = (data?: unknown) => Promise<Session | null>;
 // Satu pembaruan sesi untuk semua query yang 401 bersamaan (state modul, dibagi semua pemakai hook ini).
 let pendingRefresh: Promise<RefreshedSession | null> | null = null;
 function refreshSessionOnce(update: UpdateSession): Promise<RefreshedSession | null> {
+  if (isSessionEnding()) return Promise.resolve(null);
   if (!pendingRefresh) {
     // `{ refresh: true }` memicu pullAuthUser di server (src/server/auth/config.ts): /auth/me, dan bila token akses ditolak, /auth/refresh.
     pendingRefresh = update({ refresh: true })
@@ -57,18 +58,25 @@ function useJalankanDenganSesi() {
 
   return useCallback(
     async <T,>(call: (t: string | null) => Promise<T>): Promise<T> => {
+      if (isSessionEnding()) {
+        throw new ApiError('Sesi sedang diakhiri', 0);
+      }
       const startToken = token ?? (status === 'loading' ? ((await getSession())?.accessToken ?? null) : null);
+      if (isSessionEnding()) {
+        throw new ApiError('Sesi sedang diakhiri', 0);
+      }
       try {
         return await callWithSessionRetry<T>({
           token: startToken,
           call,
-          isUnauthorized: (err) => err instanceof ApiError && sesiDitolak(err.status, err.code),
+          isUnauthorized: (err) => !isSessionEnding() && err instanceof ApiError && sesiDitolak(err.status, err.code),
           refreshSession: () => refreshSessionOnce(updateRef.current),
           endSession,
           // RGS04: semua permintaan dengan token basi menunggu satu pembaruan sesi yang sama, bukan berangkat lalu 401 bersamaan.
-          isStale: (t) => isTokenStale(t)
+          isStale: (t) => !isSessionEnding() && isTokenStale(t)
         });
       } catch (err) {
+        if (isSessionEnding()) throw err;
         if (err instanceof ApiError && err.status === 403 && err.code === MUST_CHANGE_PASSWORD_CODE) {
           keLayarGantiSandi(updateRef.current);
         } else if (err instanceof ApiError && err.status === 403 && err.code === MEMBERSHIP_INACTIVE_CODE) {

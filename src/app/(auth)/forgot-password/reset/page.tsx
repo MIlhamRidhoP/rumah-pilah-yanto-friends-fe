@@ -7,6 +7,14 @@ import { ApiError } from '@/lib/api-client';
 import { masalahSandiBaru } from '@/lib/sandi';
 import { detikTunggu, kodeGalatAuth, PESAN_JARINGAN, pesanTerlaluBanyak } from '@/lib/auth-kode';
 import {
+  clearPendingEmail,
+  LOGIN_EMAIL_STORAGE_KEY,
+  LOGIN_NOTICE_STORAGE_KEY,
+  readPendingEmail,
+  RESET_EMAIL_STORAGE_KEY,
+  savePendingEmail
+} from '@/lib/pending-email';
+import {
   Banner1,
   HeroAuth1,
   KartuAuth1,
@@ -27,6 +35,14 @@ type Layar = 'form' | 'berhasil' | 'gagal';
  * Auth 1.0 / Lupa sandi baru (section 70225): Normal 72572, Gagal jaringan 75294, Galat sandi tidak cocok 72771, Berhasil 72694, Gagal 72718.
  * "Gagal" = token reset tidak berlaku (BE: RESET_TOKEN_INVALID / RESET_TOKEN_EXPIRED, atau 401 pada BE lama).
  */
+function hapusTokenReset(): void {
+  try {
+    sessionStorage.removeItem(RESET_TOKEN_STORAGE_KEY);
+  } catch {
+    // diabaikan pada mode privat ketat
+  }
+}
+
 export default function ResetPasswordPage() {
   const router = useRouter();
   const [resetToken, setResetToken] = useState<string | null>(null);
@@ -42,7 +58,12 @@ export default function ResetPasswordPage() {
   const [memuat, setMemuat] = useState(false);
 
   useEffect(() => {
-    const token = sessionStorage.getItem(RESET_TOKEN_STORAGE_KEY);
+    let token: string | null = null;
+    try {
+      token = sessionStorage.getItem(RESET_TOKEN_STORAGE_KEY);
+    } catch {
+      token = null;
+    }
     if (!token) {
       router.replace('/forgot-password');
       return;
@@ -71,7 +92,11 @@ export default function ResetPasswordPage() {
     setMemuat(true);
     try {
       await resetPassword(resetToken, baru);
-      sessionStorage.removeItem(RESET_TOKEN_STORAGE_KEY);
+      hapusTokenReset();
+      const emailTersimpan = readPendingEmail(RESET_EMAIL_STORAGE_KEY);
+      if (emailTersimpan) savePendingEmail(LOGIN_EMAIL_STORAGE_KEY, emailTersimpan);
+      savePendingEmail(LOGIN_NOTICE_STORAGE_KEY, 'Kata sandi baru berhasil disimpan. Silakan masuk dengan kata sandi baru.');
+      clearPendingEmail(RESET_EMAIL_STORAGE_KEY);
       setBaru('');
       setUlang('');
       setLayar('berhasil');
@@ -82,7 +107,7 @@ export default function ResetPasswordPage() {
         setJaringan(true);
         setBanner({ varian: 'galat', teks: PESAN_JARINGAN });
       } else if (k === 'RESET_TOKEN_INVALID' || k === 'RESET_TOKEN_EXPIRED' || (err instanceof ApiError && err.status === 401)) {
-        sessionStorage.removeItem(RESET_TOKEN_STORAGE_KEY);
+        hapusTokenReset();
         setResetToken(null);
         setLayar('gagal');
       } else if (k === 'RATE_LIMITED') setBanner({ varian: 'peringatan', teks: pesanTerlaluBanyak(detikTunggu(err)) });
@@ -169,7 +194,15 @@ export default function ResetPasswordPage() {
           <TombolAuth1 type="submit" memuat={memuat} teksMemuat="Menyimpan...">
             {jaringan ? 'Coba lagi' : 'Simpan kata sandi baru'}
           </TombolAuth1>
-          <TautanTeks1 href="/login">Batal, kembali ke halaman masuk</TautanTeks1>
+          <TautanTeks1
+            href="/login"
+            onClick={() => {
+              hapusTokenReset();
+              clearPendingEmail(RESET_EMAIL_STORAGE_KEY);
+            }}
+          >
+            Batal, kembali ke halaman masuk
+          </TautanTeks1>
         </form>
       </KartuAuth1>
     </LayarAuth1>
