@@ -63,6 +63,32 @@ export function describeAccessChange(prev: AccessSnapshot, next: AccessSnapshot)
   return { messages, lost };
 }
 
+/** Bagian sesi / jawaban GET /auth/me yang menentukan akses. */
+export interface SumberAkses {
+  globalRole?: string | null;
+  memberships?: { membershipId: string; role: string }[];
+  inactiveMemberships?: { membershipId: string }[];
+}
+
+/** Tanda pembanding akses (urutan tidak berpengaruh): beda tanda = peran atau keanggotaan sudah berubah di server. */
+export function tandaAkses(u: SumberAkses): string {
+  const aktif = (u.memberships ?? []).map((m) => `${m.membershipId}:${m.role}`).sort();
+  const nonaktif = (u.inactiveMemberships ?? []).map((m) => m.membershipId).sort();
+  return JSON.stringify([u.globalRole ?? null, aktif, nonaktif]);
+}
+
+/**
+ * Permintaan bergabung yang masih berlaku. Permintaan APPROVED tetap tersimpan setelah orangnya dikeluarkan dari komunitas; tanpa
+ * keanggotaan (aktif atau nonaktif) di komunitas itu, status "Diterima" sudah basi dan tidak boleh menutup tombol ajukan bergabung.
+ */
+export function permintaanBerlaku<T extends { status: string; komunitas: { id: string } }>(
+  permintaan: T[],
+  akses: { memberships?: { komunitasId: string }[]; inactiveMemberships?: { komunitasId: string }[] } | null | undefined
+): T[] {
+  const milik = new Set([...(akses?.memberships ?? []), ...(akses?.inactiveMemberships ?? [])].map((m) => m.komunitasId));
+  return permintaan.filter((r) => r.status !== 'APPROVED' || milik.has(r.komunitas.id));
+}
+
 /**
  * Halaman tujuan sesudah akses berubah, atau `null` bila halaman sekarang tetap boleh dibuka. Aturannya sama dengan middleware
  * (admin tanpa keanggotaan ke konsol admin, bukan admin keluar dari /admin); halaman /app selain Beranda dipindah ke Beranda bila ada

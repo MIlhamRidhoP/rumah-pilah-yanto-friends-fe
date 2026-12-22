@@ -162,6 +162,8 @@ export function ProfilAnggotaStaf1() {
   const urut = (rows: BarisAnggota[]) => rows.slice().sort((a, b) => RANK[b.role] - RANK[a.role])[0];
   /** Keanggotaan yang diwakili tombol Nonaktifkan, Aktifkan, Keluarkan: peran tertinggi yang aktif, atau tertinggi bila semuanya nonaktif. */
   const barisUtama = aktifRows.length > 0 ? urut(aktifRows) : baris.length > 0 ? urut(baris) : undefined;
+  /** Keluarkan menghapus semua baris orang ini di komunitas (BE), jadi dialognya menyebut semua kode. */
+  const kodeSemua = baris.map((b) => b.memberCode).filter(Boolean).join(' dan ');
   const nonaktifSemua = !!orang && aktifRows.length === 0;
   const peranTertinggi = barisUtama?.role ?? 'ANGGOTA';
   const stafSaja = peranTertinggi !== 'ANGGOTA';
@@ -194,7 +196,7 @@ export function ProfilAnggotaStaf1() {
     aksi?.jenis === 'nonaktif'
       ? aktifRows.slice().sort((a, b) => RANK[b.role] - RANK[a.role]).map((b) => b.id)
       : aksi
-        ? [aksi.baris.id]
+        ? baris.slice().sort((a, b) => RANK[b.role] - RANK[a.role]).map((b) => b.id)
         : [];
   const dampak = useQuery({
     queryKey: ['member-deactivation-impact', komunitasId, idBarisDampak.join(',')],
@@ -926,7 +928,7 @@ export function ProfilAnggotaStaf1() {
       {/* Sheet / Aksi risiko Keluarkan (101786): centang "Saya mengerti". */}
       <SheetBawah1 rapat buka={aksi?.jenis === 'keluarkan'} onTutup={tutupAksi} judul={`Keluarkan ${nama}?`}>
         <div className="flex flex-col gap-2.5 rounded-r1-16 bg-krem-50 p-3.5">
-          <DampakBaris1 jenis="bahaya">{`Keanggotaan dihapus permanen${aksi?.baris.memberCode ? `, termasuk kode ${aksi.baris.memberCode}` : ''}.`}</DampakBaris1>
+          <DampakBaris1 jenis="bahaya">{`Keanggotaan dihapus permanen${baris.length > 1 ? ' untuk semua perannya' : ''}${kodeSemua ? `, termasuk kode ${kodeSemua}` : ''}.`}</DampakBaris1>
           <DampakBaris1 jenis="bahaya">Tindakan ini tidak bisa dibatalkan dari aplikasi.</DampakBaris1>
           <DampakBaris1 jenis="aman">Akun orang ini tidak dihapus.</DampakBaris1>
           <DampakBaris1 jenis="info">Bisa dikeluarkan karena belum ada riwayat setoran atau pesanan Pasar. Anggota yang punya riwayat harus dinonaktifkan.</DampakBaris1>

@@ -870,6 +870,7 @@ export default function CatatSetoranAnggotaPage() {
                 rumus={`Nilai dihitung otomatis: ${qtyAktif.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${uomKecil} × Rp ${formatRupiah(hargaAktif)}/${uomKecil}${tampilPoin && aktif.uom === 'KG' ? ` · ${pointsPerKg.toLocaleString('id-ID')} pts/kg` : ''}`}
                 rupiah={tampilRupiah ? `Rp ${formatRupiah(qtyAktif * hargaAktif)}` : null}
                 poin={tampilPoin && aktif.uom === 'KG' ? `${pointsForWeight(qtyAktif, pointsPerKg).toLocaleString('id-ID')} pts` : null}
+                catatan={tampilPoin && aktif.uom === 'KG' && keaktifanPoints > 0 ? `Total di bawah sudah termasuk bonus keaktifan ${keaktifanPoints.toLocaleString('id-ID')} pts per setoran.` : null}
               />
             ) : null}
           </>

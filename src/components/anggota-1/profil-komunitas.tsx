@@ -13,6 +13,7 @@ import { KeadaanGagal1, KeadaanKosong1, MemuatBaris1, Tombol1 } from '@/componen
 import { DialogKonfirmasi1 } from '@/components/pwa-1/sheet';
 import { useApi } from '@/hooks/use-api';
 import { useUrlTab } from '@/hooks/use-url-tab';
+import { permintaanBerlaku } from '@/lib/access-change';
 import { ApiError } from '@/lib/api-client';
 import { formatDate, formatNumber } from '@/lib/format';
 import { KOMUNITAS_ROLE_LABEL, WASTE_FACILITY_LABEL } from '@/lib/labels';
@@ -159,7 +160,7 @@ export function ProfilKomunitasAnggota1() {
   });
 
   const komunitas = q.data;
-  const permintaanSaya = (permintaanQ.data ?? []).find((r) => r.komunitas.id === params.id);
+  const permintaanSaya = permintaanBerlaku(permintaanQ.data ?? [], session?.user).find((r) => r.komunitas.id === params.id);
   const komunitasLain = Array.from(new Set((session?.user?.memberships ?? []).filter((m) => m.komunitasId !== params.id).map((m) => m.komunitasName)));
 
   if (q.isError) {

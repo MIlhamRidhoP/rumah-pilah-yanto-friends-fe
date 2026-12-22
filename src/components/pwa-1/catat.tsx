@@ -107,7 +107,7 @@ export function KartuJenis1({
 }
 
 /** Kartu nilai otomatis (node 38642): hutan/100, rumus 14/500 hutan/900, nilai Rupiah dan Poin berdampingan. */
-export function NilaiOtomatis1({ rumus, rupiah, poin }: { rumus: string; rupiah?: string | null; poin?: string | null }) {
+export function NilaiOtomatis1({ rumus, rupiah, poin, catatan }: { rumus: string; rupiah?: string | null; poin?: string | null; catatan?: string | null }) {
   return (
     <section aria-label="Nilai dihitung otomatis" className="flex flex-col gap-2 rounded-r1-16 bg-hutan-100 p-4">
       <p className="text-sm font-medium text-hutan-900">{rumus}</p>
@@ -125,6 +125,7 @@ export function NilaiOtomatis1({ rumus, rupiah, poin }: { rumus: string; rupiah?
           </div>
         ) : null}
       </div>
+      {catatan ? <p className="text-sm text-tinta-700">{catatan}</p> : null}
     </section>
   );
 }

@@ -12,6 +12,7 @@ import { IsiDialogGabung1 } from '@/components/anggota-1/isi-dialog-gabung';
 import { KeadaanGagal1, KeadaanKosong1, Lencana1, MemuatBaris1, Tombol1, type VarianLencana1 } from '@/components/pwa-1/elemen';
 import { DialogKonfirmasi1 } from '@/components/pwa-1/sheet';
 import { useApi } from '@/hooks/use-api';
+import { permintaanBerlaku } from '@/lib/access-change';
 import { ApiError } from '@/lib/api-client';
 import { formatDate, formatNumber } from '@/lib/format';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
@@ -44,7 +45,7 @@ interface MyInvitationItem {
 export default function GabungKomunitasPage() {
   const api = useApi();
   const router = useRouter();
-  const { update } = useSession();
+  const { data: session, update } = useSession();
   const sessionStatus = useStatusSesiStabil();
   // A03: reload/buka langsung menjalankan query sebelum sesi siap (tanpa token -> 401 -> keluar). Tunggu sesi (pola HANDOFF 7.16).
   const sessionReady = sessionStatus === 'authenticated';
@@ -138,7 +139,8 @@ export default function GabungKomunitasPage() {
   });
 
 
-  const myRequestByKomunitasId = new Map((myRequestsQuery.data ?? []).map((r) => [r.komunitas.id, r]));
+  const permintaanTampil = permintaanBerlaku(requests, session?.user);
+  const myRequestByKomunitasId = new Map(permintaanTampil.map((r) => [r.komunitas.id, r]));
 
   const undangan = myInvitationsQuery.data ?? [];
   const komunitas = searchQuery.data?.items ?? [];
@@ -203,10 +205,10 @@ export default function GabungKomunitasPage() {
           </section>
         ) : null}
 
-        {requests.length > 0 ? (
+        {permintaanTampil.length > 0 ? (
           <section className="flex flex-col gap-2.5" aria-labelledby="judul-permintaan">
             <h2 id="judul-permintaan" className={judulBagian}>Permintaan saya</h2>
-            {requests.map((r) => (
+            {permintaanTampil.map((r) => (
               <Kartu1 key={r.id} className="flex flex-col gap-2 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 text-base font-bold leading-5 text-tinta-900">{r.komunitas.name}</p>
