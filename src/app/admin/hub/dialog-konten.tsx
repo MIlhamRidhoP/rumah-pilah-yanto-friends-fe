@@ -53,15 +53,15 @@ function MemuatDetail({ judul, query, onTutup }: { judul: string; query: ReturnT
  * Dialog Tulis konten pusat (node 178788), Ubah konten (180598), dan Tambah FAQ (184770). `artikel` kosong = baru.
  * `faq` = varian Tambah FAQ: pertanyaan, jawaban, akses, status (jenis FAQ dan pemilik pusat tetap).
  */
-export function DialogKonten({ artikel, faq, awal, onTutup }: { artikel: AdminArticle | null; faq?: boolean; awal?: AwalKonten; onTutup: () => void }) {
+export function DialogKonten({ artikel, faq, awal, hanyaKomunitas, onTutup }: { artikel: AdminArticle | null; faq?: boolean; awal?: AwalKonten; /** Admin Wilayah: konten baru wajib milik komunitas di wilayahnya, bukan pusat. */ hanyaKomunitas?: boolean; onTutup: () => void }) {
   const detail = useDetailKonten(artikel?.slug);
-  if (!artikel) return <FormKonten detail={null} faq={faq} awal={awal} onTutup={onTutup} />;
+  if (!artikel) return <FormKonten detail={null} faq={faq} awal={awal} hanyaKomunitas={hanyaKomunitas} onTutup={onTutup} />;
   // `data` diperiksa dulu: penyegaran latar yang gagal tidak boleh membuang isian yang sedang diketik.
   if (detail.data) return <FormKonten detail={detail.data} faq={faq || detail.data.kind === 'FAQ'} onTutup={onTutup} />;
   return <MemuatDetail judul={faq ? 'Ubah FAQ' : 'Ubah konten'} query={detail} onTutup={onTutup} />;
 }
 
-function FormKonten({ detail, faq, awal, onTutup }: { detail: AdminArticleDetail | null; faq?: boolean; awal?: AwalKonten; onTutup: () => void }) {
+function FormKonten({ detail, faq, awal, hanyaKomunitas, onTutup }: { detail: AdminArticleDetail | null; faq?: boolean; awal?: AwalKonten; hanyaKomunitas?: boolean; onTutup: () => void }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const baru = !detail;
@@ -99,6 +99,7 @@ function FormKonten({ detail, faq, awal, onTutup }: { detail: AdminArticleDetail
 
   const masalah = React.useMemo(() => {
     const daftar: string[] = [];
+    if (hanyaKomunitas && !pemilik) daftar.push('Komunitas pemilik wajib dipilih');
     if (!judul.trim()) daftar.push(faq ? 'Pertanyaan wajib diisi' : 'Judul wajib diisi');
     if (blok.length === 0) daftar.push(faq ? 'Tulis jawaban minimal satu blok' : 'Tambahkan minimal satu blok isi');
     blok.forEach((b, i) => {
@@ -106,7 +107,7 @@ function FormKonten({ detail, faq, awal, onTutup }: { detail: AdminArticleDetail
       if (p) daftar.push(`Blok ${i + 1}: ${p}`);
     });
     return daftar;
-  }, [judul, blok, faq]);
+  }, [judul, blok, faq, hanyaKomunitas, pemilik]);
 
   const simpan = useMutation({
     mutationFn: () => {
@@ -137,10 +138,10 @@ function FormKonten({ detail, faq, awal, onTutup }: { detail: AdminArticleDetail
     onError: (err) => setGalat(pesanGalat(err, 'Gagal menyimpan konten.'))
   });
 
-  const judulDialog = faq ? (baru ? 'Tambah FAQ' : 'Ubah FAQ') : baru ? 'Tulis konten pusat' : 'Ubah konten';
-  const objek = faq ? 'FAQ pusat' : baru ? 'Konten baru milik pusat' : detail.title;
+  const judulDialog = faq ? (baru ? 'Tambah FAQ' : 'Ubah FAQ') : baru ? (hanyaKomunitas ? 'Tulis konten komunitas' : 'Tulis konten pusat') : 'Ubah konten';
+  const objek = faq ? 'FAQ pusat' : baru ? (hanyaKomunitas ? 'Konten baru milik komunitas di wilayah Anda' : 'Konten baru milik pusat') : detail.title;
   const komunitasTersedia = (komunitas.data?.items ?? []).filter((k) => k.verificationStatus === 'APPROVED' || k.id === pemilik);
-  const jenisPilihan = KNOWLEDGE_KINDS.map((k) => ({ id: k, label: KNOWLEDGE_KIND_LABEL[k] }));
+  const jenisPilihan = KNOWLEDGE_KINDS.filter((k) => !hanyaKomunitas || k !== 'FAQ').map((k) => ({ id: k, label: KNOWLEDGE_KIND_LABEL[k] }));
   const akan_diarsipkan = status === 'ARSIP' && detail?.status === 'TAYANG';
 
   return (
@@ -171,9 +172,9 @@ function FormKonten({ detail, faq, awal, onTutup }: { detail: AdminArticleDetail
       ) : (
         <>
           {faq ? null : (
-            <Isian id="konten-pemilik" label="Pemilik (opsional)">
+            <Isian id="konten-pemilik" label={hanyaKomunitas ? 'Pemilik (wajib)' : 'Pemilik (opsional)'}>
               <PilihanIsian id="konten-pemilik" value={pemilik} onChange={(e) => setPemilik(e.target.value)}>
-                <option value="">Pusat (semua komunitas)</option>
+                <option value="">{hanyaKomunitas ? 'Pilih komunitas' : 'Pusat (semua komunitas)'}</option>
                 {komunitasTersedia.map((k) => (
                   <option key={k.id} value={k.id}>
                     {k.name}

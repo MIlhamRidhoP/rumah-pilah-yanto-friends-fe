@@ -13,12 +13,15 @@ import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { ApiError } from '@/lib/api-client';
+import { buatKunciIdempoten } from '@/lib/catat-setoran';
 import { formatDateTime } from '@/lib/format';
 import { REWARD_CATEGORY_LABEL, REWARD_FULFILLMENT_METHOD_LABEL } from '@/lib/labels';
 import { invalidateDomains } from '@/lib/query-keys';
 import { cn } from '@/lib/utils';
 import type { PaginatedData, PointsBalance, RewardCatalogItemSummary, RewardRedemptionResult, RewardRedemptionSummary } from '@green-community/types';
+import { BagianNonaktif1 } from './nonaktif';
 import { AppBarDetail1, BarStok1, kelasDialog, tanggalPendek1, teksStok1 } from './umum';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /*
  * Hadiah & Penukaran Anggota 1.0 (Anggota 1.0 section 11: Katalog 145840, Detail 146448 / 146567 / 147200, Konfirmasi tukar 147244,
@@ -118,7 +121,7 @@ function DialogSejajar1({
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content
+        <IsiDialog
           className={cn(kelasDialog, 'top-[min(330px,max(1rem,calc(100dvh-213px)))] max-w-[350px] -translate-y-0 items-center gap-3 p-[22px] text-center')}
         >
           <DialogPrimitive.Title className="w-full text-lg font-bold leading-[22px]">{judul}</DialogPrimitive.Title>
@@ -131,7 +134,7 @@ function DialogSejajar1({
               {sibuk ? 'Memproses...' : labelUtama}
             </Tombol1>
           </div>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
@@ -231,31 +234,38 @@ export function HadiahAnggota1({ lihatSaja = false }: { lihatSaja?: boolean }) {
 }
 
 function KatalogHadiah1({ lihatSaja = false }: { lihatSaja?: boolean }) {
+  // Anggota nonaktif memakai katalog lihat-saja yang sama, tetapi kembali ke Beranda (tidak punya menu Lainnya).
+  const { bacaSaja } = useActiveMembership();
+  const tujuanKembali = lihatSaja && !bacaSaja ? '/app/lainnya' : '/app';
   const router = useRouter();
   const { api, komunitasId, saldo, modeRupiah } = useHadiahData();
   const rewards = useQuery({
     queryKey: ['rewards', komunitasId],
     queryFn: () => api<Hadiah[]>('/rewards', { query: { komunitasId } }),
-    enabled: !!komunitasId && !modeRupiah
+    // T7: akun nonaktif tidak boleh membaca katalog (BE 403), jadi tidak diminta.
+    enabled: !!komunitasId && !modeRupiah && !bacaSaja
   });
   React.useEffect(() => {
-    if (modeRupiah) router.replace(lihatSaja ? '/app/lainnya' : '/app');
-  }, [modeRupiah, router, lihatSaja]);
+    if (modeRupiah) router.replace(tujuanKembali);
+  }, [modeRupiah, router, tujuanKembali]);
   if (modeRupiah) return null;
 
   const daftar = (rewards.data ?? []).filter((h) => h.isActive !== false);
   const urut = [...daftar].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || a.costPoints - b.costPoints);
   return (
     <div>
-      <AppBarDetail1 judul={lihatSaja ? 'Hadiah' : 'Tukar Poin'} onKembali={() => router.push(lihatSaja ? '/app/lainnya' : '/app')} />
+      <AppBarDetail1 judul={lihatSaja ? 'Hadiah' : 'Tukar Poin'} onKembali={() => router.push(tujuanKembali)} />
       <div className="flex flex-col gap-3.5 px-5 pb-6 pt-1">
         {lihatSaja ? null : <KartuSaldo1 saldo={saldo.data?.balance} />}
-        {rewards.isLoading ? (
+        {bacaSaja ? (
+          <BagianNonaktif1 />
+        ) : rewards.isLoading ? (
           <KerangkaDaftar1 label="Memuat hadiah" />
         ) : rewards.isError ? (
           <KeadaanGagal1
             judul="Hadiah belum bisa dimuat"
             keterangan="Periksa koneksi internet Anda, lalu coba lagi. Poin Anda tidak berkurang."
+            galat={rewards.error}
             onCobaLagi={() => {
               void rewards.refetch();
               void saldo.refetch();
@@ -342,35 +352,81 @@ function KotakKode1({ kode }: { kode: string }) {
   );
 }
 
+/**
+ * Kunci idempoten penukaran, disimpan di tab sampai hasilnya pasti: bila sinyal putus setelah server mencatat penukaran, menukar lagi hadiah yang sama
+ * (juga setelah halaman dimuat ulang) mengembalikan penukaran itu, bukan memotong poin dua kali.
+ */
+const kunciTukarKey = (membershipId: string | undefined, rewardId: string) => `rp:tukar:${membershipId ?? ''}:${rewardId}`;
+function ambilKunciTukar(key: string): string {
+  try {
+    const lama = sessionStorage.getItem(key);
+    if (lama) return lama;
+    const baru = buatKunciIdempoten();
+    sessionStorage.setItem(key, baru);
+    return baru;
+  } catch {
+    return buatKunciIdempoten();
+  }
+}
+function buangKunciTukar(key: string) {
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    // diabaikan
+  }
+}
+
 /** Detail hadiah (146448 Poin cukup, 146567 Poin kurang, 147200 Stok habis), Konfirmasi tukar (147244), Berhasil (147302), Gagal tukar (147498). */
 export function HadiahDetail1({ id, lihatSaja = false }: { id: string; lihatSaja?: boolean }) {
+  const { bacaSaja } = useActiveMembership();
+  const tujuanKembali = lihatSaja && !bacaSaja ? '/app/lainnya' : '/app';
   const router = useRouter();
   const queryClient = useQueryClient();
   const { api, membershipId, saldo, modeRupiah } = useHadiahData();
   const [konfirmasi, setKonfirmasi] = React.useState(false);
   const [hasil, setHasil] = React.useState<HasilTukar | null>(null);
-  const [galat, setGalat] = React.useState<string | null>(null);
+  const [galat, setGalat] = React.useState<{ pesan: string; belumPasti: boolean } | null>(null);
+  const kunciTukar = React.useRef('');
 
   const detail = useQuery({
     queryKey: ['rewards', 'detail', id],
     queryFn: () => api<Hadiah>(`/rewards/${id}`),
-    enabled: !modeRupiah,
+    enabled: !modeRupiah && !bacaSaja,
     retry: false
   });
   React.useEffect(() => {
-    if (modeRupiah) router.replace(lihatSaja ? '/app/lainnya' : '/app');
-  }, [modeRupiah, router, lihatSaja]);
+    if (modeRupiah) router.replace(tujuanKembali);
+  }, [modeRupiah, router, tujuanKembali]);
 
   const tukar = useMutation({
-    mutationFn: () => api<HasilTukar>(`/rewards/${id}/redeem`, { method: 'POST', body: { membershipId } }),
+    mutationFn: () => {
+      if (!kunciTukar.current) kunciTukar.current = ambilKunciTukar(kunciTukarKey(membershipId, id));
+      return api<HasilTukar>(`/rewards/${id}/redeem`, { method: 'POST', body: { membershipId, clientRequestId: kunciTukar.current }, timeoutMs: 20_000 });
+    },
     onSuccess: (data) => {
+      kunciTukar.current = '';
+      buangKunciTukar(kunciTukarKey(membershipId, id));
+      setGalat(null);
       void invalidateDomains(queryClient, 'poin');
       setKonfirmasi(false);
       setHasil(data);
     },
     onError: (e) => {
       setKonfirmasi(false);
-      setGalat(e instanceof ApiError ? e.message : 'Stok hadiah habis atau poin Anda berubah. Poin Anda tidak dikurangi.');
+      // Tanpa jawaban (atau 5xx) penukaran mungkin sudah tercatat: kunci dipertahankan. Ditolak server = pasti tidak tercatat.
+      const belumPasti = e instanceof ApiError && (e.status === 0 || e.status >= 500);
+      if (!belumPasti) {
+        kunciTukar.current = '';
+        buangKunciTukar(kunciTukarKey(membershipId, id));
+      }
+      setGalat({
+        belumPasti,
+        pesan: belumPasti
+          ? 'Koneksi terputus sebelum ada jawaban server. Tekan Coba lagi untuk memastikan. Poin Anda tidak akan dipotong dua kali.'
+          : e instanceof ApiError
+            ? e.message
+            : 'Stok hadiah habis atau poin Anda berubah. Poin Anda tidak dikurangi.'
+      });
     }
   });
 
@@ -427,18 +483,20 @@ export function HadiahDetail1({ id, lihatSaja = false }: { id: string; lihatSaja
             <span aria-hidden="true" className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-bahaya-300 bg-bahaya-100">
               <CircleAlert className="h-6 w-6 text-bahaya-600" />
             </span>
-            <h2 className="text-base font-bold leading-[19px] text-bahaya-600">Penukaran belum berhasil</h2>
-            <p className="max-w-[280px] text-sm leading-[17px] text-tinta-500">{galat}</p>
+            <h2 className="text-base font-bold leading-[19px] text-bahaya-600">{galat.belumPasti ? 'Penukaran belum pasti' : 'Penukaran belum berhasil'}</h2>
+            <p className="max-w-[280px] text-sm leading-[17px] text-tinta-500">{galat.pesan}</p>
           </div>
           <Tombol1
             className="h-14 text-base"
+            disabled={tukar.isPending}
             onClick={() => {
+              if (galat.belumPasti) return tukar.mutate();
               setGalat(null);
               void detail.refetch();
               void saldo.refetch();
             }}
           >
-            Coba lagi
+            {tukar.isPending ? 'Memeriksa...' : 'Coba lagi'}
           </Tombol1>
           <Tombol1 varian="teks" className="h-12 text-base" onClick={ke('/app/hadiah')}>
             Kembali ke katalog hadiah
@@ -461,6 +519,16 @@ export function HadiahDetail1({ id, lihatSaja = false }: { id: string; lihatSaja
       </div>
     );
   }
+  if (bacaSaja) {
+    return (
+      <div>
+        <AppBarDetail1 judul="Detail Hadiah" onKembali={ke('/app/hadiah')} />
+        <div className="px-5 pb-8 pt-1">
+          <BagianNonaktif1 />
+        </div>
+      </div>
+    );
+  }
   if (detail.isError || (!lihatSaja && saldo.isError) || !hadiah) {
     const tidakAda = detail.error instanceof ApiError && detail.error.status === 404;
     return (
@@ -473,6 +541,7 @@ export function HadiahDetail1({ id, lihatSaja = false }: { id: string; lihatSaja
             <KeadaanGagal1
               judul="Hadiah belum bisa dimuat"
               keterangan="Periksa koneksi internet Anda, lalu coba lagi. Poin Anda tidak berkurang."
+              galat={detail.error ?? saldo.error}
               onCobaLagi={() => {
                 void detail.refetch();
                 void saldo.refetch();

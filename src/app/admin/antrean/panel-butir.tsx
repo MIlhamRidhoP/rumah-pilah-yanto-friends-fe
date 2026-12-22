@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AdminAnomalyBulkInput, AdminAnomalyBulkResult, AdminQueueItem, AnomalyReason } from '@green-community/types';
 import { useApi } from '@/hooks/use-api';
-import { formatNumber, formatRupiah } from '@/lib/format';
+import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
+import { labelKunciData, labelNilaiData } from '@/lib/label-mentah';
 import { AreaIsian, DialogAlasanAdmin, Isian, Lencana, PanelSamping, PilihanIsian, Tombol, tampilkanToastBerhasil } from '@/components/admin-1';
 import { KUNCI_ANTREAN } from '@/components/admin-shell-1/antrean';
 import { HREF_JENIS, KUNCI_DAFTAR_ANTREAN, LABEL_JENIS, LABEL_KEPARAHAN, LABEL_KIND, butirKeReview, pengaju, pesanGalat, umurLabel } from './data';
@@ -32,13 +33,19 @@ const LABEL_KUNCI: Record<string, string> = {
   targetType: 'Jenis target',
   reportReason: 'Alasan laporan',
   weighedAt: 'Tanggal timbang',
-  createdAt: 'Dibuat'
+  createdAt: 'Dibuat',
+  // Rentang berat setoran yang biasa bagi anggota (rentangBiasaKg.bawah dan .atas).
+  bawah: 'Berat biasa terendah (kg)',
+  atas: 'Berat biasa tertinggi (kg)'
 };
 
-const nilaiTeks = (v: unknown): string => {
+const nilaiTeks = (v: unknown, kunci?: string): string => {
   if (v === null || v === undefined) return '—';
   if (typeof v === 'number') return formatNumber(v);
-  if (typeof v === 'string' || typeof v === 'boolean') return String(v);
+  if (typeof v === 'boolean') return v ? 'Ya' : 'Tidak';
+  // R-3: enum (PENDING, OLAHAN, POST, ...) dan kode bergaris bawah dipetakan ke label Indonesia.
+  if (typeof v === 'string' && kunci && /At$/.test(kunci) && !Number.isNaN(Date.parse(v))) return formatDate(v);
+  if (typeof v === 'string') return labelNilaiData(kunci, v);
   return JSON.stringify(v);
 };
 
@@ -49,7 +56,7 @@ function rincian(data: Record<string, unknown>): { label: string; nilai: string 
     for (const [k, v] of Object.entries(o)) {
       if (['kind', 'refType', 'tingkat'].includes(k)) continue;
       if (v && typeof v === 'object' && !Array.isArray(v) && !awalan) baca(v as Record<string, unknown>, `${k}.`);
-      else hasil.push({ label: LABEL_KUNCI[k] ?? `${awalan}${k}`, nilai: nilaiTeks(v) });
+      else hasil.push({ label: LABEL_KUNCI[k] ?? labelKunciData(`${awalan}${k}`), nilai: nilaiTeks(v, k) });
     }
   };
   baca(data);

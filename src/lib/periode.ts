@@ -5,6 +5,8 @@ const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TANGGAL_ID = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 
 function valid(t: number, b: number, h: number): boolean {
+  // BE menolak tanggal bertahun di luar 1900..2200 (400), jadi periode seperti 0001-01-01 dianggap tidak valid.
+  if (t < 1900 || t > 2200) return false;
   if (b < 1 || b > 12 || h < 1) return false;
   const d = new Date(Date.UTC(t, b - 1, h));
   return d.getUTCFullYear() === t && d.getUTCMonth() === b - 1 && d.getUTCDate() === h;

@@ -26,11 +26,25 @@ export type DetailAdmin = KomunitasDetail & {
     paperDiffTolerance: number;
     overridden?: Record<string, boolean> | string[] | boolean;
   };
+  /** BE (Admin Wilayah): true bila komunitas di luar wilayah tugas admin. Cadangan: bandingkan kecamatan dengan `regionScope` sesi. */
+  diLuarWilayah?: boolean;
   pengurusCount?: number;
   petugasCount?: number;
   suspendedByName?: string | null;
   suspensionReason?: string | null;
 } & Record<string, unknown>;
+
+/**
+ * Komunitas di luar wilayah tugas Admin Wilayah? Super Admin tidak pernah dibatasi. Utamakan `diLuarWilayah` dari BE;
+ * cadangan: kecamatan komunitas dibanding `regionScope` sesi (tanpa membedakan huruf besar/kecil, sama dengan pagar BE).
+ */
+export function komunitasDiLuarWilayah(d: Pick<DetailAdmin, 'diLuarWilayah' | 'kecamatan'> | undefined, regionScope: string | null | undefined, superAdmin: boolean): boolean {
+  if (!d || superAdmin) return false;
+  if (typeof d.diLuarWilayah === 'boolean') return d.diLuarWilayah;
+  const wilayah = regionScope?.trim().toLowerCase();
+  const kecamatan = typeof d.kecamatan === 'string' ? d.kecamatan.trim().toLowerCase() : '';
+  return !!wilayah && !!kecamatan && wilayah !== kecamatan;
+}
 
 export const kunciDetailAdmin = (id: string) => ['admin-komunitas-profile', id] as const;
 

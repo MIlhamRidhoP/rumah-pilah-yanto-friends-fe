@@ -69,6 +69,8 @@ export interface KomentarPostingan {
 export interface DetailPostingan extends Omit<BarisPostingan, 'commentCount'> {
   comments: KomentarPostingan[];
   moderatedBy: { id: string; name: string } | null;
+  /** Cadangan BE: true bila postingan dihapus penulisnya sendiri (tidak bisa ditampilkan kembali). Bila tak ada, dideduksi: REMOVED tanpa moderator. */
+  removedByAuthor?: boolean;
   moderatedAt: string | null;
   moderationReason: string | null;
 }
@@ -108,3 +110,7 @@ export function muatUlangModerasi(queryClient: QueryClient) {
   void invalidateNavCount(queryClient, 'moderasi');
   void queryClient.invalidateQueries({ queryKey: KUNCI_ANTREAN });
 }
+
+/** Postingan yang dihapus penulisnya sendiri tidak bisa ditampilkan kembali (BE 409). */
+export const dihapusPenulis = (d: Pick<DetailPostingan, 'status' | 'moderatedBy' | 'removedByAuthor'>): boolean =>
+  d.status === 'REMOVED' && (d.removedByAuthor ?? !d.moderatedBy);

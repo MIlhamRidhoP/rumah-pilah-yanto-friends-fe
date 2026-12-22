@@ -40,7 +40,7 @@ export function petunjukBatasMundur(hari: number | undefined | null): string | n
   return hari && hari >= 1 ? `Paling lama ${hari} hari ke belakang (diatur Pengurus).` : null;
 }
 
-type ApiPanggil = <T>(path: string, options?: { method?: 'POST' | 'GET' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown }) => Promise<T>;
+type ApiPanggil = <T>(path: string, options?: { method?: 'POST' | 'GET' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown; timeoutMs?: number }) => Promise<T>;
 
 /**
  * Cek setoran serupa sebelum kirim (POST /waste-transactions/duplicate-check, hanya baca). Galat apa pun diabaikan:
@@ -51,7 +51,7 @@ export async function cekDuplikat(
   input: { komunitasId: string; anggotaMembershipId?: string; weighedAt?: string; totalWeightKg: number; lines: CreateWasteTransactionInput['lines'] }
 ): Promise<WasteTransactionDuplicate[]> {
   try {
-    const res = await api<WasteTransactionDuplicateCheck>('/waste-transactions/duplicate-check', { method: 'POST', body: input });
+    const res = await api<WasteTransactionDuplicateCheck>('/waste-transactions/duplicate-check', { method: 'POST', body: input, timeoutMs: 8_000 });
     return res.duplicates ?? [];
   } catch {
     return [];
@@ -83,11 +83,8 @@ export function pesanDuplikat(d: WasteTransactionDuplicate): string {
 
 /** Kunci idempoten: 8-64 karakter [A-Za-z0-9_-] (aturan BE). randomUUID hanya ada di konteks aman; cadangan memakai getRandomValues. */
 export function buatKunciIdempoten(): string {
-  const c = typeof crypto !== 'undefined' ? crypto : undefined;
-  if (c?.randomUUID) return c.randomUUID();
-  const bytes = new Uint8Array(16);
-  if (c?.getRandomValues) c.getRandomValues(bytes);
-  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 

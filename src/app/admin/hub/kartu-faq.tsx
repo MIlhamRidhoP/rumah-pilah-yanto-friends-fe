@@ -12,9 +12,9 @@ import { LABEL_AKSES, LABEL_STATUS, muatUlangKonten, pesanGalat } from './data';
 
 /**
  * Kartu FAQ pusat (frame 157535 dan Mode ubah urutan 289113): daftar berurut dengan tombol Ubah. "Ubah urutan" membuka mode ubah urutan
- * (Naik / Turun per baris); "Simpan urutan" mengirim PATCH /knowledge-hub/faq/order [{ id, sortOrder }] (hanya Admin, tercatat di audit).
+ * (Naik / Turun per baris); "Simpan urutan" mengirim PATCH /knowledge-hub/faq/order [{ id, sortOrder }] (hanya Super Admin, tercatat di audit).
  */
-export function KartuFaq({ query, faq, onTambah, onUbah }: { query: UseQueryResult<PaginatedData<AdminArticle>>; faq: AdminArticle[]; onTambah: () => void; onUbah: (a: AdminArticle) => void }) {
+export function KartuFaq({ query, faq, bolehKelola, onTambah, onUbah }: { query: UseQueryResult<PaginatedData<AdminArticle>>; faq: AdminArticle[]; /** Hanya Super Admin; Admin Wilayah membaca saja. */ bolehKelola: boolean; onTambah: () => void; onUbah: (a: AdminArticle) => void }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [mode, setMode] = React.useState(false);
@@ -55,7 +55,7 @@ export function KartuFaq({ query, faq, onTambah, onUbah }: { query: UseQueryResu
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-hutan-900">FAQ pusat</h2>
         <div className="flex flex-wrap items-center gap-2">
-          {mode ? (
+          {!bolehKelola ? null : mode ? (
             <>
               <Tombol varian="sekunder" disabled={simpan.isPending} onClick={() => setMode(false)}>
                 Batal
@@ -75,7 +75,7 @@ export function KartuFaq({ query, faq, onTambah, onUbah }: { query: UseQueryResu
         </div>
       </div>
       <p className="text-xs text-tinta-700">
-        {mode ? 'Pakai tombol naik atau turun. Urutan baru berlaku di aplikasi Anggota setelah disimpan.' : 'Hanya Admin yang mengelola FAQ. Nomor urut menentukan urutan tampil.'}
+        {mode ? 'Pakai tombol naik atau turun. Urutan baru berlaku di aplikasi Anggota setelah disimpan.' : 'Hanya Super Admin yang mengelola FAQ. Nomor urut menentukan urutan tampil.'}
       </p>
       {mode ? (
         <div>
@@ -123,9 +123,11 @@ export function KartuFaq({ query, faq, onTambah, onUbah }: { query: UseQueryResu
                   </Tombol>
                 </>
               ) : null}
-              <Tombol varian="sekunder" aria-label={`Ubah FAQ ${a.title}`} disabled={mode} onClick={() => onUbah(a)}>
-                Ubah
-              </Tombol>
+              {bolehKelola ? (
+                <Tombol varian="sekunder" aria-label={`Ubah FAQ ${a.title}`} disabled={mode} onClick={() => onUbah(a)}>
+                  Ubah
+                </Tombol>
+              ) : null}
             </li>
           ))}
         </ul>

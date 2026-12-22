@@ -2,6 +2,7 @@
  * E05/B02/D01/D16 (K6): satu definisi tanggal dan "bulan ini" untuk setoran di semua layar.
  * - Tanggal setoran = tanggal timbang (`weighedAt`), cadangan `createdAt` untuk data lama.
  * - Kontribusi = setoran menunggu (SUBMITTED) dan terverifikasi (VERIFIED); ditolak dan draf tidak dihitung.
+ * - Kg "bulan ini" milik Anggota di Beranda/Riwayat hanya VERIFIED (`verifiedThisMonth`, audit L3); `weighedThisMonth` tetap untuk hitungan staf.
  * Angka poin/rupiah yang "diterima" tetap hanya dari setoran terverifikasi (grafik 7 hari juga, K6).
  */
 interface DepositDates {
@@ -35,6 +36,14 @@ export function isContribution(tx: DepositStatus): boolean {
 /** Kontribusi yang ditimbang pada bulan kalender `now`. */
 export function weighedThisMonth(tx: DepositDates & DepositStatus, now: Date = new Date()): boolean {
   return isContribution(tx) && isSameMonth(depositDate(tx), now);
+}
+
+/**
+ * Terverifikasi yang ditimbang pada bulan kalender `now`. Keputusan pemilik 17 Des (audit L3): "Kontribusi bulan ini" Anggota hanya menghitung
+ * setoran VERIFIED; yang masih menunggu verifikasi ditampilkan terpisah (jumlah setoran menunggu), bukan dicampur ke kilogram.
+ */
+export function verifiedThisMonth(tx: DepositDates & DepositStatus, now: Date = new Date()): boolean {
+  return tx.status === 'VERIFIED' && isSameMonth(depositDate(tx), now);
 }
 
 /** Kontribusi yang ditimbang pada hari `now`. */

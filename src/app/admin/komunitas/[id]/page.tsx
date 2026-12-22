@@ -2,14 +2,15 @@
 
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useUrlTab } from '@/hooks/use-url-tab';
-import { JudulHalaman, KeadaanGagal, Lencana, MemuatRingkasan, MemuatTabel, Tombol } from '@/components/admin-1';
+import { ApiError } from '@/lib/api-client';
+import { JudulHalaman, KeadaanGagal, KeadaanKosong, Lencana, MemuatRingkasan, MemuatTabel, Tombol } from '@/components/admin-1';
 import { isSuperAdminUser, VerificationStatus } from '@green-community/types';
 import { kondisiKomunitas, pesanGalat, type BarisKomunitas } from '../data';
 import { DialogAksiKomunitas, type AksiKomunitas } from '../dialog-aksi';
-import { useDetailAdmin } from './data';
+import { komunitasDiLuarWilayah, useDetailAdmin } from './data';
 import { TabAnggota } from './tab-anggota';
 import { TabPengaturan } from './tab-pengaturan';
 import { TabRingkasan } from './tab-ringkasan';
@@ -33,6 +34,7 @@ export default function DetailKomunitasPage() {
 
 function Detail() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const dari = useSearchParams().get('dari');
   const { data: session } = useSession();
   const superAdmin = isSuperAdminUser(session?.user);
@@ -42,7 +44,9 @@ function Detail() {
 
   const balik = dari === 'peringkat' ? { href: '/admin/peringkat', label: 'Papan peringkat' } : { href: '/admin/komunitas', label: 'Daftar komunitas' };
   const d = q.data;
-  const baris = d as unknown as BarisKomunitas | undefined;
+  // Admin Wilayah membuka komunitas luar wilayah lewat URL langsung: layar khusus tanpa aksi dan tanpa memanggil data turunan (members, ringkasan, setoran: 403).
+  const diLuarWilayah = komunitasDiLuarWilayah(d, session?.user?.regionScope, superAdmin) || (q.error instanceof ApiError && q.error.status === 403);
+  const baris = diLuarWilayah ? undefined : (d as unknown as BarisKomunitas | undefined);
   const kondisi = baris ? kondisiKomunitas(baris) : null;
   const disetujui = d?.verificationStatus === VerificationStatus.APPROVED;
 
@@ -50,11 +54,11 @@ function Detail() {
     <JudulHalaman
       remahRoti={
         <nav aria-label="Remah roti">
-          Admin <span aria-hidden="true">/</span> Komunitas <span aria-hidden="true">/</span> {d?.name ?? 'Detail'}
+          Admin <span aria-hidden="true">/</span> Komunitas <span aria-hidden="true">/</span> {diLuarWilayah ? 'Detail' : (d?.name ?? 'Detail')}
         </nav>
       }
-      judul={d?.name ?? 'Detail komunitas'}
-      subjudul={d ? [d.kelurahan, d.kecamatan && `Kec. ${d.kecamatan}`].filter(Boolean).join(', ') : undefined}
+      judul={diLuarWilayah ? 'Detail komunitas' : (d?.name ?? 'Detail komunitas')}
+      subjudul={d && !diLuarWilayah ? [d.kelurahan, d.kecamatan && `Kec. ${d.kecamatan}`].filter(Boolean).join(', ') : undefined}
       aksi={
         <>
           {kondisi ? <Lencana varian={kondisi.varian}>{kondisi.label}</Lencana> : null}
@@ -85,6 +89,18 @@ function Detail() {
     />
   );
 
+  if (diLuarWilayah) {
+    return (
+      <>
+        {judul}
+        <KeadaanKosong
+          judul="Komunitas ini di luar wilayah tugas Anda"
+          keterangan="Anda hanya bisa melihat dan mengelola komunitas di wilayah tugas Anda. Hubungi Super Admin bila perlu akses."
+          aksi={{ label: balik.label, onKlik: () => router.push(balik.href) }}
+        />
+      </>
+    );
+  }
   if (q.isPending) {
     return (
       <>
@@ -133,9 +149,9 @@ function Detail() {
         {tab === 'ringkasan' ? <TabRingkasan d={d} /> : null}
         {tab === 'anggota' ? <TabAnggota d={d} /> : null}
         {tab === 'riwayat' ? <TabRiwayat d={d} /> : null}
-        {tab === 'pengaturan' ? <TabPengaturan d={d} superAdmin={superAdmin} /> : null}
+        {tab === 'pengaturan' ? <TabPengaturan d={d} /> : null}
       </div>
-      <DialogAksiKomunitas aksi={aksi} onUbah={setAksi} />
+      <DialogAksiKomunitas aksi={aksi} onUbah={setAksi} onTerhapus={() => router.replace(balik.href)} />
     </>
   );
 }

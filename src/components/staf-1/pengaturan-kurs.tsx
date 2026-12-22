@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Banner1, SheetBawah1, Tombol1 } from '@/components/pwa-1';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
+import { PESAN_ANGKA_NEGATIF, saringDesimal } from '@/lib/angka';
 import { formatNumber, formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -62,6 +63,8 @@ export function SheetKurs1({ buka, onTutup, komunitasId, onTersimpan }: { buka: 
   const usulan = usulanData?.rupiahPerPoint ?? null;
   const [teks, setTeks] = useState('');
   const [disentuh, setDisentuh] = useState(false);
+  // Audit N7: "-5" tidak lagi diam-diam menjadi 5; tanda minus ditolak dengan pesan.
+  const [minus, setMinus] = useState(false);
   const sudahDiisi = useRef(false);
 
   // Isian dikosongkan tiap sheet dibuka.
@@ -105,12 +108,12 @@ export function SheetKurs1({ buka, onTutup, komunitasId, onTersimpan }: { buka: 
 
   const tekanSimpan = () => {
     setDisentuh(true);
-    if (!sah || nilai === null || simpan.isPending) return;
+    if (!sah || minus || nilai === null || simpan.isPending) return;
     simpan.mutate(nilai);
   };
 
   return (
-    <SheetBawah1 buka={buka} onTutup={() => (simpan.isPending ? undefined : onTutup())} judul="Kurs rupiah ke poin" deskripsi="Dipakai mengubah saldo Rupiah warga menjadi poin saat komunitas beralih ke mode Poin saja.">
+    <SheetBawah1 buka={buka} onTutup={() => (simpan.isPending ? undefined : onTutup())} judul="Kurs rupiah ke poin" deskripsi="Kurs hanya dipakai mengubah saldo Rupiah warga menjadi poin saat mode imbalan komunitas berganti (mis. ke Poin saja). Kurs TIDAK mengubah poin dari setoran.">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="kurs-rp-per-poin" className="text-sm font-bold leading-[17px] text-tinta-900">
           Rp per 1 poin
@@ -121,16 +124,18 @@ export function SheetKurs1({ buka, onTutup, komunitasId, onTersimpan }: { buka: 
           placeholder="Mis. 100"
           value={teks}
           onChange={(e) => {
-            setTeks(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12));
+            const h = saringDesimal(e.target.value);
+            setTeks(h.nilai.slice(0, 12));
+            setMinus(h.negatif);
             setDisentuh(true);
           }}
-          aria-invalid={galat ? true : undefined}
-          aria-describedby={galat ? 'kurs-rp-galat' : 'kurs-rp-contoh'}
+          aria-invalid={galat || minus ? true : undefined}
+          aria-describedby={galat || minus ? 'kurs-rp-galat' : 'kurs-rp-contoh'}
           className={cn('h-[52px] w-full rounded-r1-14 bg-kartu px-[14px] text-base text-tinta-900 placeholder:text-tinta-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700', galat ? 'border-2 border-bahaya-600' : 'border border-garis-kolom')}
         />
-        {galat ? (
+        {minus || galat ? (
           <p id="kurs-rp-galat" role="alert" className="text-sm font-bold leading-[17px] text-bahaya-600">
-            {galat}
+            {minus ? PESAN_ANGKA_NEGATIF : galat}
           </p>
         ) : null}
       </div>
@@ -161,7 +166,7 @@ export function SheetKurs1({ buka, onTutup, komunitasId, onTersimpan }: { buka: 
         <Tombol1 varian="garis" className="flex-1 px-4" disabled={simpan.isPending} onClick={onTutup}>
           Batal
         </Tombol1>
-        <Tombol1 className="flex-1 px-4" disabled={simpan.isPending || (disentuh && !sah)} onClick={tekanSimpan}>
+        <Tombol1 className="flex-1 px-4" disabled={simpan.isPending || minus || (disentuh && !sah)} onClick={tekanSimpan}>
           {simpan.isPending ? 'Menyimpan...' : 'Simpan'}
         </Tombol1>
       </div>

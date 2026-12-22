@@ -569,7 +569,8 @@ function useSesiDetail(date: string | null) {
   return useQuery({
     queryKey: ['weigh-session-detail', membership?.komunitasId, date],
     queryFn: () => api<SesiDetail>(`/komunitas/${membership!.komunitasId}/weigh-sessions/${date}`),
-    enabled: !!membership?.komunitasId && !!date
+    // Rute BE khusus staf; Anggota yang membuka tautan ini melihat layar akses ditolak tanpa permintaan 403.
+    enabled: !!membership?.komunitasId && membership.role !== 'ANGGOTA' && !!date
   });
 }
 
@@ -693,7 +694,7 @@ export function RekapPetugas1() {
   const daftar = useQuery({
     queryKey: ['weigh-sessions', membership?.komunitasId, geser(hariIni, -30), hariIni],
     queryFn: () => api<SesiDaftar>(`/komunitas/${membership!.komunitasId}/weigh-sessions`, { query: { from: geser(hariIni, -30), to: hariIni } }),
-    enabled: !!membership?.komunitasId
+    enabled: !!membership?.komunitasId && membership.role !== 'ANGGOTA'
   });
   const items = useMemo(() => [...(daftar.data?.items ?? [])].sort((a, b) => b.date.localeCompare(a.date)), [daftar.data]);
   const tanggal = dipilih ?? items[0]?.date ?? null;
@@ -772,11 +773,12 @@ export function RekapPetugas1() {
             {detail.data ? (
               <>
                 <div className="flex flex-col gap-1.5 rounded-r1-20 bg-hutan-100 p-4">
-                  <p className="text-[13px] font-medium leading-4 text-tinta-500">Total sesi</p>
+                  <p className="text-[13px] font-medium leading-4 text-tinta-500">Total sesi (hanya terverifikasi)</p>
                   <p className="text-[36px] font-bold leading-[44px] text-hutan-900">{adaRupiah ? rp(detail.data.totalValue) : `${kg2(detail.data.totalWeightKg)} kg`}</p>
                   <p className="text-sm font-semibold text-hutan-700">
                     {[adaRupiah ? `${kg2(detail.data.totalWeightKg)} kg` : null, `${formatNumber(detail.data.memberCount)} nasabah`].filter(Boolean).join(' · ')}
                   </p>
+                  {/* L16: yang masih menunggu verifikasi tidak masuk total ini; barisnya terpisah di IsiSesi1 ("Menunggu verifikasi"). */}
                 </div>
                 <IsiSesi1 detail={detail.data} petugas komunitasId={membership?.komunitasId} />
               </>

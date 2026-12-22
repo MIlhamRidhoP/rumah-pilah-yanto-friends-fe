@@ -3,6 +3,7 @@
 import { Suspense, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
+import { isSuperAdminUser } from '@green-community/types';
 import { useApi } from '@/hooks/use-api';
 import { formatNumber } from '@/lib/format';
 import { labelPeriode } from '@/lib/periode';
@@ -27,6 +28,7 @@ import { usePeriode } from '@/components/admin-shell-1/pemilih-periode';
 import { pesanGalat, tanggalSingkat, useDaftarKomunitas } from '../event/data';
 import { kg2, useJenisOlahan, useLaporanOlahan, type CatatanOlahan, type HalamanOlahan } from './data';
 import { PanelCatatan } from './panel';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /**
  * Pengolahan Admin 1.0 (section 150478): Normal 157630, panel 293789, Koreksi 294166, Hapus 294543, tidak bisa hapus 294920, Ekspor 295297,
@@ -50,7 +52,8 @@ export default function PengolahanPage() {
 
 function Pengolahan() {
   const api = useApi();
-  const { status } = useSession();
+  const { data: session } = useSession();
+  const status = useStatusSesiStabil();
   const { dari, sampai } = usePeriode();
   const tabel = useStateTabelUrl({ ukuranHalaman: UKURAN });
   const komunitasFilter = tabel.param('komunitas') ?? SEMUA;
@@ -149,7 +152,7 @@ function Pengolahan() {
         </nav>
       }
       judul="Pengolahan"
-      subjudul={`Catatan hasil olahan semua komunitas, ${dari || sampai ? labelPeriode(dari, sampai) : 'semua periode'}. Admin dapat mengoreksi atau menghapus dengan alasan.`}
+      subjudul={`Catatan hasil olahan ${isSuperAdminUser(session?.user) ? 'semua komunitas' : 'komunitas di wilayah Anda'}, ${dari || sampai ? labelPeriode(dari, sampai) : 'semua periode'}. Admin dapat mengoreksi atau menghapus dengan alasan.`}
     />
   );
 

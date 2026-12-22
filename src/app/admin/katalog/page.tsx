@@ -6,6 +6,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Package } from 'lucide-react';
 import { useApi } from '@/hooks/use-api';
 import { formatNumber } from '@/lib/format';
+import { enumAtauKosong } from '@/lib/query-aman';
 import { BesiIcon, ElektronikIcon, KacaIcon, KertasIcon, LogamIcon, OrganikIcon, PlastikIcon } from '@/components/icons/waste-facility-icons';
 import {
   BarFilter,
@@ -42,6 +43,7 @@ import { DialogImporCsv } from './dialog-impor';
 import { DialogTambahItem, DialogUbahItem, muatUlangKatalog } from './dialog-item';
 import { DialogRiwayatHarga } from './dialog-riwayat';
 import { PanelHarga } from './panel-harga';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 const PAGE_SIZE = 11;
 const SEMUA = 'ALL';
@@ -121,7 +123,8 @@ export default function KatalogHargaPage() {
 function KatalogHarga() {
   const api = useApi();
   const queryClient = useQueryClient();
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
+  const status = useStatusSesiStabil();
   const superAdmin = isSuperAdminUser(session?.user);
   const wilayah = session?.user?.regionScope;
   const siap = status === 'authenticated';
@@ -153,7 +156,9 @@ function KatalogHarga() {
   // Super Admin membuka katalog acuan lebih dulu; Admin Wilayah hanya bisa melihat acuan, jadi mulai dari katalog komunitas.
   const lingkup: Lingkup = lingkupUrl === 'ACUAN' || lingkupUrl === 'KOMUNITAS' ? lingkupUrl : superAdmin ? 'ACUAN' : 'KOMUNITAS';
   const acuan = lingkup === 'ACUAN';
-  const komunitasId = acuan ? undefined : (komunitasUrl ?? daftarKomunitas[0]?.id);
+  // Bawaan: komunitas pertama yang sudah APPROVED dan tidak ditangguhkan (bukan pendaftaran/ditolak), cadangan komunitas pertama (audit L13).
+  const komunitasBawaan = daftarKomunitas.find((k) => k.verificationStatus === 'APPROVED' && !k.suspendedAt) ?? daftarKomunitas[0];
+  const komunitasId = acuan ? undefined : (komunitasUrl ?? komunitasBawaan?.id);
   const komunitas = daftarKomunitas.find((k) => k.id === komunitasId);
   const bisaUbah = !acuan || superAdmin;
   const bisaTambah = bisaUbah && (acuan || Boolean(komunitasId));
@@ -170,12 +175,12 @@ function KatalogHarga() {
         query: {
           komunitasId,
           search: tabel.cari.trim() || undefined,
-          category: kategori === SEMUA ? undefined : kategori,
-          status: statusFilter === STATUS_BAWAAN ? undefined : statusFilter,
+          category: enumAtauKosong(kategori, KATEGORI),
+          status: enumAtauKosong(statusFilter, ['ACTIVE', 'PENDING', 'ARCHIVED'] as const),
           page: tabel.halaman,
           pageSize: PAGE_SIZE,
-          sortBy: urut?.kolom,
-          sortOrder: urut?.arah
+          sortBy: enumAtauKosong(urut?.kolom, ['sku', 'name', 'category', 'currentPrice', 'updatedAt'] as const),
+          sortOrder: urut ? enumAtauKosong(urut.arah, ['asc', 'desc'] as const) : undefined
         }
       }),
     enabled: siapDiminta,

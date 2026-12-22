@@ -8,11 +8,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { KnowledgeBlock, KnowledgeContent } from '@green-community/types';
 import { BolehJanganEditor, type BlokPengetahuan } from './blok-boleh-jangan';
+import { periksaFoto } from '@/lib/foto';
+import { buatKunciIdempoten } from '@/lib/catat-setoran';
 
 /** Blok di dalam editor: blok konten ditambah `key` lokal untuk React (tidak pernah dikirim ke server). */
 export type EditorBlock = BlokPengetahuan & { key: string };
 
-const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Math.random()));
+const newKey = buatKunciIdempoten;
 
 export const BLOCK_TYPE_LABEL: Record<BlokPengetahuan['type'], string> = {
   heading: 'Judul',
@@ -115,6 +117,12 @@ export function BlockEditor({ blocks, onChange, upload }: BlockEditorProps) {
     const key = uploadTarget.current;
     if (!key) return;
     setUploadError(null);
+    const salah = periksaFoto(file);
+    if (salah) {
+      setUploadError(salah);
+      if (fileRef.current) fileRef.current.value = '';
+      return;
+    }
     setUploadingKey(key);
     try {
       const url = await upload(file);

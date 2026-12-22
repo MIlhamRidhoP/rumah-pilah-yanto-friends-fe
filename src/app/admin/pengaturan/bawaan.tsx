@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { isSuperAdminUser } from '@green-community/types';
 import { useApi } from '@/hooks/use-api';
+import { pesanRentang } from '@/lib/rentang';
 import { formatDateTime } from '@/lib/format';
 import { AreaIsian, DialogFormulir, Isian, KeadaanGagal, KolomIsian, MemuatTabel, RingkasanDialog, Tombol, tampilkanToastBerhasil } from '@/components/admin-1';
 import { pesanGalat } from './data';
@@ -74,14 +75,16 @@ export function TabBawaan() {
   }, [d]);
 
   const baru = (k: KunciBawaan): number | null => (nilai[k] === '' || nilai[k] === undefined ? null : Number(nilai[k]));
+  const galatKolom = (k: KunciBawaan): string | undefined => {
+    if (!d || nilai[k] === undefined) return undefined;
+    const { min, max, nullable } = d.bounds[k];
+    return pesanRentang(nilai[k], { min, max, bulat: true, bolehKosong: nullable });
+  };
   const berubah = d ? URUT.filter((k) => baru(k) !== d.values[k]) : [];
   const masalah = d
     ? URUT.find((k) => {
-        const b = d.bounds[k];
         const v = nilai[k];
-        if (v === '' || v === undefined) return !b.nullable;
-        const n = Number(v);
-        return !Number.isInteger(n) || n < b.min || n > b.max;
+        return v === undefined || galatKolom(k) !== undefined;
       })
     : undefined;
 
@@ -119,11 +122,13 @@ export function TabBawaan() {
           <div className="grid grid-cols-1 gap-4 min-[1400px]:grid-cols-2">
             {URUT.map((k) => {
               const b = d.bounds[k];
+              const salah = galatKolom(k);
               return (
                 <Isian
                   key={k}
                   id={`bawaan-${k}`}
                   label={`${b.label} (${SATUAN[k]})`}
+                  galat={salah}
                   bantuan={`Rentang ${b.min}–${b.max}${b.nullable ? '; kosong = tanpa batas' : ''}. Bawaan awal ${tampil(d.defaults[k], k)}.`}
                 >
                   <KolomIsian
@@ -133,6 +138,8 @@ export function TabBawaan() {
                     min={b.min}
                     max={b.max}
                     disabled={!superAdmin}
+                    aria-invalid={salah ? true : undefined}
+                    aria-describedby={salah ? `bawaan-${k}-galat` : undefined}
                     value={nilai[k] ?? ''}
                     onChange={(e) => setNilai((n) => ({ ...n, [k]: e.target.value }))}
                   />

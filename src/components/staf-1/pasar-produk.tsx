@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { rupiah1 } from '@/components/anggota-1/umum';
 import { AvatarInisial1, useDaftarAnggota } from '@/components/staf-1/anggota';
 import { cn } from '@/lib/utils';
+import { masalahTandaKurung } from '@/lib/nama';
 import { AksiBawah1, AppBarDetail1 } from '@/components/pwa-1/koreksi';
 import { Banner1, Chip1, KeadaanGagal1, KeadaanKosong1, Lencana1, MemuatBaris1, Tombol1 } from '@/components/pwa-1/elemen';
 import { SheetBawah1 } from '@/components/pwa-1/sheet';
@@ -17,7 +18,9 @@ import { useApi } from '@/hooks/use-api';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { useAdjustStock, useManageProduct, useSaveProduct, type ProductInput } from '@/hooks/use-market';
 import { ApiError } from '@/lib/api-client';
+import { PESAN_ANGKA_NEGATIF, saringBulat } from '@/lib/angka';
 import type { MarketOwnerType, MarketProductCategory, MarketProductStatus } from '@green-community/types';
+import { periksaFoto } from '@/lib/foto';
 
 /*
  * Form dan detail produk Pasar staf 1.0 (Pengurus 1.0 section 25): Tambah produk 125419, Form galat kolom 126098, Ubah produk 126023,
@@ -167,6 +170,8 @@ export function ProdukFormStaf1({ id }: { id?: string }) {
   const [kategori, setKategori] = useState<MarketProductCategory | null>(null);
   const [satuan, setSatuan] = useState<string | null>(null);
   const [harga, setHarga] = useState<string | null>(null);
+  // Audit M11/N7: tanda minus ditolak dengan pesan, bukan dibuang diam-diam.
+  const [negatif, setNegatif] = useState<{ harga: boolean; stok: boolean }>({ harga: false, stok: false });
   const [stok, setStok] = useState('0');
   const [foto, setFoto] = useState<string | null>(null);
   const [status, setStatus] = useState<MarketProductStatus | null>(null);
@@ -193,7 +198,7 @@ export function ProdukFormStaf1({ id }: { id?: string }) {
   const ditangguhkan = !!komunitas?.suspendedAt;
 
   const galat = {
-    nama: vNama.trim().length < 2 ? 'Nama produk minimal 2 karakter' : null,
+    nama: vNama.trim().length < 2 ? 'Nama produk minimal 2 karakter' : masalahTandaKurung(vNama),
     satuan: !vSatuan.trim() ? 'Satuan wajib diisi (mis. kg, botol)' : null,
     harga: !Number.isInteger(Number(vHarga)) || Number(vHarga) < 1 || Number(vHarga) > MAKS_HARGA || !vHarga ? 'Harga harus bilangan bulat rupiah, minimal 1' : null,
     stok: baru && (!Number.isInteger(Number(stok)) || Number(stok) < 0 || Number(stok) > MAKS_STOK) ? 'Stok awal harus bilangan bulat 0 atau lebih' : null,
@@ -202,6 +207,12 @@ export function ProdukFormStaf1({ id }: { id?: string }) {
   const daftarGalat = Object.values(galat).filter((g): g is string => !!g);
 
   async function unggah(file: File) {
+    const salah = periksaFoto(file);
+    if (salah) {
+      toast.error(salah);
+      if (berkas.current) berkas.current.value = '';
+      return;
+    }
     setMengunggah(true);
     try {
       const fd = new FormData();
@@ -291,21 +302,29 @@ export function ProdukFormStaf1({ id }: { id?: string }) {
               <Kolom id="pr-satuan" label="Satuan" galat={tampilGalat ? galat.satuan : null}>
                 <input id="pr-satuan" maxLength={20} value={vSatuan} placeholder="kg, botol, pcs" aria-invalid={tampilGalat && !!galat.satuan} onChange={(e) => setSatuan(e.target.value)} className={cn(kelasKotak, 'h-[52px]', tampilGalat && galat.satuan && 'border-bahaya-600 bg-bahaya-50')} />
               </Kolom>
-              <Kolom id="pr-harga" label="Harga satuan (Rp)" galat={tampilGalat ? galat.harga : null}>
+              <Kolom id="pr-harga" label="Harga satuan (Rp)" galat={negatif.harga ? PESAN_ANGKA_NEGATIF : tampilGalat ? galat.harga : null}>
                 <input
                   id="pr-harga"
                   inputMode="numeric"
                   value={vHarga ? Number(vHarga).toLocaleString('id-ID') : ''}
                   placeholder="0"
                   aria-invalid={tampilGalat && !!galat.harga}
-                  onChange={(e) => setHarga(e.target.value.replace(/\D/g, '').slice(0, 9))}
+                  onChange={(e) => {
+                    const h = saringBulat(e.target.value);
+                    setHarga(h.nilai.slice(0, 9));
+                    setNegatif((n) => ({ ...n, harga: h.negatif }));
+                  }}
                   className={cn(kelasKotak, 'h-[52px]', tampilGalat && galat.harga && 'border-bahaya-600 bg-bahaya-50')}
                 />
               </Kolom>
             </div>
             {baru ? (
-              <Kolom id="pr-stok" label="Stok awal" galat={tampilGalat ? galat.stok : null} bantuan="Setelah tersimpan, stok hanya diubah lewat Kurangi atau Tambah (selisih).">
-                <input id="pr-stok" inputMode="numeric" value={stok} onChange={(e) => setStok(e.target.value.replace(/\D/g, '').slice(0, 7))} className={cn(kelasKotak, 'h-[52px]')} />
+              <Kolom id="pr-stok" label="Stok awal" galat={negatif.stok ? PESAN_ANGKA_NEGATIF : tampilGalat ? galat.stok : null} bantuan="Setelah tersimpan, stok hanya diubah lewat Kurangi atau Tambah (selisih).">
+                <input id="pr-stok" inputMode="numeric" value={stok} onChange={(e) => {
+                    const h = saringBulat(e.target.value);
+                    setStok(h.nilai.slice(0, 7));
+                    setNegatif((n) => ({ ...n, stok: h.negatif }));
+                  }} className={cn(kelasKotak, 'h-[52px]')} />
               </Kolom>
             ) : (
               <Kolom id="pr-stok" label="Stok" bantuan="Ubah dari daftar produk dengan Kurangi atau Tambah.">
@@ -434,6 +453,7 @@ export function ProdukFormStaf1({ id }: { id?: string }) {
 /** Penyesuaian stok 1.0 (126568, Stok kurang 126608): selisih bulat, atomik di BE (POST .../stock {delta}). */
 function PenyesuaianStok1({ komunitasId, productId, stok, satuan, menunggu, dikunci }: { komunitasId: string; productId: string; stok: number; satuan: string; menunggu: number; dikunci: boolean }) {
   const [jumlah, setJumlah] = useState('1');
+  const [minusJumlah, setMinusJumlah] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const ubah = useAdjustStock(komunitasId);
   const n = Number(jumlah);
@@ -473,14 +493,22 @@ function PenyesuaianStok1({ komunitasId, productId, stok, satuan, menunggu, diku
           aria-label="Jumlah penyesuaian stok"
           aria-invalid={!sah}
           value={jumlah}
-          onChange={(e) => setJumlah(e.target.value.replace(/\D/g, '').slice(0, 7))}
+          onChange={(e) => {
+            const h = saringBulat(e.target.value);
+            setJumlah(h.nilai.slice(0, 7));
+            setMinusJumlah(h.negatif);
+          }}
           className="h-12 w-[72px] shrink-0 rounded-r1-12 border-[1.5px] border-garis-kolom bg-kartu text-center text-base font-bold text-tinta-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700"
         />
         <Tombol1 className="h-12 flex-1 px-3" disabled={dikunci || !sah || tambahTerlalu || ubah.isPending} onClick={() => void terapkan(1)}>
           Tambah
         </Tombol1>
       </div>
-      {galat ? (
+      {minusJumlah ? (
+        <p role="alert" className="text-sm font-bold text-bahaya-600">
+          {PESAN_ANGKA_NEGATIF} Untuk mengurangi stok pakai tombol Kurangi.
+        </p>
+      ) : galat ? (
         <p role="alert" className="text-sm font-bold text-bahaya-600">
           {galat}
         </p>

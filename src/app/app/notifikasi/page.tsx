@@ -5,8 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CalendarDays, Cloud, Coins, Gift, Package, ShieldAlert, UserSquare2 } from 'lucide-react';
-import { AppBar } from '@/components/app-shell/app-bar';
-import { Button } from '@/components/ui/button';
 import { useApi } from '@/hooks/use-api';
 import { formatDateTime } from '@/lib/format';
 import { WAITING_POLL_MS } from '@/lib/query-keys';
@@ -29,6 +27,7 @@ interface Notification {
     redemptionId?: string;
     eventId?: string;
     joinRequestId?: string;
+    invitationId?: string;
     correctionRequestId?: string;
     kind?: string;
   } | null;
@@ -51,6 +50,8 @@ function targetOf(n: Notification): string | null {
   if (m.kind === 'PROCESSING_RECORD_CORRECTED' || m.kind === 'PROCESSING_RECORD_DELETED' || m.kind === 'PROCESSING_TO_PRODUCT') return '/app/pendataan/olahan/riwayat';
   if (m.eventId) return '/app/event';
   if (m.joinRequestId) return '/app/anggota';
+  // Undangan bergabung untuk pengguna ini (audit N3): BE memakai judul tetap dan metadata `invitationId` tanpa `kind`; notifikasi "Undangan diterima/ditolak" untuk pengundang tidak ikut.
+  if (m.invitationId && /^undangan bergabung/i.test(n.title)) return '/app/gabung-komunitas';
   return null;
 }
 
@@ -64,6 +65,8 @@ interface NotificationsResponse {
 
 /** B19: jumlah notifikasi per muatan; "Muat lebih banyak" menambah sebanyak ini. */
 const PAGE_STEP = 50;
+/** BE menolak pageSize > 100 (400): "Muat lebih banyak" berhenti di batas ini. */
+const PAGE_MAX = 100;
 
 const ICON_BY_TYPE: Record<Notification['type'], typeof Bell> = {
   TRANSACTION: Coins,
@@ -75,17 +78,6 @@ const ICON_BY_TYPE: Record<Notification['type'], typeof Bell> = {
   EVENT: CalendarDays,
   SYSTEM: Bell
 };
-
-function dateGroup(iso: string): string {
-  const d = new Date(iso);
-  const now = new Date();
-  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86400000);
-  if (diffDays <= 0) return 'Hari Ini';
-  if (diffDays === 1) return 'Kemarin';
-  if (diffDays <= 7) return 'Minggu Lalu';
-  return 'Lebih Lama';
-}
 
 function ymdWib(d: Date): string {
   return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
@@ -107,137 +99,6 @@ function waktuStaf(iso: string): string {
   }
   if (ymdWib(d) === ymdWib(new Date(Date.now() - 86_400_000))) return 'Kemarin';
   return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
-}
-
-function NotifikasiLama() {
-  const { status } = useSession();
-  const router = useRouter();
-  const api = useApi();
-  const queryClient = useQueryClient();
-  const [tab, setTab] = useState<'semua' | 'unread'>('semua');
-  const [limit, setLimit] = useState(PAGE_STEP);
-
-  const query = useQuery({
-    queryKey: ['notifications', limit],
-    queryFn: () => api<NotificationsResponse>('/notifications', { query: { pageSize: limit } }),
-    // Saat memuat lebih banyak, daftar lama tetap tampil sampai data baru datang.
-    placeholderData: (previous) => previous,
-    enabled: status === 'authenticated',
-    // UI02: notifikasi dari peran lain muncul tanpa pindah halaman.
-    refetchInterval: WAITING_POLL_MS
-  });
-
-  const markRead = useMutation({
-    mutationFn: (id: string) => api(`/notifications/${id}/read`, { method: 'PATCH' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] })
-  });
-
-  const markAllRead = useMutation({
-    mutationFn: () => api('/notifications/read-all', { method: 'PATCH' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] })
-  });
-
-  const allItems = query.data?.items ?? [];
-  const items = tab === 'unread' ? allItems.filter((n) => !n.isRead) : allItems;
-
-  const groups = new Map<string, Notification[]>();
-  for (const n of items) {
-    const key = dateGroup(n.createdAt);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push(n);
-  }
-  const groupOrder = ['Hari Ini', 'Kemarin', 'Minggu Lalu', 'Lebih Lama'];
-
-  return (
-    <div>
-      <AppBar title="Notifikasi" subtitle="Setoran, reward, dan event terbaru" />
-
-      <div className="flex items-center justify-between px-4 pt-3 text-xs">
-        {/* RGS09: angka baru tampil setelah data ada; saat memuat tidak menulis "0 belum dibaca". */}
-        <span className="text-muted">
-          {query.data ? (
-            <>
-              <strong className="text-ink">{query.data.unreadCount} belum dibaca</strong> · {query.data.total} total
-            </>
-          ) : (
-            <span aria-hidden="true" className="inline-block h-3 w-36 animate-pulse rounded bg-surface align-middle" />
-          )}
-        </span>
-        <button
-          onClick={() => markAllRead.mutate()}
-          disabled={(query.data?.unreadCount ?? 0) === 0 || markAllRead.isPending}
-          className="-my-2 inline-flex min-h-11 items-center px-1 font-semibold text-primary disabled:cursor-not-allowed disabled:text-muted"
-        >
-          Tandai semua dibaca
-        </button>
-      </div>
-
-      <div className="mx-4 mt-3 flex gap-2">
-        <button
-          onClick={() => setTab('semua')}
-          className={`inline-flex min-h-11 items-center rounded-full px-4 text-[13px] font-semibold ${tab === 'semua' ? 'bg-ink text-white' : 'bg-surface text-muted'}`}
-        >
-          Semua ({allItems.length})
-        </button>
-        <button
-          onClick={() => setTab('unread')}
-          className={`inline-flex min-h-11 items-center rounded-full px-4 text-[13px] font-semibold ${tab === 'unread' ? 'bg-ink text-white' : 'bg-surface text-muted'}`}
-        >
-          Belum Dibaca ({query.data?.unreadCount ?? 0})
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-4 p-4">
-        {groupOrder
-          .filter((g) => groups.has(g))
-          .map((groupLabel) => (
-            <div key={groupLabel} className="flex flex-col gap-2">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{groupLabel}</h4>
-              {groups.get(groupLabel)!.map((n) => {
-                const Icon = ICON_BY_TYPE[n.type] ?? Bell;
-                return (
-                  <button
-                    key={n.id}
-                    onClick={() => {
-                      if (!n.isRead) markRead.mutate(n.id);
-                      const target = targetOf(n);
-                      if (target) router.push(target);
-                    }}
-                    className={`flex gap-3 rounded-lg border p-3.5 text-left ${n.isRead ? 'border-border bg-card' : 'border-primary-50 bg-primary-50'}`}
-                  >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-sm font-bold text-ink">{n.title}</div>
-                      <div className="text-xs text-muted">{n.body}</div>
-                      <div className="mt-1 text-[10px] text-muted">{formatDateTime(n.createdAt)}</div>
-                    </div>
-                    {!n.isRead ? <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-gold" /> : null}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        {/* B19: memuat, gagal, dan kosong dibedakan (dulu semuanya tampil "Tidak ada notifikasi"). */}
-        {query.isPending ? <p className="py-10 text-center text-sm text-muted">Memuat notifikasi...</p> : null}
-        {query.isError && !query.data ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-center">
-            <p className="text-sm text-muted">Gagal memuat notifikasi.</p>
-            <Button size="sm" variant="outline" onClick={() => query.refetch()}>
-              Coba Lagi
-            </Button>
-          </div>
-        ) : null}
-        {query.isSuccess && items.length === 0 ? <p className="py-10 text-center text-sm text-muted">Tidak ada notifikasi.</p> : null}
-        {query.data && query.data.total > allItems.length ? (
-          <Button variant="outline" size="sm" onClick={() => setLimit((n) => n + PAGE_STEP)} disabled={query.isFetching}>
-            {query.isFetching ? 'Memuat...' : 'Muat lebih banyak'}
-          </Button>
-        ) : null}
-      </div>
-    </div>
-  );
 }
 
 /**
@@ -371,8 +232,8 @@ function NotifikasiAnggota1({ staf = false }: { staf?: boolean }) {
         ) : (
           <div className="flex flex-col gap-3.5">{items.map(renderBaris)}</div>
         )}
-        {query.data && query.data.total > semua.length ? (
-          <button type="button" onClick={() => setLimit((n) => n + PAGE_STEP)} disabled={query.isFetching} className="h-12 rounded-full border border-pasir-200 bg-kartu text-[15px] font-bold text-hutan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
+        {query.data && query.data.total > semua.length && limit < PAGE_MAX ? (
+          <button type="button" onClick={() => setLimit((n) => Math.min(PAGE_MAX, n + PAGE_STEP))} disabled={query.isFetching} className="h-12 rounded-full border border-pasir-200 bg-kartu text-[15px] font-bold text-hutan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
             {query.isFetching ? 'Memuat...' : 'Muat lebih banyak'}
           </button>
         ) : null}
@@ -383,12 +244,12 @@ function NotifikasiAnggota1({ staf = false }: { staf?: boolean }) {
 
 /**
  * Peran aktif ANGGOTA memakai Notifikasi Anggota 1.0; PETUGAS dan PENGURUS memakai Notifikasi staf 1.0 (Petugas 1.0 frame 43539, 43636, 43733, 43783, 43836;
- * struktur layar sama). Tanpa peran yang dikenal tetap layar lama.
+ * struktur layar sama). Tanpa peran yang dikenal memakai Notifikasi Anggota 1.0.
  */
 export default function NotifikasiPage() {
   const { membership } = useActiveMembership();
   const tanpaKomunitas = useTanpaKomunitas();
   if (membership?.role === 'ANGGOTA' || tanpaKomunitas) return <NotifikasiAnggota1 />;
   if (membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS') return <NotifikasiAnggota1 staf />;
-  return <NotifikasiLama />;
+  return <NotifikasiAnggota1 />;
 }

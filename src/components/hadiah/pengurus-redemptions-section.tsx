@@ -4,11 +4,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Check, Gift, X } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Lencana1, Tombol1 } from '@/components/pwa-1/elemen';
+import { DialogAlasan1 } from '@/components/pwa-1/sheet';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
 import { formatDateTime, formatRupiah } from '@/lib/format';
@@ -21,14 +18,13 @@ import type { ManagedRewardRedemption, PaginatedData } from '@green-community/ty
  * beserta tombol "Sudah diserahkan" dan "Batalkan" (alasan wajib).
  */
 /**
- * `gaya1`: tampilan Pengurus 1.0 (judul 17/700 tinta-900, kartu bg-kartu rounded-r1-20 border pasir-200, teks kosong 13 tinta-500). Hanya data tampilan berubah;
- * dipakai Beranda Pengurus 1.0. Tempat lain (app/page.tsx, tabungan) tetap gaya lama.
+ * Tampilan Pengurus 1.0 (judul 17/700 tinta-900, kartu bg-kartu rounded-r1-20 border pasir-200, teks kosong 13 tinta-500). Dipakai Beranda Pengurus 1.0;
+ * satu-satunya tampilan (gaya lama sudah dihapus karena tidak ada pemakai lain).
  */
-export function PengurusRewardRedemptions({ komunitasId, className, gaya1 = false }: { komunitasId: string; className?: string; gaya1?: boolean }) {
+export function PengurusRewardRedemptions({ komunitasId, className }: { komunitasId: string; className?: string }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [cancelTarget, setCancelTarget] = useState<ManagedRewardRedemption | null>(null);
-  const [cancelReason, setCancelReason] = useState('');
 
   const pendingQuery = useQuery({
     queryKey: ['reward-redemptions-manage', komunitasId, 'PENDING', 'AMBIL_DI_KOMUNITAS'],
@@ -60,23 +56,24 @@ export function PengurusRewardRedemptions({ komunitasId, className, gaya1 = fals
     onSuccess: () => {
       void invalidateDomains(queryClient, 'poin');
       setCancelTarget(null);
-      setCancelReason('');
       toast.success('Penukaran hadiah dibatalkan dan poin warga dikembalikan');
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membatalkan penukaran hadiah')
   });
 
   const items = pendingQuery.data?.items ?? [];
-  const infoCls = gaya1 ? 'text-xs leading-[15px] text-tinta-500' : 'text-[11px] text-muted';
-  const kosongCls = gaya1 ? 'rounded-r1-20 border border-pasir-200 bg-kartu p-4 text-center text-[13px] leading-[17px] text-tinta-500' : 'rounded-xl border border-border bg-card p-4 text-center text-xs text-muted';
+  const infoCls = 'text-xs leading-[15px] text-tinta-500';
+  const kosongCls = 'rounded-r1-20 border border-pasir-200 bg-kartu p-4 text-center text-[13px] leading-[17px] text-tinta-500';
+
+  const sibuk = fulfillMutation.isPending || cancelMutation.isPending;
 
   return (
     <div className={className}>
       <div className="mb-3 flex items-center justify-between">
-        <h3 className={gaya1 ? 'flex items-center gap-1.5 text-[17px] font-bold leading-[21px] text-tinta-900' : 'flex items-center gap-1.5 font-display text-base font-bold text-ink'}>
-          <Gift className={gaya1 ? 'h-5 w-5 text-hutan-700' : 'h-4 w-4 text-primary'} /> Penukaran Hadiah
+        <h3 className="flex items-center gap-1.5 text-[17px] font-bold leading-[21px] text-tinta-900">
+          <Gift className="h-5 w-5 text-hutan-700" aria-hidden="true" /> Penukaran Hadiah
         </h3>
-        {items.length > 0 ? <Badge variant="gold">{items.length} menunggu</Badge> : null}
+        {items.length > 0 ? <Lencana1 varian="menunggu">{items.length} menunggu</Lencana1> : null}
       </div>
 
       {pendingQuery.isLoading ? (
@@ -90,85 +87,50 @@ export function PengurusRewardRedemptions({ komunitasId, className, gaya1 = fals
       ) : (
         <div className="flex flex-col gap-2.5">
           {items.map((item) => (
-            <div key={item.id} className={gaya1 ? 'rounded-r1-20 border border-pasir-200 bg-kartu p-4' : 'rounded-xl border border-border bg-card p-3.5 shadow-sm'}>
+            <div key={item.id} className="rounded-r1-20 border border-pasir-200 bg-kartu p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className={gaya1 ? 'text-base font-bold leading-5 text-tinta-900' : 'text-sm font-bold text-ink'}>{item.reward?.name ?? 'Hadiah'}</div>
-                  <div className={gaya1 ? 'text-sm font-semibold text-tinta-700' : 'text-xs font-semibold text-ink-2'}>{item.anggotaName}</div>
+                  <div className="text-base font-bold leading-5 text-tinta-900">{item.reward?.name ?? 'Hadiah'}</div>
+                  <div className="text-sm font-semibold text-tinta-700">{item.anggotaName}</div>
                   {item.provider ? <div className={infoCls}>Dari: {item.provider}</div> : null}
                   {item.fulfillmentInfo ? <div className={`mt-0.5 ${infoCls}`}>{item.fulfillmentInfo}</div> : null}
                   <div className={`mt-0.5 ${infoCls}`}>
                     {formatRupiah(item.pointsSpent)} poin · {formatDateTime(item.redeemedAt)}
                   </div>
                 </div>
-                <Badge variant="gold">Menunggu</Badge>
+                <Lencana1 varian="menunggu">Menunggu</Lencana1>
               </div>
-              <div className="mt-3 flex gap-2">
-                <Button
-                  size="sm"
-                  className="flex-1"
-                  disabled={fulfillMutation.isPending || cancelMutation.isPending}
-                  onClick={() => fulfillMutation.mutate(item.id)}
-                >
-                  <Check className="mr-1 h-3.5 w-3.5" /> Sudah diserahkan
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="flex-1 text-danger"
-                  disabled={fulfillMutation.isPending || cancelMutation.isPending}
-                  onClick={() => {
-                    setCancelTarget(item);
-                    setCancelReason('');
-                  }}
-                >
-                  <X className="mr-1 h-3.5 w-3.5" /> Batalkan
-                </Button>
+              <div className="mt-3 flex gap-3">
+                <Tombol1 className="h-12 flex-1 px-4 text-sm" disabled={sibuk} onClick={() => fulfillMutation.mutate(item.id)}>
+                  <Check className="h-4 w-4" aria-hidden="true" /> Sudah diserahkan
+                </Tombol1>
+                <Tombol1 varian="bahaya" className="flex-1 px-4 text-sm" disabled={sibuk} onClick={() => setCancelTarget(item)}>
+                  <X className="h-4 w-4" aria-hidden="true" /> Batalkan
+                </Tombol1>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      <Dialog open={!!cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Batalkan penukaran hadiah?</DialogTitle>
-            <DialogDescription>
-              {cancelTarget
-                ? `${cancelTarget.anggotaName} · ${cancelTarget.reward?.name ?? 'Hadiah'} (${formatRupiah(cancelTarget.pointsSpent)} poin akan dikembalikan).`
-                : ''}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-3">
-            <div>
-              <Label htmlFor="pengurus-cancel-reason">Alasan pembatalan (wajib)</Label>
-              <Input
-                id="pengurus-cancel-reason"
-                maxLength={300}
-                placeholder="Mis. Barang hadiah sedang kosong di posko"
-                value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setCancelTarget(null)}>
-                Tutup
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                disabled={cancelMutation.isPending || !cancelTarget || cancelReason.trim().length === 0}
-                onClick={() =>
-                  cancelTarget && cancelMutation.mutate({ id: cancelTarget.id, reason: cancelReason.trim() })
-                }
-              >
-                {cancelMutation.isPending ? 'Membatalkan...' : 'Batalkan Penukaran'}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DialogAlasan1
+        buka={!!cancelTarget}
+        onTutup={() => setCancelTarget(null)}
+        judul="Batalkan penukaran hadiah?"
+        isi={
+          cancelTarget
+            ? `${cancelTarget.anggotaName} · ${cancelTarget.reward?.name ?? 'Hadiah'} (${formatRupiah(cancelTarget.pointsSpent)} poin akan dikembalikan).`
+            : ''
+        }
+        labelField="Alasan pembatalan"
+        keteranganLabel="(wajib, maks 300)"
+        placeholder="Mis. Barang hadiah sedang kosong di posko"
+        maksimum={300}
+        labelAksi={cancelMutation.isPending ? 'Membatalkan...' : 'Batalkan penukaran'}
+        aksiPadat
+        sibuk={cancelMutation.isPending}
+        onKirim={(alasan) => cancelTarget && cancelMutation.mutate({ id: cancelTarget.id, reason: alasan })}
+      />
     </div>
   );
 }

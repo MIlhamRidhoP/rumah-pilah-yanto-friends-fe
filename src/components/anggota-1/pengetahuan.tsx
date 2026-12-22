@@ -40,7 +40,7 @@ const META_JENIS: Record<KnowledgeKind, { ikon: typeof BookOpen; lingkar: string
   PANDUAN: { ikon: BookOpen, lingkar: 'bg-daun-600', teks: 'text-hutan-700', latar: 'from-daun-100 to-limau-100', label: 'Panduan' },
   SOP: { ikon: Receipt, lingkar: 'bg-langit-700', teks: 'text-langit-700', latar: 'from-langit-100 to-krem-200', label: 'SOP' },
   ARTIKEL: { ikon: Rss, lingkar: 'bg-kuning-900', teks: 'text-kuning-900', latar: 'from-kuning-100 to-limau-100', label: 'Artikel' },
-  FAQ: { ikon: MessageCircle, lingkar: 'bg-tinta-500', teks: 'text-tinta-900', latar: 'from-krem-200 to-pasir-200', label: 'FAQ' }
+  FAQ: { ikon: MessageCircle, lingkar: 'lingkar-faq bg-tinta-500', teks: 'text-tinta-900', latar: 'from-krem-200 to-pasir-200', label: 'FAQ' }
 };
 
 /** Kepala kartu konten (node 144571): tinggi 84, gradasi jenis, lingkar 56 dan nama jenis. */
@@ -105,7 +105,8 @@ function KotakCari1({ nilai, onUbah }: { nilai: string; onUbah: (v: string) => v
 }
 
 /** Pengetahuan / Daftar (frame 21458, Kosong 21459, Memuat 21953, Gagal 21954). Kata cari, jenis, dan kode disimpan di URL (?q=, ?jenis=, ?kode=). */
-export function PengetahuanDaftarAnggota1({ initialKind, kode }: { initialKind?: KnowledgeKind; kode?: string }) {
+/** `aksiAtas`: tombol tambahan di bawah subjudul (Pengurus: Kelola Konten Komunitas). */
+export function PengetahuanDaftarAnggota1({ initialKind, kode, aksiAtas }: { initialKind?: KnowledgeKind; kode?: string; aksiAtas?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -146,6 +147,7 @@ export function PengetahuanDaftarAnggota1({ initialKind, kode }: { initialKind?:
   return (
     <div className="flex flex-col gap-3.5 px-5 pb-8 pt-1">
       <p className="text-base text-tinta-500">Panduan, SOP, dan artikel</p>
+      {aksiAtas}
       <KotakCari1 nilai={input} onUbah={setInput} />
       <div role="group" aria-label="Filter jenis" className="flex flex-wrap gap-2">
         {([undefined, ...KNOWLEDGE_KINDS] as (KnowledgeKind | undefined)[]).map((k) => (

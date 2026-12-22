@@ -117,7 +117,7 @@ function AkordeonFaq1({ items, words }: { items: PublicKnowledgeListItem[]; word
             </button>
             {terbuka && item.content ? (
               <div className="pb-4">
-                <BlockRenderer content={item.content} />
+                <BlockRenderer content={item.content} r1 />
               </div>
             ) : null}
           </div>
@@ -385,7 +385,7 @@ export function PengetahuanPublikDetail1({ slug, dalamApp }: { slug: string; dal
       </div>
       <h1 className="text-[30px] font-bold leading-tight text-tinta-900">{article.title}</h1>
       {article.summary ? <p className="text-lg text-tinta-500">{article.summary}</p> : null}
-      <BlockRenderer content={article.content} />
+      <BlockRenderer content={article.content} r1 />
       {article.wasteTypes.length > 0 ? (
         <section aria-label="Jenis sampah terkait" className="flex flex-col gap-2">
           <h2 className="text-sm font-bold text-tinta-500">Jenis sampah terkait</h2>

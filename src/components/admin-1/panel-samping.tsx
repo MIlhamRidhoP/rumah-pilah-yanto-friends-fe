@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog } from '@/components/ui/dialog';
+import { useFokusKembali } from '@/components/ui/fokus-kembali';
 
 export interface PanelSampingProps {
   buka: boolean;
@@ -30,11 +31,12 @@ export interface PanelSampingProps {
  */
 export function PanelSamping({ buka, onBukaBerubah, judul, keterangan, lencana, children, footer, className }: PanelSampingProps) {
   const kurangiGerak = useReducedMotion();
+  const fokus = useFokusKembali();
   return (
     <Dialog open={buka} onOpenChange={onBukaBerubah}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-lapisan" />
-        <DialogPrimitive.Content asChild {...(keterangan ? {} : { 'aria-describedby': undefined })}>
+        <DialogPrimitive.Content asChild {...fokus} {...(keterangan ? {} : { 'aria-describedby': undefined })}>
           <motion.aside
             initial={kurangiGerak ? false : { x: 48, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}

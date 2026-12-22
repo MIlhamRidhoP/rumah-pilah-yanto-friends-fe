@@ -58,6 +58,7 @@ import {
   type HadiahAdmin,
   type PenukaranAdmin
 } from './data';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 type StatusPenukaran = 'PENDING' | 'FULFILLED' | 'CANCELLED';
 const UKURAN_RIWAYAT = 10;
@@ -114,7 +115,8 @@ type Massal = { terpilih: HadiahAdmin[]; bersihkan: () => void; aktif: boolean }
 function Hadiah() {
   const api = useApi();
   const queryClient = useQueryClient();
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
+  const status = useStatusSesiStabil();
   const superAdmin = isSuperAdminUser(session?.user);
   const wilayah = session?.user?.regionScope;
   const siap = status === 'authenticated';

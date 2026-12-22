@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { CircleAlert, Info, TriangleAlert, Inbox, Check, X as IkonX } from 'lucide-react';
+import { ApiError, MEMBERSHIP_INACTIVE_CODE } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
 /*
@@ -133,8 +134,29 @@ export function KeadaanKosong1({ judul, keterangan, aksi, ikon, besar }: { judul
   );
 }
 
-/** Keadaan / Gagal (node 23098): kartu bahaya/50 radius 24 bergaris bahaya/300, lingkar ikon 72 bergaris 4; tombol "Coba Lagi" di luar kartu (node 23106). `besar` = isi 16 (node 20102). */
-export function KeadaanGagal1({ judul, keterangan, onCobaLagi, besar }: { judul: string; keterangan: string; onCobaLagi: () => void; besar?: boolean }) {
+/**
+ * Keadaan / Gagal (node 23098): kartu bahaya/50 radius 24 bergaris bahaya/300, lingkar ikon 72 bergaris 4; tombol "Coba Lagi" di luar kartu (node 23106). `besar` = isi 16 (node 20102).
+ * T2: bila `galat` diberikan dan berupa ApiError 403/404 (akses ditolak / data tidak ada, bukan galat jaringan), kartu memakai kalimat
+ * "tidak tersedia" (kode MEMBERSHIP_INACTIVE: akun dinonaktifkan Pengurus) dan tombol "Coba Lagi" disembunyikan karena mengulang tidak akan membantu.
+ */
+export function KeadaanGagal1({ judul, keterangan, onCobaLagi, besar, galat }: { judul: string; keterangan: string; onCobaLagi: () => void; besar?: boolean; galat?: unknown }) {
+  const ditolak = galat instanceof ApiError && (galat.status === 403 || galat.status === 404);
+  if (ditolak) {
+    const nonaktif = galat.code === MEMBERSHIP_INACTIVE_CODE;
+    return (
+      <KeadaanKosong1
+        besar={besar}
+        judul={nonaktif ? 'Tidak tersedia untuk akun nonaktif' : 'Tidak tersedia'}
+        keterangan={
+          nonaktif
+            ? 'Akun Anda dinonaktifkan Pengurus, jadi bagian ini dimatikan. Saldo dan poin tetap aman. Hubungi Pengurus.'
+            : galat.status === 404
+              ? 'Data ini tidak ditemukan atau sudah tidak tersedia.'
+              : 'Bagian ini tidak tersedia untuk akun Anda saat ini. Hubungi Pengurus komunitas bila perlu.'
+        }
+      />
+    );
+  }
   return (
     <div className="flex flex-col gap-3.5">
       <div role="alert" className="flex flex-col items-center gap-2.5 rounded-r1-24 border border-bahaya-300 bg-bahaya-50 p-6 text-center">

@@ -36,6 +36,7 @@ import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { SheetDihitungOleh1, useKandidatDihitung } from '@/components/staf-1/dihitung-oleh';
 import { usePointRules } from '@/hooks/use-point-rules';
+import { usePratinjauPoinServer } from '@/hooks/use-points-preview';
 import { ApiError } from '@/lib/api-client';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { invalidateDomains } from '@/lib/query-keys';
@@ -43,7 +44,7 @@ import { depositPointsEstimate, pointsForWeight } from '@/lib/points';
 import { activeWasteTypesForKomunitas, catalogCategoriesFor, COLLECTION_WASTE_TYPES, fetchCatalogItemsForCategories } from '@/lib/waste-types';
 import { showsPoints, showsRupiah } from '@/components/payout/cash-payout-row';
 import { formatQty, formatRupiah } from '@/lib/format';
-import { evaluateItemWeighings, formatWeighingsBreakdown, MAX_WEIGHINGS_PER_ITEM } from '@/lib/weighings';
+import { bulatkanKg, evaluateItemWeighings, formatWeighingsBreakdown, MAX_WEIGHINGS_PER_ITEM } from '@/lib/weighings';
 import {
   angkaDariIsian,
   buatBarisSetoran,
@@ -74,6 +75,7 @@ import {
 import { displayName } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import type { CreateWasteTransactionInput, PaginatedData, WasteCatalogItemSummary, WasteTransactionSummary } from '@green-community/types';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /*
  * Input dari kertas (Petugas 1.0 section 2, halaman 32388): Pilih sesi 33229 dan 34631 (ada draf), Daftar nasabah 34979 / 35658 kosong / 35572 gagal /
@@ -94,6 +96,8 @@ interface RingkasHasil {
   totalKg: number;
   rupiah: number;
   poin: number;
+  /** True bila poin berasal dari pratinjau server (bukan perkiraan lokal). */
+  poinPasti?: boolean;
   terverifikasi: number;
   menunggu: number;
   /** Total di kertas dikurangi hitungan aplikasi; null bila tidak diisi atau tanpa Rupiah. */
@@ -113,7 +117,11 @@ const kelasGaris = 'border-[1.5px] border-daun-600 bg-kartu text-daun-600 hover:
 const kg2 = (n: number) => n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const qtyTeks = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const rp = (n: number) => `Rp ${formatRupiah(Math.round(n))}`;
-const pts = (n: number) => `${formatRupiah(Math.round(n))} pts`;
+/**
+ * Poin di layar ini: dari server (GET /waste-transactions/points-preview, M3) bila sudah ada = poin final; selama belum ada (offline, gagal, atau
+ * baru diketik) memakai rumus lokal yang sama dan diberi "≈". Poin final tetap dihitung server saat diverifikasi.
+ */
+const pts = (n: number, pasti = false) => `${pasti ? '' : '≈ '}${formatRupiah(Math.round(n))} pts`;
 
 /** Pesan galat berat sesuai frame 39247 dan 38725 (aturan validasinya tetap dari src/lib/weighings.ts). */
 function pesanGalatBerat(raw: string | undefined, uom: string, pesan: string | null): string | null {
@@ -167,7 +175,8 @@ export default function InputDariKertasPage() {
   const router = useRouter();
   const api = useApi();
   const queryClient = useQueryClient();
-  const { data: session, status: sessionStatus } = useSession();
+  const { data: session } = useSession();
+  const sessionStatus = useStatusSesiStabil();
   const { membership } = useActiveMembership();
   const komunitasId = membership?.komunitasId;
   const userId = session?.user?.id;
@@ -296,8 +305,20 @@ export default function InputDariKertasPage() {
   const totalNasabah = nasabah.length || draf?.jumlahNasabah || 0;
   const totalKgSesi = terisiList.reduce((s, x) => s + x.hitung.totalKg, 0);
   const totalNilaiSesi = terisiList.reduce((s, x) => s + x.hitung.totalNilai, 0);
-  const poinBaris = (kgBaris: number) => depositPointsEstimate(kgBaris, pointsPerKg, keaktifanPoints);
+  const pratinjauPoin = usePratinjauPoinServer(
+    terisiList.map((x) => x.hitung.totalKg),
+    (kg) => depositPointsEstimate(kg, pointsPerKg, keaktifanPoints)
+  );
+  const poinBaris = (kgBaris: number) => pratinjauPoin.poin(kgBaris).nilai;
+  const poinPasti = (kgList: number[]) => kgList.every((kg) => pratinjauPoin.poin(kg).pasti);
+  /**
+   * R-4: selisih poin nasabah (server bila ada) dan jumlah poin baris per jenis = bonus keaktifan (sekali per setoran). Baris per jenis
+   * dibulatkan sendiri-sendiri supaya jumlah baris + bonus tepat sama dengan total nasabah.
+   */
+  const bonusKeaktifan = (h: { totalKg: number; rincian: { item: { uom: string }; qty: number }[] }) =>
+    Math.round(poinBaris(h.totalKg)) - h.rincian.reduce((s, r) => s + (r.item.uom === 'KG' ? Math.round(pointsForWeight(r.qty, pointsPerKg)) : 0), 0);
   const totalPoinSesi = terisiList.reduce((s, x) => s + poinBaris(x.hitung.totalKg), 0);
+  const totalPoinPasti = poinPasti(terisiList.map((x) => x.hitung.totalKg));
   const adaGalatSesi = terisiList.some((x) => x.hitung.adaGalat || x.hitung.tidakLaziBelumDikonfirmasi.length > 0);
   const kertasAngka = draf && draf.totalKertas !== '' ? Number(draf.totalKertas) : null;
   const selisihKertas = tampilRupiah && kertasAngka !== null && Number.isFinite(kertasAngka) ? Math.round(kertasAngka - totalNilaiSesi) : null;
@@ -419,7 +440,7 @@ export default function InputDariKertasPage() {
           komunitasId,
           anggotaMembershipId: b.membershipId,
           weighedAt: weighedAtDariTanggal(kini.tanggal, hariIni),
-          totalWeightKg: h.totalKg,
+          totalWeightKg: bulatkanKg(h.totalKg),
           lines
         });
         if (dup.length > 0) ditemukan.push({ id: b.membershipId, nama: b.nama, pesan: pesanDuplikat(dup[0]) });
@@ -445,14 +466,14 @@ export default function InputDariKertasPage() {
           komunitasId,
           anggotaMembershipId: b.membershipId,
           recordedByMembershipId: membership.membershipId,
-          totalWeightKg: h.totalKg,
+          totalWeightKg: bulatkanKg(h.totalKg),
           weighedAt: weighedAtDariTanggal(kini.tanggal, hariIni),
           clientRequestId: b.kunci,
           sumber: 'KERTAS',
           lines
         };
         try {
-          const data = await api<SetoranTersimpan>('/waste-transactions', { method: 'POST', body: payload });
+          const data = await api<SetoranTersimpan>('/waste-transactions', { method: 'POST', body: payload, timeoutMs: 20_000 });
           barisBaru2 = { ...b, status: 'terkirim', galat: undefined, terkirim: { transactionId: data.id, totalValue: Number(data.totalValue), status: data.status } };
         } catch (err) {
           if (err instanceof ApiError && err.status === 0) {
@@ -467,8 +488,13 @@ export default function InputDariKertasPage() {
           barisBaru2 = {
             ...b,
             status: 'gagal',
-            galat: err instanceof ApiError ? err.message : 'Gagal mengirim setoran',
-            ...(err instanceof ApiError && err.status === 409 ? { kunci: buatKunciIdempoten() } : {})
+            galat:
+              err instanceof ApiError
+                ? err.code === 'SETORAN_SUDAH_TERCATAT'
+                  ? `${err.message} Kembalikan isian seperti semula lalu kirim ulang, kemudian perbaiki lewat Koreksi.`
+                  : err.message
+                : 'Gagal mengirim setoran',
+            ...(err instanceof ApiError && err.status === 409 && err.code !== 'SETORAN_SUDAH_TERCATAT' ? { kunci: buatKunciIdempoten() } : {})
           };
         }
       }
@@ -523,6 +549,7 @@ export default function InputDariKertasPage() {
       totalKg: kgKirim,
       rupiah: terkirimList.reduce((s, b) => s + (b.terkirim?.totalValue ?? 0), 0),
       poin: terkirimList.reduce((s, b) => s + poinBaris(hitungBaris(b, kini.item, ambangLazim).totalKg), 0),
+      poinPasti: poinPasti(terkirimList.map((b) => hitungBaris(b, kini.item, ambangLazim).totalKg)),
       terverifikasi: terkirimList.filter((b) => b.terkirim?.status === 'VERIFIED').length,
       menunggu: terkirimList.filter((b) => b.terkirim?.status !== 'VERIFIED').length,
       selisih,
@@ -592,7 +619,7 @@ export default function InputDariKertasPage() {
               {hasil.jumlah.toLocaleString('id-ID')} nasabah · {kg2(hasil.totalKg)} kg
             </p>
             {tampilRupiah ? <p className="text-[32px] font-bold leading-[39px] text-hutan-900">{rp(hasil.rupiah)}</p> : null}
-            {tampilPoin ? <p className={cn('font-bold text-hutan-900', tampilRupiah ? 'text-xl' : 'text-[32px] leading-[39px]')}>{pts(hasil.poin)}</p> : null}
+            {tampilPoin ? <p className={cn('font-bold text-hutan-900', tampilRupiah ? 'text-xl' : 'text-[32px] leading-[39px]')}>{pts(hasil.poin, hasil.poinPasti)}</p> : null}
             <Lencana1 varian={hasil.menunggu === 0 ? 'terverifikasi' : 'menunggu'} className="mt-1 w-fit">
               {hasil.menunggu === 0 ? 'Terverifikasi' : hasil.terverifikasi === 0 ? 'Menunggu verifikasi' : `${hasil.terverifikasi} terverifikasi · ${hasil.menunggu} menunggu verifikasi`}
             </Lencana1>
@@ -618,7 +645,7 @@ export default function InputDariKertasPage() {
               {tanggalPanjang} · {jumlahIsi.toLocaleString('id-ID')} nasabah · {kg2(totalKgSesi)} kg
             </p>
             {tampilRupiah ? <p className="text-[32px] font-bold leading-[39px] text-hutan-900">{rp(totalNilaiSesi)}</p> : null}
-            {tampilPoin ? <p className={cn('font-bold text-hutan-900', tampilRupiah ? 'text-xl' : 'text-[32px] leading-[39px]')}>{pts(totalPoinSesi)}</p> : null}
+            {tampilPoin ? <p className={cn('font-bold text-hutan-900', tampilRupiah ? 'text-xl' : 'text-[32px] leading-[39px]')}>{pts(totalPoinSesi, totalPoinPasti)}</p> : null}
             <Lencana1 className="mt-1 w-fit">{hasil.jenis === 'jaringan' && hasil.terkirim > 0 ? `${hasil.terkirim} nasabah sudah terkirim` : 'Belum terkirim'}</Lencana1>
           </>
         )}
@@ -758,6 +785,7 @@ export default function InputDariKertasPage() {
     const kgSisa = sisa.reduce((s, x) => s + x.hitung.totalKg, 0);
     const nilaiSisa = sisa.reduce((s, x) => s + x.hitung.totalNilai, 0);
     const poinSisa = sisa.reduce((s, x) => s + poinBaris(x.hitung.totalKg), 0);
+    const poinSisaPasti = poinPasti(sisa.map((x) => x.hitung.totalKg));
     const belumDiisi = Math.max(0, totalNasabah - jumlahIsi);
     const kertasTeks = draf.totalKertas === '' ? '' : Number(draf.totalKertas).toLocaleString('id-ID');
     const modeTeks = tampilPoin && tampilRupiah ? null : tampilRupiah ? 'Rupiah saja' : 'Poin saja';
@@ -821,10 +849,11 @@ export default function InputDariKertasPage() {
         <section aria-label="Total sesi" className="flex flex-col gap-1 rounded-r1-24 bg-hutan-100 p-[18px]">
           <p className="text-sm font-medium text-hutan-700">Total sesi · {tanggalPanjangId(draf.tanggal)}</p>
           {tampilRupiah ? <p className="text-4xl font-bold leading-[44px] text-hutan-900">{rp(totalNilaiSesi)}</p> : null}
-          {tampilPoin ? <p className={cn('font-bold text-hutan-900', tampilRupiah ? 'text-[22px] leading-7' : 'text-4xl leading-[44px]')}>{pts(totalPoinSesi)}</p> : null}
+          {tampilPoin ? <p className={cn('font-bold text-hutan-900', tampilRupiah ? 'text-[22px] leading-7' : 'text-4xl leading-[44px]')}>{pts(totalPoinSesi, totalPoinPasti)}</p> : null}
           <p className="text-[15px] text-tinta-900">
             {jumlahIsi.toLocaleString('id-ID')} nasabah · {kg2(totalKgSesi)} kg
           </p>
+          {tampilPoin ? <p className="text-[13px] text-tinta-500">{totalPoinPasti ? 'Poin = jumlah poin tiap nasabah menurut perhitungan server (bonus keaktifan sekali per nasabah).' : 'Poin perkiraan = jumlah poin tiap nasabah (termasuk bonus keaktifan per setoran). Poin final dihitung server saat diverifikasi.'}</p> : null}
           <p className="text-sm font-medium text-hutan-700">
             {belumDiisi === 0 ? `Semua ${jumlahIsi.toLocaleString('id-ID')} nasabah sudah diisi` : `${belumDiisi.toLocaleString('id-ID')} nasabah belum diisi dan tidak ikut dikirim`}
           </p>
@@ -897,19 +926,28 @@ export default function InputDariKertasPage() {
                   <span className="flex shrink-0 flex-col items-end">
                     {tampilRupiah ? <span className="text-[15px] font-bold text-tinta-900">{rp(r.nilai)}</span> : null}
                     {tampilPoin && r.item.uom === 'KG' ? (
-                      <span className={cn(tampilRupiah ? 'text-xs text-tinta-500' : 'text-[15px] font-bold text-tinta-900')}>{pts(pointsForWeight(r.qty, pointsPerKg))}</span>
+                      <span className={cn(tampilRupiah ? 'text-xs text-tinta-500' : 'text-[15px] font-bold text-tinta-900')}>{pts(pointsForWeight(r.qty, pointsPerKg), pratinjauPoin.poin(hitung.totalKg).pasti)}</span>
                     ) : null}
                   </span>
                 </div>
               ))}
-              {hitung.rincian.length > 1 ? (
+              {/* R-4: bonus keaktifan dihitung BE sekali per nasabah; ditampilkan sebagai baris terpisah supaya jumlah baris = total nasabah = header. */}
+              {tampilPoin && bonusKeaktifan(hitung) !== 0 ? (
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="truncate text-tinta-900">Bonus keaktifan</span>
+                  <span className={cn(tampilRupiah ? 'text-xs text-tinta-500' : 'text-[15px] font-bold text-tinta-900')}>
+                    {pts(bonusKeaktifan(hitung), pratinjauPoin.poin(hitung.totalKg).pasti)}
+                  </span>
+                </div>
+              ) : null}
+              {hitung.rincian.length > 1 || (tampilPoin && bonusKeaktifan(hitung) !== 0) ? (
                 <div className="flex items-center justify-between gap-2 border-t border-pasir-200 pt-2 text-sm">
                   <span className="font-bold text-tinta-900">
                     Total {b.nama.split(' ').slice(0, 2).join(' ')} · {kg2(hitung.totalKg)} kg
                   </span>
                   <span className="flex flex-col items-end">
                     {tampilRupiah ? <span className="text-[15px] font-bold text-tinta-900">{rp(hitung.totalNilai)}</span> : null}
-                    {tampilPoin ? <span className={cn(tampilRupiah ? 'text-xs text-tinta-500' : 'text-[15px] font-bold text-tinta-900')}>{pts(poinBaris(hitung.totalKg))}</span> : null}
+                    {tampilPoin ? <span className={cn(tampilRupiah ? 'text-xs text-tinta-500' : 'text-[15px] font-bold text-tinta-900')}>{pts(poinBaris(hitung.totalKg), pratinjauPoin.poin(hitung.totalKg).pasti)}</span> : null}
                   </span>
                 </div>
               ) : null}
@@ -933,7 +971,7 @@ export default function InputDariKertasPage() {
             <span className="flex items-center gap-2">
               <span className="flex flex-col items-end text-sm font-bold text-tinta-900">
                 {tampilRupiah ? <span>{rp(nilaiSisa)}</span> : null}
-                {tampilPoin ? <span>{pts(poinSisa)}</span> : null}
+                {tampilPoin ? <span>{pts(poinSisa, poinSisaPasti)}</span> : null}
               </span>
               <ChevronDown className="h-5 w-5 text-tinta-700" aria-hidden="true" />
             </span>
@@ -991,7 +1029,7 @@ export default function InputDariKertasPage() {
             </Tombol1>
             {!bisaSimpan ? (
               <p id="alasan-simpan" className="sr-only">
-                {tidakLazi ? 'Konfirmasi dulu bahwa berat ini benar.' : adaIsi ? 'Perbaiki isian yang bertanda galat.' : 'Isi berat minimal satu jenis sampah.'}
+                {tidakLazi ? 'Konfirmasi dulu bahwa berat ini benar.' : adaIsi ? hitung?.galatBerat ?? 'Perbaiki isian yang bertanda galat.' : 'Isi berat minimal satu jenis sampah.'}
               </p>
             ) : null}
           </>
@@ -1103,7 +1141,7 @@ export default function InputDariKertasPage() {
                 nilai={angkaDariIsian(entries[idx])}
                 langkah={aktif.uom === 'PCS' ? 1 : 0.5}
                 bantuan={aktif.uom === 'PCS' ? 'Isi bilangan bulat, mis. 3.' : 'Boleh 2 angka di belakang koma, mis. 5,25.'}
-                galat={galatBerat}
+                galat={galatBerat ?? hitung?.galatBerat ?? null}
                 onUbah={(v) => ubahTimbangan(n.membershipId, aktif, idx, v === null ? '' : String(v))}
               />
             ) : null}
@@ -1151,7 +1189,7 @@ export default function InputDariKertasPage() {
             ) : qtyAktif > 0 ? (
               <KartuHitung1
                 rupiah={tampilRupiah ? `${qtyTeks(qtyAktif)} ${uomKecil} × ${rp(hargaAktif)} = ${rp(qtyAktif * hargaAktif)}` : null}
-                poin={tampilPoin && aktif.uom === 'KG' ? `${qtyTeks(qtyAktif)} kg × ${pointsPerKg.toLocaleString('id-ID')} pts = ${pts(pointsForWeight(qtyAktif, pointsPerKg))}` : null}
+                poin={tampilPoin && aktif.uom === 'KG' ? `${qtyTeks(qtyAktif)} kg × ${pointsPerKg.toLocaleString('id-ID')} pts = ${pts(pointsForWeight(qtyAktif, pointsPerKg), hitung ? pratinjauPoin.poin(hitung.totalKg).pasti : false)}` : null}
               />
             ) : null}
           </>
@@ -1165,12 +1203,12 @@ export default function InputDariKertasPage() {
                 <span>
                   {r.item.name} {formatQty(r.qty, r.item.uom)} {r.item.uom.toLowerCase()}
                 </span>
-                {tampilRupiah ? <span>{rp(r.nilai)}</span> : tampilPoin && r.item.uom === 'KG' ? <span>{pts(pointsForWeight(r.qty, pointsPerKg))}</span> : null}
+                {tampilRupiah ? <span>{rp(r.nilai)}</span> : tampilPoin && r.item.uom === 'KG' ? <span>{pts(pointsForWeight(r.qty, pointsPerKg), pratinjauPoin.poin(hitung.totalKg).pasti)}</span> : null}
               </div>
             ))}
             <p className="border-t border-pasir-200 pt-2 text-[15px] font-bold text-tinta-900">
               Total {n.nama.split(' ').slice(0, 2).join(' ')}:{' '}
-              {[tampilRupiah ? rp(hitung.totalNilai) : null, tampilPoin ? pts(poinBaris(hitung.totalKg)) : null].filter(Boolean).join(' · ')}
+              {[tampilRupiah ? rp(hitung.totalNilai) : null, tampilPoin ? pts(poinBaris(hitung.totalKg), pratinjauPoin.poin(hitung.totalKg).pasti) : null].filter(Boolean).join(' · ')}
             </p>
           </section>
         ) : null}
@@ -1274,7 +1312,7 @@ export default function InputDariKertasPage() {
                 : h.rincian.length === 1
                   ? `${h.rincian[0].item.name} ${h.rincian[0].item.uom === 'KG' ? kg2(h.rincian[0].qty) : formatQty(h.rincian[0].qty, h.rincian[0].item.uom)} ${h.rincian[0].item.uom.toLowerCase()}`
                   : `${h.rincian.length} jenis · ${kg2(h.totalKg)} kg`;
-              const nilai = !h || !isi ? null : tampilRupiah ? rp(h.totalNilai) : tampilPoin ? pts(poinBaris(h.totalKg)) : null;
+              const nilai = !h || !isi ? null : tampilRupiah ? rp(h.totalNilai) : tampilPoin ? pts(poinBaris(h.totalKg), pratinjauPoin.poin(h.totalKg).pasti) : null;
               return (
                 <li key={x.membershipId}>
                   <BarisNasabahKertas1 nomor={x.nomor} nama={x.nama} subteks={sub} nilai={nilai} terisi={isi} berikutnya={!isi && berikutnya?.membershipId === x.membershipId} onPilih={() => bukaNasabah(x.membershipId)} />

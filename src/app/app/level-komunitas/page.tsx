@@ -1,9 +1,10 @@
 'use client';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy } from 'lucide-react';
-import { AppBar } from '@/components/app-shell/app-bar';
+import { AppBarDetail1, Kartu1 } from '@/components/anggota-1/umum';
+import { Tombol1 } from '@/components/pwa-1/elemen';
 import { NoKomunitasNotice } from '@/components/app-shell/no-komunitas-notice';
 import { useApi } from '@/hooks/use-api';
 import { useActiveMembership } from '@/hooks/use-active-membership';
@@ -13,6 +14,7 @@ import type { KomunitasAchievements } from '@green-community/types';
 
 export default function LevelKomunitasPage() {
   const api = useApi();
+  const router = useRouter();
   const { membership } = useActiveMembership();
 
   const { data: achievements } = useQuery({
@@ -34,40 +36,26 @@ export default function LevelKomunitasPage() {
 
   return (
     <div>
-      <AppBar
-        title="Level Komunitas"
-        subtitle="5 tingkat lambang kolektif komunitas"
-        action={
-          <Link
-            href="/app/peringkat"
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-primary"
-          >
-            <Trophy className="h-3.5 w-3.5" />
-            Peringkat
-          </Link>
-        }
-      />
-      <div className="flex flex-col gap-6 p-4">
-        <div className="mx-auto w-full max-w-xs">
+      <AppBarDetail1 judul="Level Komunitas" onKembali={() => router.push('/app/peringkat')} aksi={<Tombol1 varian="garis" className="h-11 w-auto px-4" onClick={() => router.push('/app/peringkat')}><Trophy className="h-4 w-4" aria-hidden="true" />Peringkat</Tombol1>} />
+      <div className="flex flex-col gap-5 px-5 pb-8 pt-1">
+        <p className="text-base text-tinta-500">5 tingkat lambang kolektif komunitas</p>
+        <div className="mx-auto flex w-full max-w-xs flex-col gap-3.5">
           <CommunityBadge tier={currentTier} />
           {nextTier ? (
-            <div className="mt-4 rounded-lg border border-border bg-card p-3.5">
-              <div className="mb-2 flex justify-between text-[11px]">
-                <span className="text-muted">Menuju {nextTier.name}</span>
-                <span className="font-semibold text-primary">{formatNumber(remaining)} poin lagi</span>
+            <Kartu1 className="p-3.5">
+              <div className="mb-2 flex justify-between text-sm">
+                <span className="text-tinta-500">Menuju {nextTier.name}</span>
+                <span className="font-bold text-hutan-700">{formatNumber(remaining)} poin lagi</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-surface">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60"
-                  style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-                />
+              <div className="h-2 overflow-hidden rounded-full bg-krem-200">
+                <div className="h-full rounded-full bg-daun-600" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
               </div>
-            </div>
+            </Kartu1>
           ) : null}
         </div>
 
         <div>
-          <h3 className="mb-3 font-display text-base font-bold text-ink">Semua Level Komunitas</h3>
+          <h3 className="mb-3 text-base font-bold text-tinta-900">Semua Level Komunitas</h3>
           <CommunityBadges />
         </div>
       </div>

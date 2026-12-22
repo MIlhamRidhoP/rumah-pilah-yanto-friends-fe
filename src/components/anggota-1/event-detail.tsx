@@ -11,7 +11,7 @@ import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
 import { cn, initialsOf } from '@/lib/utils';
-import { AvatarPeserta1, BULAN1, HARI_PENUH1, HiasanKartuEvent1, LencanaLingkup1, jamEvent1, jamRentang1, labelPeran1, pembuat1, type EventItem1 } from './komunitas';
+import { AvatarPeserta1, BULAN1, HARI_PENUH1, HiasanKartuEvent1, LencanaLingkup1, jamEvent1, jamRentang1, labelPeran1, teksHariMenuju, pembuat1, type EventItem1 } from './komunitas';
 import { AppBarDetail1 } from './umum';
 
 /*
@@ -62,7 +62,7 @@ export function EventDetail1({ id }: { id: string }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
-  const { membership, memberships } = useActiveMembership();
+  const { membership, memberships, bacaSaja } = useActiveMembership();
   // Poin event masuk ke dompet Anggota: pendaftaran memakai keanggotaan ANGGOTA (sama dengan tampilan lama).
   const peserta = membership?.role === 'ANGGOTA' ? membership : memberships.find((m) => m.role === 'ANGGOTA' && m.komunitasId === membership?.komunitasId);
 
@@ -124,8 +124,8 @@ export function EventDetail1({ id }: { id: string }) {
       ? `${terisi} hadir dari ${kapasitas}`
       : `${e.seatsLeft ?? Math.max(0, kapasitas - e.participantCount)} kursi tersisa dari ${kapasitas}`
     : `${terisi} ${selesai || berlangsung ? 'hadir' : 'peserta terdaftar'}`;
-  const hari = Math.ceil((mulai.getTime() - sekarang) / 86_400_000);
-  const jam = `${jamRentang1(e.startsAt, e.endsAt, false)}${batalEvent ? ' · dibatalkan' : selesai ? ' · sudah selesai' : berlangsung ? ' · berlangsung' : hari > 0 ? ` · ${hari} hari lagi` : ''}`;
+  const menuju = mulai.getTime() > sekarang ? teksHariMenuju(mulai) : null;
+  const jam = `${jamRentang1(e.startsAt, e.endsAt, false)}${batalEvent ? ' · dibatalkan' : selesai ? ' · sudah selesai' : berlangsung ? ' · berlangsung' : menuju ? ` · ${menuju}` : ''}`;
   const statusWaktu = batalEvent ? 'Dibatalkan' : selesai ? 'Selesai' : berlangsung ? 'Berlangsung' : penuh ? 'Penuh' : 'Akan datang';
   const pembuat = pembuat1({ organizerRole: e.organizer?.role, scope: e.scope });
   const akhirTgl = e.endsAt ? new Date(e.endsAt) : mulai;
@@ -142,9 +142,11 @@ export function EventDetail1({ id }: { id: string }) {
   else if (penuh) status = { judul: 'Penuh', isi: `Kuota ${kapasitas} dari ${kapasitas} sudah terisi.`, ok: false };
   else status = { judul: 'Belum daftar', isi: `Daftar sebelum ${tglPanjang(mulai)}.`, ok: false };
 
-  const bisaDaftar = !e.isRegistered && e.registrationOpen && !!peserta;
-  const bisaBatal = e.isRegistered && !batalEvent && !selesai && !berlangsung && !e.pointsAwardedAt;
-  const adaAksi = bisaDaftar || bisaBatal || penuh;
+  // Anggota nonaktif (baca-saja): daftar dan batal daftar dimatikan dengan keterangan (BE menolak 403 MEMBERSHIP_INACTIVE).
+  const bisaDaftar = !bacaSaja && !e.isRegistered && e.registrationOpen && !!peserta;
+  const bisaBatal = !bacaSaja && e.isRegistered && !batalEvent && !selesai && !berlangsung && !e.pointsAwardedAt;
+  const daftarDimatikan = bacaSaja && !e.isRegistered && e.registrationOpen;
+  const adaAksi = bisaDaftar || bisaBatal || penuh || daftarDimatikan;
 
   return (
     <div className={adaAksi ? 'pb-[104px]' : 'pb-2'}>
@@ -270,6 +272,11 @@ export function EventDetail1({ id }: { id: string }) {
           {bisaBatal ? (
             <Tombol1 varian="garis" className="h-14 border-daun-600 text-base" disabled={batal.isPending} onClick={() => batal.mutate()}>
               {batal.isPending ? 'Membatalkan...' : 'Batal daftar'}
+            </Tombol1>
+          ) : null}
+          {daftarDimatikan ? (
+            <Tombol1 className="h-14 bg-krem-200 text-base text-hutan-700 hover:bg-krem-200" disabled>
+              Daftar tidak tersedia: akun dinonaktifkan
             </Tombol1>
           ) : null}
           {penuh ? (

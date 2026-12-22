@@ -1,70 +1,72 @@
 'use client';
 
-import { Building2, Check, ChevronDown, Repeat } from 'lucide-react';
+import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
+import { Check, ChevronDown, Repeat } from 'lucide-react';
 import { toast } from 'sonner';
 import { useActiveMembership } from '@/hooks/use-active-membership';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 
-/** Pill shown on Akun (full) and Home header (compact, UX14) when a user holds more than one komunitas membership, letting them switch active role/komunitas. */
-export function RoleSwitcherChip({ compact = false }: { compact?: boolean }) {
+/**
+ * Pemilih keanggotaan Akun 1.0 saat pengguna punya lebih dari satu keanggotaan komunitas (ganti peran/komunitas aktif).
+ * Gaya 1.0: pemicu kartu radius 20 bergaris pasir/200 (tinggi min 56), menu radius 20 putih bergaris krem/200, baris tinggi 52, centang daun/600.
+ */
+export function RoleSwitcherChip() {
   const { membership, memberships, setActiveMembershipId } = useActiveMembership();
 
   if (memberships.length < 2 || !membership) return null;
 
   return (
-    <div className={compact ? 'inline-block max-w-full' : 'w-full'}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          {compact ? (
-            <button
-              type="button"
-              aria-label={`Ganti keanggotaan (${memberships.length} keanggotaan), saat ini ${membership.komunitasName}`}
-              className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-semibold text-ink shadow-sm transition-colors hover:bg-surface"
-            >
-              <Building2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span className="truncate">{membership.komunitasName}</span>
-              <span className="shrink-0 rounded-full bg-primary-50 px-1.5 py-0.5 text-[10px] font-bold text-primary-600">
-                {memberships.length}
-              </span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="flex w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-left shadow-sm"
-            >
-              <Repeat className="h-4 w-4 shrink-0 text-primary" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-bold text-ink">{KOMUNITAS_ROLE_LABEL[membership.role] ?? membership.role}</div>
-                <div className="truncate text-[11px] text-muted">{membership.komunitasName}</div>
-              </div>
-              <ChevronDown className="h-4 w-4 shrink-0 text-muted" />
-            </button>
-          )}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-[calc(100vw-2rem)] max-w-md">
-          {memberships.map((m) => (
-            <DropdownMenuItem
-              key={m.membershipId}
-              onSelect={() => {
-                if (m.membershipId === membership.membershipId && m.role === membership.role) return;
-                setActiveMembershipId(m.membershipId);
-                // UX14: perpindahan keanggotaan diberi umpan balik.
-                toast.success(`Sekarang sebagai ${KOMUNITAS_ROLE_LABEL[m.role] ?? m.role} · ${m.komunitasName}`);
-              }}
-              className={cn('flex items-center justify-between gap-2', m.membershipId === membership.membershipId && m.role === membership.role && 'bg-primary-50')}
-            >
-              <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-ink">{KOMUNITAS_ROLE_LABEL[m.role] ?? m.role}</div>
-                <div className="truncate text-[11px] text-muted">{m.komunitasName}</div>
-              </div>
-              {m.membershipId === membership.membershipId && m.role === membership.role ? <Check className="h-4 w-4 shrink-0 text-primary" /> : null}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <div className="w-full">
+      <DropdownMenuPrimitive.Root>
+        <DropdownMenuPrimitive.Trigger asChild>
+          <button
+            type="button"
+            className="flex min-h-14 w-full items-center gap-3 rounded-r1-20 border border-pasir-200 bg-kartu px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700"
+          >
+            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-daun-100 text-tinta-900">
+              <Repeat className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-bold leading-5 text-tinta-900">{KOMUNITAS_ROLE_LABEL[membership.role] ?? membership.role}</span>
+              <span className="block truncate text-[13px] leading-4 text-tinta-500">{membership.komunitasName}</span>
+            </span>
+            <ChevronDown className="h-5 w-5 shrink-0 text-tinta-900" aria-hidden="true" />
+          </button>
+        </DropdownMenuPrimitive.Trigger>
+        <DropdownMenuPrimitive.Portal>
+          <DropdownMenuPrimitive.Content
+            align="start"
+            sideOffset={6}
+            className="z-[60] w-[calc(100vw-2rem)] max-w-md rounded-r1-20 border border-krem-200 bg-kartu p-1.5 font-r1 text-tinta-900 shadow-r1-sheet"
+          >
+            {memberships.map((m) => {
+              const aktif = m.membershipId === membership.membershipId && m.role === membership.role;
+              return (
+                <DropdownMenuPrimitive.Item
+                  key={m.membershipId}
+                  onSelect={() => {
+                    if (aktif) return;
+                    setActiveMembershipId(m.membershipId);
+                    // UX14: perpindahan keanggotaan diberi umpan balik.
+                    toast.success(`Sekarang sebagai ${KOMUNITAS_ROLE_LABEL[m.role] ?? m.role} · ${m.komunitasName}`);
+                  }}
+                  className={cn(
+                    'flex min-h-[52px] cursor-pointer items-center justify-between gap-2 rounded-r1-16 px-3.5 py-2 outline-none data-[highlighted]:bg-krem-50',
+                    aktif && 'bg-daun-100 data-[highlighted]:bg-daun-100'
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-bold leading-5">{KOMUNITAS_ROLE_LABEL[m.role] ?? m.role}</span>
+                    <span className="block truncate text-[13px] leading-4 text-tinta-500">{m.komunitasName}</span>
+                  </span>
+                  {aktif ? <Check className="h-5 w-5 shrink-0 text-hutan-700" aria-label="Aktif" /> : null}
+                </DropdownMenuPrimitive.Item>
+              );
+            })}
+          </DropdownMenuPrimitive.Content>
+        </DropdownMenuPrimitive.Portal>
+      </DropdownMenuPrimitive.Root>
     </div>
   );
 }

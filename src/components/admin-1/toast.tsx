@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Check, X } from 'lucide-react';
+import { toastKembar } from '@/lib/toast-dedupe';
 import { cn } from '@/lib/utils';
 
 /** Toast / Berhasil (node 249077): 360x64, radius 14, hutan/900, padding 10/8/10/16, gap 12, bayangan r1-toast. */
@@ -33,6 +34,8 @@ export function ToastBerhasil({ judul, keterangan, onTutup, className }: { judul
 
 /** Menampilkan ToastBerhasil lewat sonner yang sudah terpasang global (tidak mengganti Toaster): kanan bawah, hilang setelah 5 detik atau ditutup. */
 export function tampilkanToastBerhasil(judul: string, keterangan?: string) {
+  // Audit N6: toast identik yang baru saja tampil tidak ditampilkan lagi.
+  if (toastKembar('custom', judul, keterangan)) return '';
   return toast.custom((id) => <ToastBerhasil judul={judul} keterangan={keterangan} onTutup={() => toast.dismiss(id)} />, {
     position: 'bottom-right',
     duration: 5000

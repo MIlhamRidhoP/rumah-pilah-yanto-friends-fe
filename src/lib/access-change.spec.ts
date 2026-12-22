@@ -5,7 +5,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeAccessChange, pathAfterAccessChange, type AccessSnapshot } from './access-change';
+import { describeAccessChange, pathAfterAccessChange, permintaanBerlaku, tandaAkses, type AccessSnapshot } from './access-change';
 
 const snap = (memberships: [string, string][], globalRole: string | null = null, userId = 'u1'): AccessSnapshot => ({
   userId,
@@ -24,6 +24,12 @@ describe('describeAccessChange', () => {
     assert.deepEqual(c, { messages: ['Anda sekarang Petugas di Komunitas A.'], lost: false });
     const c2 = describeAccessChange(snap([['A', 'ANGGOTA']]), snap([['A', 'ANGGOTA'], ['A', 'PENGURUS']]));
     assert.deepEqual(c2, { messages: ['Anda sekarang Pengurus di Komunitas A.'], lost: false });
+  });
+
+  it('dinonaktifkan Pengurus: pesan khusus (saldo aman), bukan "tidak lagi tercatat"', () => {
+    const sesudah = { ...snap([]), komunitasNonaktif: ['A'] };
+    const c = describeAccessChange(snap([['A', 'ANGGOTA']]), sesudah);
+    assert.deepEqual(c, { messages: ['Akun Anda di Komunitas A dinonaktifkan Pengurus. Saldo tetap aman; hubungi Pengurus.'], lost: true });
   });
 
   it('peran dicabut tapi masih anggota komunitas itu', () => {
@@ -73,5 +79,30 @@ describe('pathAfterAccessChange', () => {
 
   it('admin tanpa keanggotaan di /app: ke konsol admin', () => {
     assert.equal(pathAfterAccessChange(snap([], 'REGIONAL_ADMIN'), lost, '/app/anggota'), '/admin/dashboard');
+  });
+});
+
+describe('tandaAkses', () => {
+  const m = (membershipId: string, role: string) => ({ membershipId, role });
+  it('sama walau urutan berbeda dan kolom kosong', () => {
+    assert.equal(tandaAkses({ memberships: [m('1', 'ANGGOTA'), m('2', 'PETUGAS')] }), tandaAkses({ globalRole: null, memberships: [m('2', 'PETUGAS'), m('1', 'ANGGOTA')], inactiveMemberships: [] }));
+  });
+  it('berbeda bila peran dicabut, dinonaktifkan, atau peran admin berubah', () => {
+    const awal = tandaAkses({ memberships: [m('1', 'ANGGOTA'), m('2', 'PETUGAS')] });
+    assert.notEqual(tandaAkses({ memberships: [m('1', 'ANGGOTA')] }), awal);
+    assert.notEqual(tandaAkses({ memberships: [m('1', 'ANGGOTA')], inactiveMemberships: [{ membershipId: '2' }] }), tandaAkses({ memberships: [m('1', 'ANGGOTA')] }));
+    assert.notEqual(tandaAkses({ globalRole: 'SUPER_ADMIN' }), tandaAkses({}));
+  });
+});
+
+describe('permintaanBerlaku', () => {
+  const r = (id: string, status: string) => ({ status, komunitas: { id } });
+  it('APPROVED tanpa keanggotaan (sudah dikeluarkan) dibuang; PENDING dan REJECTED tetap', () => {
+    const semua = [r('A', 'APPROVED'), r('B', 'PENDING'), r('C', 'REJECTED')];
+    assert.deepEqual(permintaanBerlaku(semua, { memberships: [] }).map((x) => x.komunitas.id), ['B', 'C']);
+  });
+  it('APPROVED tetap berlaku untuk anggota aktif maupun nonaktif', () => {
+    const semua = [r('A', 'APPROVED'), r('B', 'APPROVED')];
+    assert.equal(permintaanBerlaku(semua, { memberships: [{ komunitasId: 'A' }], inactiveMemberships: [{ komunitasId: 'B' }] }).length, 2);
   });
 });

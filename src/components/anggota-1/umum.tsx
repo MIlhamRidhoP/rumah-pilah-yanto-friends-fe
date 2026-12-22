@@ -7,8 +7,9 @@ import { ChevronLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tombol1 } from '@/components/pwa-1/elemen';
 import { useActiveMembership } from '@/hooks/use-active-membership';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
-/** Peran aktif ANGGOTA: tampilan Anggota 1.0 hanya untuk peran ini; peran lain memakai tampilan lama pada rute yang sama. */
+/** Peran aktif ANGGOTA (peran lain memakai layar 1.0 stafnya sendiri, atau layar Anggota 1.0 yang sama dalam mode lihat saja). */
 export function useAnggota1(): boolean {
   const { membership } = useActiveMembership();
   return membership?.role === 'ANGGOTA';
@@ -97,7 +98,7 @@ export function DialogTigaTombol1({
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className={cn(kelasDialog, 'max-w-[318px] items-center p-[22px] text-center shadow-r1-sheet')}>
+        <IsiDialog className={cn(kelasDialog, 'max-w-[318px] items-center p-[22px] text-center shadow-r1-sheet')}>
           <DialogPrimitive.Title className="text-lg font-bold leading-[22px]">{judul}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="text-[13px] leading-4 text-tinta-700">{isi}</DialogPrimitive.Description>
           <Tombol1 disabled={sibuk} onClick={utama.onKlik} className="mt-1 h-12">
@@ -109,7 +110,7 @@ export function DialogTigaTombol1({
           <Tombol1 varian="garis" onClick={onTutup} className="border-[1.5px] border-hutan-700">
             Batal
           </Tombol1>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
@@ -148,7 +149,7 @@ export function DialogBahaya1({
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className={cn(kelasDialog, 'max-w-[318px] items-center p-[22px] text-center shadow-r1-sheet')}>
+        <IsiDialog className={cn(kelasDialog, 'max-w-[318px] items-center p-[22px] text-center shadow-r1-sheet')}>
           <DialogPrimitive.Title className="text-lg font-bold leading-[22px]">{judul}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="text-[13px] leading-4 text-tinta-700">{isi}</DialogPrimitive.Description>
           <Tombol1 disabled={sibuk} onClick={onYa} className="mt-1 h-12 bg-bahaya-600 hover:bg-bahaya-600/90">
@@ -157,7 +158,7 @@ export function DialogBahaya1({
           <Tombol1 varian="garis" onClick={onTutup} className="border-[1.5px] border-hutan-700">
             {labelBatal}
           </Tombol1>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

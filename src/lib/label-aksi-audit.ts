@@ -38,7 +38,9 @@ export const LABEL_AKSI: Record<string, string> = {
   EXCHANGE_RATE_SET: 'Kurs poin ditetapkan',
   KNOWLEDGE_ARTICLE_DELETED: 'Artikel pengetahuan dihapus',
   KOMUNITAS_FACILITIES_CHANGED: 'Fasilitas komunitas diubah',
+  KOMUNITAS_INVITATION_ACCEPTED: 'Undangan diterima',
   KOMUNITAS_INVITATION_CANCELLED: 'Undangan dibatalkan',
+  KOMUNITAS_INVITATION_DECLINED: 'Undangan ditolak',
   KOMUNITAS_INVITATION_SENT: 'Undangan dikirim',
   KOMUNITAS_JOIN_REQUEST_APPROVED: 'Permintaan bergabung disetujui',
   KOMUNITAS_JOIN_REQUEST_REJECTED: 'Permintaan bergabung ditolak',
@@ -67,6 +69,7 @@ export const LABEL_AKSI: Record<string, string> = {
   MARKET_ORDER_CREATED_DIRECT: 'Pesanan pasar dibuat langsung',
   MARKET_STOCK_RESTORE_CAPPED: 'Stok pasar dipulihkan dengan batas',
   MODERATION_POST_DELETE: 'Kiriman Feed dihapus moderator',
+  MODERATION_POST_RESTORE: 'Postingan ditampilkan kembali',
   MODERATION_POST_UPDATE: 'Kiriman Feed diubah moderator',
   MODERATION_QUEUE_REMOVE: 'Kiriman dikeluarkan dari antrean moderasi',
   POINTS_DUPLICATE_EARN_CLEANED: 'Poin ganda dibersihkan',
@@ -96,6 +99,41 @@ export const LABEL_AKSI: Record<string, string> = {
   WASTE_TRANSACTION_DELETED: 'Setoran dihapus',
   WASTE_TRANSACTION_STATUS_CHANGED: 'Status setoran berubah',
   WASTE_TRANSACTION_VALUE_ALIGNED: 'Nilai setoran disamakan dengan katalog',
+  ADMIN_COMMUNITY_ACCOUNT_CREATED: 'Akun komunitas dibuat oleh admin',
+  ANOMALY_RULES_UPDATED: 'Aturan anomali diperbarui',
+  CATALOG_CHANGED_BY_ADMIN: 'Katalog diubah oleh admin',
+  CATALOG_REFERENCE_IMPORTED: 'Katalog acuan diimpor',
+  CORRECTION_REQUEST_CANCELLED: 'Pengajuan koreksi dibatalkan',
+  CORRECTION_REQUEST_REJECTED: 'Pengajuan koreksi ditolak',
+  EVENT_PARTICIPANTS_EXPORTED: 'Data peserta event diekspor',
+  FEED_COMMENT_HIDDEN: 'Komentar Feed disembunyikan',
+  FEED_COMMENT_UNHIDDEN: 'Komentar Feed ditampilkan kembali',
+  FEED_POST_HIDDEN: 'Kiriman Feed disembunyikan',
+  FEED_POST_UNHIDDEN: 'Kiriman Feed ditampilkan kembali',
+  KNOWLEDGE_ARTICLE_ARCHIVED: 'Artikel pengetahuan diarsipkan',
+  KNOWLEDGE_ARTICLE_CREATED: 'Artikel pengetahuan dibuat',
+  KNOWLEDGE_ARTICLE_DRAFTED: 'Artikel pengetahuan dikembalikan ke draf',
+  KNOWLEDGE_ARTICLE_PUBLISHED: 'Artikel pengetahuan ditayangkan',
+  KNOWLEDGE_ARTICLE_UPDATED: 'Artikel pengetahuan diubah',
+  KNOWLEDGE_FAQ_REORDERED: 'Urutan FAQ diubah',
+  KOMUNITAS_EXPORTED: 'Data komunitas diekspor',
+  KOMUNITAS_RESTORE: 'Komunitas dipulihkan',
+  MARKET_ORDER_STATUS_BY_OWNER: 'Status pesanan pasar diubah penjual',
+  MARKET_PRODUCT_DEACTIVATED: 'Produk pasar dinonaktifkan',
+  MARKET_PRODUCT_FROM_PROCESSING: 'Produk pasar dibuat dari hasil olahan',
+  MARKET_PRODUCT_REACTIVATED: 'Produk pasar diaktifkan kembali',
+  MARKET_PRODUCT_STATUS: 'Status produk pasar diubah',
+  PLATFORM_DEFAULTS_UPDATED: 'Pengaturan bawaan platform diperbarui',
+  PROCESSING_RECORD_CORRECTED: 'Catatan hasil olahan dikoreksi',
+  REPORT_EXPORTED: 'Laporan diekspor',
+  REWARD_DEACTIVATED: 'Hadiah dinonaktifkan',
+  REWARD_REDEMPTIONS_EXPORTED: 'Data penukaran hadiah diekspor',
+  SALE_CANCELLED: 'Penjualan dibatalkan',
+  SALE_CREATED: 'Penjualan dicatat',
+  WASTE_REMINDER_SENT: 'Pengingat setoran dikirim',
+  WASTE_TRANSACTION_BULK_VERIFIED_BY_ADMIN: 'Setoran diverifikasi massal oleh admin',
+  WASTE_TRANSACTION_REJECTED: 'Setoran ditolak',
+  WASTE_TRANSACTION_VERIFIED_BY_ADMIN: 'Setoran diverifikasi oleh admin',
   WEIGH_SESSION_CHECKED: 'Sesi timbang ditandai dicek',
   WEIGH_SESSION_COUNTED_BY_CLEARED: 'Penghitung sesi timbang dikembalikan ke bawaan',
   WEIGH_SESSION_COUNTED_BY_SET: 'Penghitung sesi timbang dipilih',
@@ -134,7 +172,9 @@ export const LABEL_OBJEK: Record<string, string> = {
   WeighSessionNote: 'Catatan sesi timbang'
 };
 
-export const labelAksi = (kode: string) => LABEL_AKSI[kode] ?? kode;
+/** Kode aksi tak dikenal tidak pernah tampil mentah: label generik rapi (kode asli tetap ada di detail/filter). */
+export const LABEL_AKSI_GENERIK = 'Aktivitas lain';
+export const labelAksi = (kode: string) => LABEL_AKSI[kode] ?? LABEL_AKSI_GENERIK;
 /** Untuk tampilan Pengurus: kode mentah tidak pernah jadi judul; kode tetap hanya di detail ("Kode aksi"). */
-export const labelAksiRamah = (kode: string) => LABEL_AKSI[kode] ?? 'Aktivitas lain';
+export const labelAksiRamah = (kode: string) => LABEL_AKSI[kode] ?? LABEL_AKSI_GENERIK;
 export const labelObjek = (jenis: string) => LABEL_OBJEK[jenis] ?? jenis;

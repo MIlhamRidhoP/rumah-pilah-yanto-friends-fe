@@ -6,6 +6,25 @@
 export const MAX_WEIGHING_QTY = 100000;
 export const MAX_WEIGHINGS_PER_ITEM = 50;
 
+/** Batas keras berat per setoran (kg), sama dengan `BATAS_BERAT_SETORAN_KG` di BE (waste-transactions.service). */
+export const BATAS_BERAT_SETORAN_KG = 5000;
+
+/** Bulatkan ke 2 desimal, sama dengan kolom `total_weight_kg` di BE (BE menolak total klien yang selisih > 0,01 kg dari jumlah baris). */
+export function bulatkanKg(kg: number): number {
+  return Math.round(kg * 100) / 100;
+}
+
+/**
+ * Validasi berat TOTAL setoran (jumlah baris KG) sebelum kirim; teks sama dengan BE. null bila sah.
+ * Setoran tanpa berat KG sama sekali (kosong atau hanya PCS) ditolak BE, jadi ditahan di klien juga.
+ */
+export function galatBeratSetoran(totalKg: number): string | null {
+  const kg = bulatkanKg(totalKg);
+  if (!(kg > 0)) return 'Total berat setoran harus lebih dari 0 kg';
+  if (kg > BATAS_BERAT_SETORAN_KG) return `Berat setoran maksimal ${BATAS_BERAT_SETORAN_KG.toLocaleString('id-ID')} kg per setoran`;
+  return null;
+}
+
 export interface ParsedWeighing {
   empty: boolean;
   value: number;

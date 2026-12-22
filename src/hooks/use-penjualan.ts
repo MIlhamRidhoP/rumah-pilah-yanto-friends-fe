@@ -74,7 +74,7 @@ export function useCatatPenjualan() {
   const { membership } = useActiveMembership();
   const komunitasId = membership?.komunitasId;
   return useMutation({
-    mutationFn: (masukan: CreateSaleInput) => api<SaleEntry>(`/komunitas/${komunitasId}/sales`, { method: 'POST', body: masukan }),
+    mutationFn: (masukan: CreateSaleInput) => api<SaleEntry>(`/komunitas/${komunitasId}/sales`, { method: 'POST', body: masukan, timeoutMs: 20_000 }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['penjualan', komunitasId] });
     }

@@ -15,7 +15,7 @@ async function clientDeviceHeaders(req?: Request): Promise<Record<string, string
   let source: Pick<Headers, 'get'> | null = req?.headers ?? null;
   if (!source) {
     try {
-      source = nextHeaders();
+      source = await nextHeaders();
     } catch {
       source = null;
     }
@@ -185,6 +185,8 @@ export const authConfig: NextAuthConfig = {
             memberships: authUser.memberships,
             ...(authUser.regionScope !== undefined ? { regionScope: authUser.regionScope } : {}),
             ...(authUser.isSuperAdmin !== undefined ? { isSuperAdmin: authUser.isSuperAdmin } : {}),
+            // Keanggotaan nonaktif: pemiliknya tetap bisa membaca saldo/riwayatnya sendiri (mode baca-saja di FE).
+            inactiveMemberships: authUser.inactiveMemberships ?? [],
             // Sandi sementara: middleware dan layar /ganti-sandi membacanya dari sesi (login, refresh, dan /auth/me mengirimnya).
             mustChangePassword: authUser.mustChangePassword
           }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState, type CSSProperties } from 'react';
+import { syaratSetorBerlaku } from '@/lib/syarat-tarik';
+import { useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
@@ -17,20 +18,26 @@ import { useApi } from '@/hooks/use-api';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { useMarketProducts } from '@/hooks/use-market';
 import { useSavingsBalance, useSavingsConfig } from '@/hooks/use-savings';
-import { depositDate, sumKg, weighedThisMonth } from '@/lib/contribution';
-import { formatDate, formatKg, sapaanWib } from '@/lib/format';
+import { depositDate, sumKg, verifiedThisMonth } from '@/lib/contribution';
+import { formatDate, formatKg, formatNumber, sapaanWib } from '@/lib/format';
 import { cn, initialsOf } from '@/lib/utils';
 import type { KomunitasJoinRequestSummary, PaginatedData, PointsBalance, WasteTransactionSummary } from '@green-community/types';
 import { CincinLevel1, levelUntukPoin } from './lencana-level';
+import { KartuUndanganBeranda1 } from './undangan-beranda';
 import { rupiah1 } from './umum';
 import gaya from '@/components/auth-1/auth-1.module.css';
 
 const NAMA_HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const NAMA_HARI_PENUH = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-function sapaan1(): string {
-  // Jam WIB (sama di server dan klien; server Next bisa UTC).
-  return sapaanWib();
+const tanpaLangganan = () => () => {};
+
+/**
+ * Sapaan menurut jam WIB, hanya diisi di peramban. /app dirender statis saat build, jadi sapaan yang ikut dirender di sana
+ * membeku pada jam build dan berbeda dari jam pengguna (galat hydration React #425).
+ */
+function useSapaan1(): string {
+  return useSyncExternalStore(tanpaLangganan, sapaanWib, () => '');
 }
 
 /** Lonceng notifikasi 44 px (node 18726); kunci query sama dengan NotificationBellLink supaya satu permintaan dipakai bersama. */
@@ -80,6 +87,7 @@ function Sapaan1({ gelap }: { gelap?: boolean }) {
   const { data: session } = useSession();
   const nama = session?.user?.name ?? '';
   const foto = session?.user?.avatarUrl;
+  const sapaan = useSapaan1();
   return (
     <div className={cn('flex items-center justify-between', gelap && 'h-12')}>
       <Link href="/app/akun" aria-label="Akun saya" className="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-limau-400">
@@ -92,7 +100,7 @@ function Sapaan1({ gelap }: { gelap?: boolean }) {
           )}
         </span>
         <span className="min-w-0">
-          <span className={cn('block text-xs', gelap ? 'text-hutan-100' : 'text-tinta-500')}>{sapaan1()},</span>
+          <span className={cn('block text-xs', gelap ? 'text-hutan-100' : 'text-tinta-500')}>{sapaan ? `${sapaan},` : '\u00a0'}</span>
           <span className={cn('block truncate text-lg font-bold leading-[22px]', gelap ? 'text-white' : 'text-tinta-900')}>{nama}</span>
         </span>
       </Link>
@@ -263,7 +271,7 @@ export function BerandaMemuat1() {
 /** Beranda Anggota 1.0 (frame 18699, 30797, 30576, 28549, 28328, 22472, 22473). Data: poin, tabungan, setoran sendiri, produk Pasar. */
 export function BerandaAnggota1() {
   const api = useApi();
-  const { membership } = useActiveMembership();
+  const { membership, bacaSaja } = useActiveMembership();
   const komunitasQuery = useKomunitasDetail(membership?.komunitasId);
   const komunitas = komunitasQuery.data;
   const aktifAnggota = !!membership?.membershipId;
@@ -310,7 +318,8 @@ export function BerandaAnggota1() {
   if (memuat) return <BerandaMemuat1 />;
 
   const semua = [...(setoran.data?.items ?? [])].sort((a, b) => depositDate(b).getTime() - depositDate(a).getTime());
-  const bulanIni = sumKg(semua.filter((t) => weighedThisMonth(t, new Date())));
+  // Hanya setoran terverifikasi (audit L3).
+  const bulanIni = sumKg(semua.filter((t) => verifiedThisMonth(t, new Date())));
   // Rata-rata harian = kontribusi bulan ini dibagi hari yang sudah berjalan bulan ini.
   const hariBerjalan = new Date().getDate();
   const rataHarian = bulanIni / Math.max(1, hariBerjalan);
@@ -335,8 +344,9 @@ export function BerandaAnggota1() {
   const poinSaldo = poin.data?.balance ?? 0;
   const poinSeumurHidup = poin.data?.lifetimePoints ?? poin.data?.balance ?? 0;
   const jumlahSetor = tabungan.data?.verifiedDepositCount ?? 0;
-  const syarat = tabungan.data?.withdrawMinDeposits ?? 0;
-  const tampilSyarat = adaRupiah && tabunganAktif && !!tabungan.data;
+  const syarat = tabungan.data ? syaratSetorBerlaku(tabungan.data) : 0;
+  // T5: anggota nonaktif tidak bisa menarik saldo, jadi kartu syarat tarik tidak ditampilkan.
+const tampilSyarat = adaRupiah && tabunganAktif && !!tabungan.data && !bacaSaja;
   const sisa = Math.max(0, syarat - jumlahSetor);
 
   return (
@@ -379,8 +389,9 @@ export function BerandaAnggota1() {
         </div>
         <p className="absolute left-5 top-[232px] text-xs text-hutan-100">Kontribusi {formatKg(bulanIni)} kg bulan ini</p>
         <div className="absolute inset-x-5 top-[252px] z-10 flex min-h-[112px] items-center justify-between rounded-r1-28 bg-kartu px-[18px] shadow-r1-melayang">
-          <Aksi1 href="/app/setor" label="Setor" latar="bg-hutan-100" ikon={<Recycle className="h-6 w-6" />} />
-          {adaPoin ? <Aksi1 href="/app/hadiah" label="Tukar Poin" latar="bg-kuning-100" ikon={<Star className="h-6 w-6" />} /> : null}
+          {/* Mode baca-saja (anggota nonaktif, T5): Setor dan Tukar Poin disembunyikan (BE menolak tulis); alasannya dijelaskan banner nonaktif. */}
+          {bacaSaja ? null : <Aksi1 href="/app/setor" label="Setor" latar="bg-hutan-100" ikon={<Recycle className="h-6 w-6" />} />}
+          {adaPoin && !bacaSaja ? <Aksi1 href="/app/hadiah" label="Tukar Poin" latar="bg-kuning-100" ikon={<Star className="h-6 w-6" />} /> : null}
           {adaRupiah ? <Aksi1 href="/app/tabungan" label="Tabungan" latar="bg-pasir-200" ikon={<BookOpen className="h-6 w-6" />} /> : null}
           <Aksi1 href="/app/peringkat" label="Peringkat" latar="bg-limau-100" ikon={<Trophy className="h-6 w-6" />} />
         </div>
@@ -388,6 +399,8 @@ export function BerandaAnggota1() {
 
       <div className="flex flex-col gap-4 px-5 pb-8 pt-[78px]">
         <SpandukPasang1 dalamAlur />
+        {/* Anggota nonaktif boleh menjawab undangan komunitas lain (keputusan maestro), jadi kartu undangan tetap tampil. */}
+        <KartuUndanganBeranda1 />
         {komunitas?.suspendedAt ? (
           <Banner1 varian="peringatan" judul={`Komunitas ditangguhkan sejak ${formatDate(komunitas.suspendedAt)}`}>
             <p className="mt-0.5 font-normal">Pencatatan setoran dan Pasar dihentikan sementara. Penarikan tabungan tetap berjalan. Hubungi admin untuk penjelasan.</p>
@@ -421,7 +434,7 @@ export function BerandaAnggota1() {
                 <circle className="stroke-limau-400" cx="145" cy="59" r="27" strokeOpacity="0.2" strokeWidth="1.2" />
               </svg>
               <span className="relative text-xs text-hutan-100">Rata-rata harian</span>
-              <span className="relative text-[22px] font-bold leading-[27px] text-white">{formatKg(rataHarian)} kg/hari</span>
+              <span className="relative text-[22px] font-bold leading-[27px] text-white">{formatNumber(Math.round(rataHarian * 10) / 10)} kg/hari</span>
             </div>
           </div>
         </div>
@@ -483,6 +496,7 @@ export function BerandaTanpaKomunitas1() {
   return (
     <div className="flex flex-col gap-3.5 px-5 pb-8 pt-7">
       <Sapaan1 />
+      <KartuUndanganBeranda1 />
       {menunggu.map((r) => (
         <Banner1 key={r.id} varian="peringatan" judul={`Menunggu persetujuan: ${r.komunitas.name}`}>
           <p className="mt-0.5 font-normal">Diajukan {formatDate(r.requestedAt)}</p>

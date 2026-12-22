@@ -5,6 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog } from '@/components/ui/dialog';
+import { useFokusKembali } from '@/components/ui/fokus-kembali';
 import { Tombol } from './tombol';
 
 /*
@@ -106,6 +107,10 @@ export function DialogKonfirmasiBerisiko({
   const bolehKonfirmasi = (!(alasanWajib || alasanBaku) || alasanTerisi) && !sedangMemproses;
   // Alasan tombol bahaya nonaktif; dibacakan lewat aria-describedby (tombol tetap bisa difokus, lihat Tombol).
   const petunjukNonaktif = sedangMemproses ? 'Sedang memproses.' : !alasanTerisi && (alasanWajib || alasanBaku) ? (alasan?.minimum && alasan.minimum > 1 ? `Isi alasan minimal ${alasan.minimum} karakter agar tombol ini aktif.` : 'Isi alasan terlebih dahulu agar tombol ini aktif.') : null;
+  const fokus = useFokusKembali((e) => {
+    e.preventDefault();
+    (alasanBaku ? alasanBakuRef.current : alasan ? alasanRef.current : batalRef.current)?.focus();
+  });
 
   return (
     <Dialog open={buka} onOpenChange={onBukaBerubah}>
@@ -114,10 +119,7 @@ export function DialogKonfirmasiBerisiko({
         <DialogPrimitive.Content
           className={kelasKonten}
           {...(objek ? {} : { 'aria-describedby': undefined })}
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            (alasanBaku ? alasanBakuRef.current : alasan ? alasanRef.current : batalRef.current)?.focus();
-          }}
+          {...fokus}
         >
           <KepalaDialog judul={judul} objek={objek} />
           {ringkasan && ringkasan.length > 0 ? (
@@ -248,6 +250,11 @@ export function DialogFormulir({
 }: DialogFormulirProps) {
   const batalRef = React.useRef<HTMLButtonElement>(null);
   const mati = Boolean(simpanNonaktif) || Boolean(sedangMemproses);
+  const fokus = useFokusKembali((e) => {
+    e.preventDefault();
+    batalRef.current?.focus();
+  });
+
   return (
     <Dialog open={buka} onOpenChange={onBukaBerubah}>
       <DialogPrimitive.Portal>
@@ -255,10 +262,7 @@ export function DialogFormulir({
         <DialogPrimitive.Content
           className={cn(kelasKonten, lebar && 'max-w-[720px]')}
           {...(objek ? {} : { 'aria-describedby': undefined })}
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            batalRef.current?.focus();
-          }}
+          {...fokus}
         >
           <KepalaDialog judul={judul} objek={objek} />
           <form
@@ -291,13 +295,18 @@ export function DialogFormulir({
 }
 
 /** Isian formulir (node 249045): label 12/600 tinta/700, kolom 44 radius 12 garis tinta/500, bantuan 12. */
-export function Isian({ id, label, bantuan, children }: { id: string; label: string; bantuan?: string; children: React.ReactNode }) {
+export function Isian({ id, label, bantuan, galat, children }: { id: string; label: string; bantuan?: string; /** Pesan isian tidak sah; beri `aria-invalid` dan `aria-describedby={`${id}-galat`}` pada kolomnya. */ galat?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-xs font-semibold text-tinta-700">
         {label}
       </label>
       {children}
+      {galat ? (
+        <p id={`${id}-galat`} role="alert" className="text-xs font-semibold text-bahaya-600">
+          {galat}
+        </p>
+      ) : null}
       {bantuan ? <p className="text-xs text-tinta-700">{bantuan}</p> : null}
     </div>
   );
@@ -307,7 +316,7 @@ export const KolomIsian = React.forwardRef<HTMLInputElement, React.InputHTMLAttr
   <input
     ref={ref}
     className={cn(
-      'h-11 w-full rounded-r1-12 border border-tinta-500 bg-kartu p-3 text-sm text-tinta-900 placeholder:text-tinta-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700',
+      'h-11 w-full rounded-r1-12 border border-tinta-500 bg-kartu p-3 text-sm text-tinta-900 placeholder:text-tinta-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 aria-[invalid=true]:border-bahaya-600',
       className
     )}
     {...props}
@@ -385,6 +394,11 @@ export interface DialogInformasiProps {
 /** Dialog hanya-baca (mis. Jejak lengkap, node 172141): tombol tunggal Tutup yang mendapat fokus awal. */
 export function DialogInformasi({ buka, onBukaBerubah, judul, objek, children, labelTutup = 'Tutup', aksi, tahanKeluar }: DialogInformasiProps) {
   const tutupRef = React.useRef<HTMLButtonElement>(null);
+  const fokus = useFokusKembali((e) => {
+    e.preventDefault();
+    tutupRef.current?.focus();
+  });
+
   return (
     <Dialog open={buka} onOpenChange={onBukaBerubah}>
       <DialogPrimitive.Portal>
@@ -394,10 +408,7 @@ export function DialogInformasi({ buka, onBukaBerubah, judul, objek, children, l
           {...(objek ? {} : { 'aria-describedby': undefined })}
           onEscapeKeyDown={tahanKeluar ? (e) => e.preventDefault() : undefined}
           onInteractOutside={tahanKeluar ? (e) => e.preventDefault() : undefined}
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            tutupRef.current?.focus();
-          }}
+          {...fokus}
         >
           <KepalaDialog judul={judul} objek={objek} />
           <div className="flex flex-col gap-4">{children}</div>

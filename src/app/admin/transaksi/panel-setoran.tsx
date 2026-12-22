@@ -174,7 +174,7 @@ export function PanelSetoran({
     { label: 'Tanggal timbang', nilai: tanggalPanjang(detail.weighedAt) },
     { label: 'Rincian timbangan', nilai: rincianTimbangan(detail) },
     { label: 'Harga tercatat', nilai: nilaiNol(detail) && detail.hasUnpricedLines ? `${hargaTercatat(detail)} (belum ada harga katalog)` : hargaTercatat(detail) },
-    { label: 'Mode imbalan', nilai: REWARD_DISPLAY_LABEL[modeImbalan] ?? modeImbalan },
+    { label: detail.depositRewardDisplay ? 'Mode saat setoran dicatat' : 'Mode imbalan', nilai: REWARD_DISPLAY_LABEL[modeImbalan] ?? modeImbalan },
     ...(detail.pointsAwarded
       ? [
           {

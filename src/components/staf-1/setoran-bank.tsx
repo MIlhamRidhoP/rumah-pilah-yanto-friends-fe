@@ -30,6 +30,8 @@ import { formatDateTime, formatKg, formatNumber, formatQty, formatRupiah } from 
 import { cn } from '@/lib/utils';
 import { PESAN_DITANGGUHKAN } from '@/lib/batas-pencairan';
 import type { CashSettlementEntry, CashSettlementPage, SettlementCandidate, SettlementSuggestion, WasteTransactionSummary } from '@green-community/types';
+import { periksaFoto, ACCEPT_FOTO } from '@/lib/foto';
+import { bandingTeks } from '@/lib/banding-teks';
 
 /*
  * Setoran Bank Sampah staf 1.0: Pengurus 1.0 section 15 (alur 5 langkah, frame 107631 dan seterusnya) dan section 16 (riwayat, detail, batal; frame 105682, 106419).
@@ -78,7 +80,6 @@ interface RincianSetoran extends WasteTransactionSummary {
 
 type Tab = 'setor' | 'riwayat';
 type Langkah = 1 | 2 | 3 | 4 | 5;
-const NAMA_LANGKAH: Record<Langkah, string> = { 1: 'Pilih setoran', 2: 'Uang diterima', 3: 'Periksa pembagian', 4: 'Catatan dan bukti', 5: 'Konfirmasi' };
 const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const MAKS_CATATAN = 500;
 const UKURAN_HALAMAN_RIWAYAT = 20;
@@ -128,7 +129,7 @@ function AngkaRiwayat1({ e, ringkas = false }: { e: EntriBank; ringkas?: boolean
   const sel: [string, number, boolean?][] = [
     ['Diterima', e.totalReceived],
     ['Usulan sistem', e.totalSuggested],
-    ['Dibagikan', e.totalFinal, true],
+    ['Catatan pembagian (tidak mengubah tabungan anggota)', e.totalFinal, true],
     // Label sisa tetap "Sisa untuk kas komunitas" (keputusan pemilik), walau frame menulis "Sisa".
     // Keputusan pemilik 10 Des: di kartu riwayat (`ringkas`) cukup "Sisa untuk kas" agar satu baris; rincian tetap label lengkap.
     [ringkas ? 'Sisa untuk kas' : 'Sisa untuk kas komunitas', e.retained]
@@ -152,17 +153,24 @@ function catatanKartu(e: EntriBank, dibatalkan: boolean, waktuBatal: string | nu
   return { teks: 'Tidak ada angka yang diubah', kelas: 'text-tinta-500' };
 }
 
-/** Langkah / n dari 5 (node 107639): satu baris "Langkah n dari 5" (14/600 hutan/700) + nama langkah (14/400 tinta/500), gap 8, lalu batang lima segmen. */
-function PenandaLangkah1({ no }: { no: Langkah }) {
+/**
+ * Langkah / n dari 6 (node 107639, ditambah satu langkah: audit M10). Desain memakai "Langkah 2 dari 5" untuk dua layar berbeda (Uang diterima dan
+ * Tujuan uang diterima); di sini keduanya diberi nomor sendiri supaya penomoran unik. Satu baris "Langkah n dari 6" (14/600 hutan/700) + nama langkah
+ * (14/400 tinta/500), gap 8, lalu batang enam segmen.
+ */
+const NAMA_LANGKAH_TAMPIL = ['Pilih setoran', 'Uang diterima', 'Tujuan uang diterima', 'Periksa pembagian', 'Catatan dan bukti', 'Konfirmasi'];
+function PenandaLangkah1({ no, tujuan }: { no: Langkah; tujuan: boolean }) {
+  const nomor = no >= 3 ? no + 1 : no === 2 && tujuan ? 3 : no;
+  const nama = NAMA_LANGKAH_TAMPIL[nomor - 1];
   return (
-    <div className="flex flex-col gap-2" aria-label={`Langkah ${no} dari 5: ${NAMA_LANGKAH[no]}`}>
+    <div className="flex flex-col gap-2" aria-label={`Langkah ${nomor} dari 6: ${nama}`}>
       <h2 className="flex items-baseline gap-2 text-sm">
-        <span className="font-semibold text-hutan-700">Langkah {no} dari 5</span>
-        <span className="font-normal text-tinta-500">{NAMA_LANGKAH[no]}</span>
+        <span className="font-semibold text-hutan-700">Langkah {nomor} dari 6</span>
+        <span className="font-normal text-tinta-500">{nama}</span>
       </h2>
       <div className="flex gap-1.5" aria-hidden="true">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <span key={i} className={cn('h-1.5 flex-1 rounded-full', i <= no ? 'bg-daun-600' : 'bg-krem-200')} />
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <span key={i} className={cn('h-1.5 flex-1 rounded-full', i <= nomor ? 'bg-daun-600' : 'bg-krem-200')} />
         ))}
       </div>
     </div>
@@ -314,7 +322,7 @@ export function SetoranBankStaf1() {
   const namaSaran = useMemo(() => (tujuanQuery.data ?? []).filter((t) => t.destinationType === tujuan && t.destinationName).map((t) => t.destinationName as string), [tujuanQuery.data, tujuan]);
   // Rincian timbangan akhir: jumlah kg per jenis dari setoran terpilih (hanya baris berstuan kg), dibaca dari GET /waste-transactions/:id.
   const rincianQuery = useQuery({
-    queryKey: ['cash-settlements-rincian-timbang', [...selected].sort()],
+    queryKey: ['cash-settlements-rincian-timbang', [...selected].sort(bandingTeks)],
     queryFn: () => Promise.all([...selected].map((id) => api<RincianSetoran>(`/waste-transactions/${id}`))),
     enabled: sub2 === 'rincian' && selected.size > 0
   });
@@ -468,8 +476,14 @@ export function SetoranBankStaf1() {
     setGalatSimpan(null);
   };
   async function pilihFoto(file: File) {
-    setUnggah(true);
     setGalatFoto(null);
+    const salah = periksaFoto(file);
+    if (salah) {
+      setGalatFoto(salah);
+      if (berkasRef.current) berkasRef.current.value = '';
+      return;
+    }
+    setUnggah(true);
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -525,7 +539,7 @@ export function SetoranBankStaf1() {
           <KartuHasil1
             varian="sukses"
             judul="Penyelesaian tersimpan"
-            keterangan={`${rp(hasil.totalFinal)} dibagikan ke ${formatNumber(hasil.items.length)} anggota dari ${rp(hasil.totalReceived)} yang diterima.`}
+            keterangan={`Catatan pembagian ${rp(hasil.totalFinal)} untuk ${formatNumber(hasil.items.length)} anggota dari ${rp(hasil.totalReceived)} yang diterima (tidak mengubah tabungan).`}
             aksi={
               <div className="flex flex-col gap-2">
                 <Tombol1
@@ -549,7 +563,7 @@ export function SetoranBankStaf1() {
             }
           >
             <div className="flex flex-col gap-1.5">
-              <BarisRincian1 label="Setoran ditandai sudah dibayar">{formatNumber(hasil.items.length)} setoran</BarisRincian1>
+              <BarisRincian1 label="Setoran ditandai sudah disetor ke bank">{formatNumber(hasil.items.length)} setoran</BarisRincian1>
               <BarisRincian1 label="Sisa untuk kas komunitas">{rp(hasil.retained)}</BarisRincian1>
             </div>
           </KartuHasil1>
@@ -661,8 +675,8 @@ export function SetoranBankStaf1() {
           </div>
           <Banner1 varian="info">
             {dibatalkan
-              ? `Penyelesaian ini dibatalkan. Tanda sudah dibayar dilepas dan ${entri.items.length === 2 ? 'kedua' : formatNumber(entri.items.length)} setoran kembali ke daftar yang menunggu diselesaikan.`
-              : 'Setoran anggota di atas otomatis ditandai sudah dibayar. Poin anggota tidak berubah.'}
+              ? `Penyelesaian ini dibatalkan. Tanda sudah disetor ke bank dilepas dan ${entri.items.length === 2 ? 'kedua' : formatNumber(entri.items.length)} setoran kembali ke daftar yang menunggu diselesaikan.`
+              : 'Setoran anggota di atas otomatis ditandai sudah disetor ke bank. Poin anggota tidak berubah.'}
           </Banner1>
           {entri.note ? (
             <div className="flex flex-col gap-1 rounded-r1-16 border border-pasir-200 bg-kartu p-4">
@@ -695,7 +709,7 @@ export function SetoranBankStaf1() {
           {batalkan ? (
             <>
               <ul className="flex flex-col gap-2.5 rounded-r1-16 bg-krem-50 p-3.5 text-sm text-tinta-900">
-                <li className="flex items-start gap-2.5"><CircleAlert className="h-6 w-6 shrink-0 text-bahaya-600" aria-hidden="true" /><span>Tanda sudah dibayar pada {formatNumber(batalkan.items.length)} setoran dilepas ({rp(batalkan.totalFinal)}).</span></li>
+                <li className="flex items-start gap-2.5"><CircleAlert className="h-6 w-6 shrink-0 text-bahaya-600" aria-hidden="true" /><span>Tanda sudah disetor ke bank pada {formatNumber(batalkan.items.length)} setoran dilepas ({rp(batalkan.totalFinal)}).</span></li>
                 <li className="flex items-start gap-2.5"><CircleAlert className="h-6 w-6 shrink-0 text-bahaya-600" aria-hidden="true" /><span>Setoran kembali ke daftar yang menunggu diselesaikan.</span></li>
                 <li className="flex items-start gap-2.5"><Check className="h-6 w-6 shrink-0 text-daun-600" aria-hidden="true" /><span>Poin anggota tidak berubah.</span></li>
                 <li className="flex items-start gap-2.5"><Info className="h-6 w-6 shrink-0 text-tinta-500" aria-hidden="true" /><span>Anggota yang tadi diberi tahu akan menerima pemberitahuan ralat.</span></li>
@@ -790,7 +804,7 @@ export function SetoranBankStaf1() {
                 {pesanKunci}
               </Banner1>
             ) : null}
-            <PenandaLangkah1 no={langkah} />
+            <PenandaLangkah1 no={langkah} tujuan={sub2 === 'tujuan'} />
 
             {langkah === 1 ? (
               <>
@@ -851,7 +865,7 @@ export function SetoranBankStaf1() {
                       </span>
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-base font-bold leading-5 text-tinta-900">{LABEL_TUJUAN[t]}</span>
-                        <span className="text-sm text-tinta-500">{t === 'BANK_INDUK' ? 'Uang diterima lalu dibagikan ke anggota, seperti alur ini.' : 'Untuk kardus, besi, dan jelantah yang dijual terpisah.'}</span>
+                        <span className="text-sm text-tinta-500">{t === 'BANK_INDUK' ? 'Uang diterima lalu pembagiannya dicatat per anggota, seperti alur ini.' : 'Untuk kardus, besi, dan jelantah yang dijual terpisah.'}</span>
                       </span>
                     </button>
                   ))}
@@ -974,7 +988,7 @@ export function SetoranBankStaf1() {
               <>
                 <div className="flex flex-col gap-2 rounded-r1-20 border border-pasir-200 bg-kartu p-4">
                   <BarisRincian1 label="Diterima dari bank sampah">{rp(totalReceived)}</BarisRincian1>
-                  <BarisRincian1 label="Dibagikan ke anggota">
+                  <BarisRincian1 label="Catatan pembagian (tidak mengubah tabungan anggota)">
                     <span className={overAllocated ? 'text-bahaya-600' : undefined}>{rp(allocated)}</span>
                   </BarisRincian1>
                   {overAllocated ? (
@@ -996,7 +1010,7 @@ export function SetoranBankStaf1() {
                     </Banner1>
                   );
                 })()}
-                {overAllocated ? <Banner1 varian="galat">Total yang dibagikan melebihi uang yang diterima. Kurangi {rp(allocated - totalReceived)} dari satu atau beberapa anggota.</Banner1> : null}
+                {overAllocated ? <Banner1 varian="galat">Total catatan pembagian melebihi uang yang diterima. Kurangi {rp(allocated - totalReceived)} dari satu atau beberapa anggota.</Banner1> : null}
                 {kelebihanMaks ? <Banner1 varian="galat">{PESAN_MAKS_UANG}</Banner1> : null}
                 {hasZero ? <Banner1 varian="galat">Ada anggota yang menerima Rp 0. Ubah angkanya atau keluarkan setoran itu dari pilihan.</Banner1> : null}
                 {suggestion.items.map((item) => {
@@ -1066,7 +1080,7 @@ export function SetoranBankStaf1() {
                 <p className="text-right text-[13px] text-tinta-500">{catatan.length} dari {MAKS_CATATAN} huruf</p>
                 <p className="text-sm text-tinta-500">Catatan terlihat oleh Pengurus dan Petugas di riwayat. Jangan menulis data pribadi anggota.</p>
                 <h3 className="pt-1 text-[15px] font-bold text-tinta-900">Foto nota (boleh dilewati)</h3>
-                <input ref={berkasRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && void pilihFoto(e.target.files[0])} />
+                <input ref={berkasRef} type="file" accept={ACCEPT_FOTO} hidden onChange={(e) => e.target.files?.[0] && void pilihFoto(e.target.files[0])} />
                 {galatFoto ? <Banner1 varian="galat">{galatFoto}</Banner1> : null}
                 {fotoUrl ? (
                   <div className="flex flex-col gap-2 rounded-r1-20 border border-pasir-200 bg-kartu p-4">
@@ -1097,7 +1111,7 @@ export function SetoranBankStaf1() {
                     {formatNumber(suggestion.items.length)} setoran{totalKgDipilih !== null ? ` · ${formatKg(totalKgDipilih)} kg` : ''}
                   </BarisRincian1>
                   <BarisRincian1 label="Uang diterima">{rp(totalReceived)}</BarisRincian1>
-                  <BarisRincian1 label={`Dibagikan ke ${formatNumber(suggestion.items.length)} anggota`}>{rp(allocated)}</BarisRincian1>
+                  <BarisRincian1 label={`Catatan pembagian ke ${formatNumber(suggestion.items.length)} anggota (tidak mengubah tabungan anggota)`}>{rp(allocated)}</BarisRincian1>
                   <BarisRincian1 label="Sisa untuk kas komunitas">{rp(totalReceived - allocated)}</BarisRincian1>
                   {tujuan ? <BarisRincian1 label="Tujuan">{LABEL_TUJUAN[tujuan]}{namaTujuan.trim() ? ` · ${namaTujuan.trim()}` : ''}</BarisRincian1> : null}
                   {bank && bank.kg > 0 ? <BarisRincian1 label="Berat akhir bank">{kgId(bank.kg)} kg</BarisRincian1> : null}
@@ -1113,7 +1127,7 @@ export function SetoranBankStaf1() {
                   <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
                 </button>
                 <Banner1 varian="info">
-                  {formatNumber(suggestion.items.length)} setoran otomatis ditandai sudah dibayar dan dikunci. Penyelesaian bisa dibatalkan oleh Pengurus setelah disimpan. Poin anggota tidak berubah.
+                  {formatNumber(suggestion.items.length)} setoran otomatis ditandai sudah disetor ke bank dan dikunci. Penyelesaian bisa dibatalkan oleh Pengurus setelah disimpan. Poin anggota tidak berubah.
                 </Banner1>
               </>
             ) : null}
@@ -1226,7 +1240,7 @@ export function SetoranBankStaf1() {
             ) : null}
             {langkah === 3 ? (
               <>
-                <RingkasanAksi teks={overAllocated ? `Dibagikan ${rp(allocated)} · Melebihi ${rp(allocated - totalReceived)}` : `Dibagikan ${rp(allocated)} · Sisa untuk kas ${rp(totalReceived - allocated)}`} />
+                <RingkasanAksi teks={overAllocated ? `Catatan pembagian ${rp(allocated)} · Melebihi ${rp(allocated - totalReceived)}` : `Catatan pembagian ${rp(allocated)} (tidak mengubah tabungan anggota) · Sisa untuk kas ${rp(totalReceived - allocated)}`} />
                 <Tombol1 disabled={overAllocated || hasZero || kelebihanMaks} onClick={() => setLangkah(4)}>
                   Lanjut: catatan dan bukti
                 </Tombol1>
@@ -1296,7 +1310,7 @@ export function SetoranBankStaf1() {
         buka={dialogSimpan}
         onTutup={() => setDialogSimpan(false)}
         judul="Simpan penyelesaian?"
-        isi={`${rp(allocated)} dibagikan ke ${formatNumber(suggestion?.items.length ?? 0)} anggota. Sisa ${rp(totalReceived - allocated)} untuk kas komunitas. ${formatNumber(suggestion?.items.length ?? 0)} setoran ditandai sudah dibayar dan dikunci.`}
+        isi={`Catatan pembagian ${rp(allocated)} untuk ${formatNumber(suggestion?.items.length ?? 0)} anggota (tidak mengubah tabungan). Sisa ${rp(totalReceived - allocated)} untuk kas komunitas. ${formatNumber(suggestion?.items.length ?? 0)} setoran ditandai sudah disetor ke bank dan dikunci.`}
         labelYa="Ya, simpan"
         labelBatal="Batal"
         sejajar

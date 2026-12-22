@@ -810,7 +810,9 @@ export function PendaftarEventKelola1({ id }: { id: string }) {
   const belumTampil = tampil.filter((p) => !p.qualifiedAt);
   const bisaBagi = bisaKelolaEvent(e, komunitasId) && !batal;
   const poinPer = data.pointsReward ?? 0;
-  const kunciAksi = terkunci || batal;
+  // Keputusan 10a (audit L7): centang hadir dan bagikan poin hanya setelah event dimulai.
+  const belumMulai = new Date(e.startsAt).getTime() > Date.now();
+  const kunciAksi = terkunci || batal || belumMulai;
 
   const ubahSatu = async (p: PesertaKelola, qualified: boolean) => {
     setGalat(null);
@@ -868,6 +870,11 @@ export function PendaftarEventKelola1({ id }: { id: string }) {
         </div>
         {terkunci ? <Banner1 varian="info">Poin sudah dibagikan. Centang dan pembatalan pendaftaran terkunci.</Banner1> : null}
         {batal ? <Banner1 varian="galat">Event ini dibatalkan. Kehadiran tidak dapat ditandai.</Banner1> : null}
+        {belumMulai && !batal ? (
+          <Banner1 varian="info">
+            Event belum dimulai ({new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(e.startsAt))}). Centang kehadiran dan pembagian poin dibuka setelah event dimulai.
+          </Banner1>
+        ) : null}
         {galat ? <Banner1 varian="galat">{galat}</Banner1> : null}
         <h2 className="text-[17px] font-bold text-tinta-900">
           {lulus} dari {semuaPeserta.length} memenuhi syarat
@@ -920,8 +927,8 @@ export function PendaftarEventKelola1({ id }: { id: string }) {
       </div>
       <AksiBawah1>
         {bisaBagi ? (
-          <Tombol1 disabled={terkunci || bagi.isPending} onClick={tekanBagi} aria-describedby={terkunci ? 'event-bagi-terkunci' : undefined}>
-            {terkunci ? 'Poin sudah dibagikan' : `Bagikan poin ke ${lulus} peserta`}
+          <Tombol1 disabled={terkunci || belumMulai || bagi.isPending} onClick={tekanBagi} aria-describedby={terkunci ? 'event-bagi-terkunci' : undefined}>
+            {terkunci ? 'Poin sudah dibagikan' : belumMulai ? 'Dibuka setelah event dimulai' : `Bagikan poin ke ${lulus} peserta`}
           </Tombol1>
         ) : (
           <div className="w-full">

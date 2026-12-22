@@ -1,5 +1,5 @@
 import type { TransactionStatus, WasteCatalogItemSummary } from '@green-community/types';
-import { evaluateItemWeighings } from '@/lib/weighings';
+import { evaluateItemWeighings, galatBeratSetoran } from '@/lib/weighings';
 import { buatKunciIdempoten } from '@/lib/catat-setoran';
 
 /*
@@ -137,6 +137,8 @@ export interface HitungBaris {
   totalNilai: number;
   ada: boolean;
   adaGalat: boolean;
+  /** Galat berat TOTAL setoran nasabah ini (> 5.000 kg, atau tanpa berat KG); sama dengan BE. Ikut menyalakan `adaGalat`. */
+  galatBerat: string | null;
   /** Jenis KG yang jumlahnya tidak lazim dan belum dikonfirmasi. */
   tidakLaziBelumDikonfirmasi: string[];
 }
@@ -157,13 +159,16 @@ export function hitungBaris(baris: BarisDraf, itemById: Record<string, WasteCata
     }
   }
   rincian.sort((a, b) => a.item.name.localeCompare(b.item.name, 'id'));
+  const totalKg = rincian.reduce((s, r) => s + (r.item.uom === 'KG' ? r.qty : 0), 0);
+  const galatBerat = rincian.length > 0 ? galatBeratSetoran(totalKg) : null;
   return {
     rincian,
-    totalKg: rincian.reduce((s, r) => s + (r.item.uom === 'KG' ? r.qty : 0), 0),
+    totalKg,
     totalPcs: rincian.reduce((s, r) => s + (r.item.uom === 'KG' ? 0 : r.qty), 0),
     totalNilai: rincian.reduce((s, r) => s + r.nilai, 0),
     ada: rincian.length > 0,
-    adaGalat,
+    adaGalat: adaGalat || galatBerat !== null,
+    galatBerat,
     tidakLaziBelumDikonfirmasi: tidakLazi
   };
 }

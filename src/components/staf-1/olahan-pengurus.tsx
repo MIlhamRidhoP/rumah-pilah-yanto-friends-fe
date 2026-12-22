@@ -310,7 +310,8 @@ export function JenisOlahanPengurus1() {
 
         <ul className="flex flex-col overflow-hidden rounded-r1-20 bg-kartu shadow-r1-kartu">
           {[
-            { href: '/app/pendataan/olahan/riwayat', label: 'Riwayat catatan' },
+            { href: '/app/pendataan/olahan', label: 'Catat hasil olahan' },
+            { href: '/app/pendataan/olahan/riwayat', label: 'Riwayat' },
             { href: '/app/pendataan/olahan/grafik', label: 'Grafik' },
             { href: '/app/pendataan/olahan/produk', label: 'Jadikan produk' }
           ].map((t, i) => (

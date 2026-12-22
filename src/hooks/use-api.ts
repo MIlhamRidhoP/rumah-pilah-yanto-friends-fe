@@ -3,9 +3,10 @@
 import { getSession, useSession } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import { useCallback, useEffect, useRef } from 'react';
-import { apiFetch, apiFetchBerkas, ApiError, MUST_CHANGE_PASSWORD_CODE, type BerkasUnduhan } from '@/lib/api-client';
+import { apiFetch, apiFetchBerkas, ApiError, MEMBERSHIP_INACTIVE_CODE, MUST_CHANGE_PASSWORD_CODE, type BerkasUnduhan } from '@/lib/api-client';
+import { toast } from 'sonner';
 import { endSession, isSessionEnding } from '@/lib/session-end';
-import { callWithSessionRetry, isTokenStale, type RefreshedSession } from '@/lib/session-retry';
+import { callWithSessionRetry, isTokenStale, sesiDitolak, type RefreshedSession } from '@/lib/session-retry';
 import { dedupeWrite, writeRequestKey } from '@/lib/write-dedupe';
 
 type UpdateSession = (data?: unknown) => Promise<Session | null>;
@@ -68,7 +69,7 @@ function useJalankanDenganSesi() {
         return await callWithSessionRetry<T>({
           token: startToken,
           call,
-          isUnauthorized: (err) => !isSessionEnding() && err instanceof ApiError && err.status === 401,
+          isUnauthorized: (err) => !isSessionEnding() && err instanceof ApiError && sesiDitolak(err.status, err.code),
           refreshSession: () => refreshSessionOnce(updateRef.current),
           endSession,
           // RGS04: semua permintaan dengan token basi menunggu satu pembaruan sesi yang sama, bukan berangkat lalu 401 bersamaan.
@@ -78,6 +79,11 @@ function useJalankanDenganSesi() {
         if (isSessionEnding()) throw err;
         if (err instanceof ApiError && err.status === 403 && err.code === MUST_CHANGE_PASSWORD_CODE) {
           keLayarGantiSandi(updateRef.current);
+        } else if (err instanceof ApiError && err.status === 403 && err.code === MEMBERSHIP_INACTIVE_CODE) {
+          // Anggota dinonaktifkan Pengurus: semua tulis ditolak. Tampilkan pesan BE sekali (pagar toast ganda menggabung toast pemanggil
+          // yang berteks sama) dan segarkan sesi supaya Beranda masuk mode baca-saja tanpa harus login ulang.
+          toast.error(err.message);
+          if (startToken) refreshAfterForbidden(updateRef.current);
         } else if (err instanceof ApiError && err.status === 403 && startToken) refreshAfterForbidden(updateRef.current);
         throw err;
       }

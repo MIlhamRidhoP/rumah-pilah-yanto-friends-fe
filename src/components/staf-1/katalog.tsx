@@ -17,6 +17,7 @@ import { useApi } from '@/hooks/use-api';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { usePointRules } from '@/hooks/use-point-rules';
 import { ApiError } from '@/lib/api-client';
+import { PESAN_ANGKA_NEGATIF, PESAN_HARGA_NOL, saringBulat } from '@/lib/angka';
 import { CATALOG_CATEGORY_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { catalogCategoriesForFacilities, type CatalogScheduledPrice, type PaginatedData, type WasteCatalogItemSummary } from '@green-community/types';
@@ -112,14 +113,20 @@ function BarisKatalog1({ item, poinPerKg, onKlik }: { item: ItemKatalog; poinPer
   );
 }
 
-function Kolom1({ label, bantuan, children, htmlFor }: { label: string; bantuan?: string; children: React.ReactNode; htmlFor?: string }) {
+function Kolom1({ label, bantuan, galat, children, htmlFor }: { label: string; bantuan?: string; galat?: string | null; children: React.ReactNode; htmlFor?: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={htmlFor} className={kelasLabel1}>
         {label}
       </label>
       {children}
-      {bantuan ? <p className="text-sm text-tinta-500">{bantuan}</p> : null}
+      {galat ? (
+        <p role="alert" className="text-sm font-semibold text-bahaya-600">
+          {galat}
+        </p>
+      ) : bantuan ? (
+        <p className="text-sm text-tinta-500">{bantuan}</p>
+      ) : null}
     </div>
   );
 }
@@ -145,7 +152,19 @@ export function DaftarHargaStaf1() {
     enabled: !!komunitasId,
     retry: 1
   });
-  const semua = useMemo(() => daftar.data?.items ?? [], [daftar.data]);
+  // R-5: BE menyembunyikan jenis NONAKTIF (ARCHIVED) dari daftar bawaan; staf mengambilnya lewat ?status=ARCHIVED supaya tab Nonaktif dan
+  // layar detail (termasuk setelah menonaktifkan) menemukan jenisnya dan menawarkan "Aktifkan kembali". Hanya Pengurus yang membuka layar ini.
+  const daftarNonaktif = useQuery({
+    queryKey: ['waste-catalog', komunitasId, 'staf-1', 'nonaktif'],
+    queryFn: () => api<PaginatedData<ItemKatalog>>('/waste-catalog', { query: { komunitasId, status: 'ARCHIVED', pageSize: 100 } }),
+    enabled: !!komunitasId && pengurus,
+    retry: 1
+  });
+  const semua = useMemo(() => {
+    const aktif = daftar.data?.items ?? [];
+    const ids = new Set(aktif.map((i) => i.id));
+    return [...aktif, ...(daftarNonaktif.data?.items ?? []).filter((i) => !ids.has(i.id))];
+  }, [daftar.data, daftarNonaktif.data]);
   const aktifSemua = useMemo(() => semua.filter((i) => i.status !== 'ARCHIVED'), [semua]);
   const nonaktifSemua = useMemo(() => semua.filter((i) => i.status === 'ARCHIVED'), [semua]);
   const kategoriDimiliki = useMemo(() => KATEGORI_URUT.filter((k) => semua.some((i) => i.category === k)), [semua]);
@@ -157,12 +176,22 @@ export function DaftarHargaStaf1() {
   const [galat, setGalat] = useState<string | null>(null);
   const [sheetHarga, setSheetHarga] = useState(false);
   const [hargaBaru, setHargaBaru] = useState('');
+  const [minusHargaBaru, setMinusHargaBaru] = useState(false);
   const [berlakuMulai, setBerlakuMulai] = useState(tanggalLokal1());
   const [konfirmasi, setKonfirmasi] = useState<null | 'nonaktif' | 'aktif' | 'hapus' | 'batal-jadwal'>(null);
   const [form, setForm] = useState({ sku: '', name: '', category: '', uom: 'KG', currentPrice: '' });
+  const [minusHargaAwal, setMinusHargaAwal] = useState(false);
 
   const sasaranId = layar.nama === 'detail' || layar.nama === 'riwayat' ? layar.id : layar.nama === 'form' ? layar.id : undefined;
-  const sasaran = sasaranId ? semua.find((i) => i.id === sasaranId) : undefined;
+  const sasaranDariDaftar = sasaranId ? semua.find((i) => i.id === sasaranId) : undefined;
+  // R-5: bila jenis belum ada di kedua daftar (mis. baru dinonaktifkan, daftar belum dimuat ulang), ambil langsung GET /waste-catalog/:id.
+  const sasaranLangsung = useQuery({
+    queryKey: ['waste-catalog', komunitasId, 'staf-1', 'item', sasaranId],
+    queryFn: () => api<ItemKatalog>(`/waste-catalog/${sasaranId}`),
+    enabled: !!sasaranId && pengurus && !sasaranDariDaftar && !daftar.isLoading && !daftarNonaktif.isLoading,
+    retry: false
+  });
+  const sasaran = sasaranDariDaftar ?? sasaranLangsung.data;
 
   const timeline = useQuery({
     queryKey: ['waste-catalog-riwayat-staf-1', sasaranId],
@@ -344,7 +373,9 @@ export function DaftarHargaStaf1() {
   if (pengurus && layar.nama === 'form') {
     const ubah = !!layar.id && !!sasaran;
     const hargaAwal = form.currentPrice ? Number(form.currentPrice) : undefined;
-    const siap = ubah ? form.name.trim().length > 0 && !!form.category : form.sku.trim().length > 0 && form.name.trim().length > 0 && !!form.category;
+    // M6: harga yang diisi harus lebih dari Rp 0 (BE menolak 0; kosongkan bila belum ada harga).
+    const hargaAwalNol = !!form.currentPrice && Number(form.currentPrice) < 1;
+    const siap = !hargaAwalNol && (ubah ? form.name.trim().length > 0 && !!form.category : form.sku.trim().length > 0 && form.name.trim().length > 0 && !!form.category);
     const sibuk = buat.isPending || ubahItem.isPending;
     const pilihanKategori = ubah && sasaran && !kategoriBuat.includes(sasaran.category) ? [sasaran.category, ...kategoriBuat] : kategoriBuat;
     return (
@@ -398,12 +429,16 @@ export function DaftarHargaStaf1() {
                   ))}
                 </div>
               </div>
-              <Kolom1 label={`Harga awal per ${form.uom === 'PCS' ? 'pcs' : 'kg'} (boleh dikosongkan)`} htmlFor="harga-awal" bantuan="Tanpa harga, jenis menunggu harga dan belum bisa dipilih di Catat setoran.">
+              <Kolom1 label={`Harga awal per ${form.uom === 'PCS' ? 'pcs' : 'kg'} (boleh dikosongkan)`} htmlFor="harga-awal" galat={minusHargaAwal ? PESAN_ANGKA_NEGATIF : hargaAwalNol ? PESAN_HARGA_NOL : null} bantuan="Tanpa harga, jenis menunggu harga dan belum bisa dipilih di Catat setoran.">
                 <input
                   id="harga-awal"
                   inputMode="numeric"
                   value={form.currentPrice ? rupiah1(Number(form.currentPrice)) : ''}
-                  onChange={(e) => setForm((s) => ({ ...s, currentPrice: e.target.value.replace(/\D/g, '') }))}
+                  onChange={(e) => {
+                    const h = saringBulat(e.target.value);
+                    setMinusHargaAwal(h.negatif);
+                    setForm((s) => ({ ...s, currentPrice: h.nilai }));
+                  }}
                   placeholder="Rp 0"
                   className={kelasIsian1}
                 />
@@ -447,7 +482,7 @@ export function DaftarHargaStaf1() {
         <div>
           <AppBarDetail1 judul="Detail jenis" onKembali={kembaliKeDaftar} />
           <div className="px-4">
-            {daftar.isLoading ? <MemuatBaris1 jumlah={2} tinggi={110} label="Memuat jenis" /> : <KeadaanKosong1 judul="Jenis tidak ditemukan" keterangan="Jenis ini mungkin sudah dihapus." aksi={<Tombol1 onClick={kembaliKeDaftar}>Kembali ke daftar</Tombol1>} />}
+            {daftar.isLoading || daftarNonaktif.isLoading || sasaranLangsung.isLoading ? <MemuatBaris1 jumlah={2} tinggi={110} label="Memuat jenis" /> : <KeadaanKosong1 judul="Jenis tidak ditemukan" keterangan="Jenis ini mungkin sudah dihapus." aksi={<Tombol1 onClick={kembaliKeDaftar}>Kembali ke daftar</Tombol1>} />}
           </div>
         </div>
       );
@@ -459,6 +494,7 @@ export function DaftarHargaStaf1() {
     const bolehHapus = sasaran.usageCount === 0;
     const mulaiBerlaku = timeline.data?.items[0]?.effectiveDate;
     const angkaBaru = Number(hargaBaru);
+    const hargaBaruNol = hargaBaru !== '' && angkaBaru < 1;
     const selisih = punyaHarga ? angkaBaru - Number(sasaran.currentPrice) : 0;
     const hariIni = tanggalLokal1();
     const masaDepan = berlakuMulai > hariIni;
@@ -562,8 +598,12 @@ export function DaftarHargaStaf1() {
               <span className="font-bold text-tinta-900">{hargaTeks(sasaran)}</span>
             </div>
           ) : null}
-          <Kolom1 label={`Harga baru per ${sasaran.uom === 'PCS' ? 'pcs' : 'kg'}`} htmlFor="harga-baru">
-            <input id="harga-baru" inputMode="numeric" value={hargaBaru ? rupiah1(angkaBaru) : ''} onChange={(e) => setHargaBaru(e.target.value.replace(/\D/g, ''))} placeholder="Rp 0" className={kelasIsian1} />
+          <Kolom1 label={`Harga baru per ${sasaran.uom === 'PCS' ? 'pcs' : 'kg'}`} htmlFor="harga-baru" galat={minusHargaBaru ? PESAN_ANGKA_NEGATIF : hargaBaruNol ? PESAN_HARGA_NOL : null}>
+            <input id="harga-baru" inputMode="numeric" value={hargaBaru ? rupiah1(angkaBaru) : ''} onChange={(e) => {
+              const h = saringBulat(e.target.value);
+              setMinusHargaBaru(h.negatif);
+              setHargaBaru(h.nilai);
+            }} placeholder="Rp 0" className={kelasIsian1} />
           </Kolom1>
           <Kolom1 label="Berlaku mulai" htmlFor="berlaku-mulai" bantuan="Setoran ditimbang sebelum tanggal ini tetap memakai harga lama.">
             <input id="berlaku-mulai" type="date" value={berlakuMulai} min={hariIni} max={batasAtas} onChange={(e) => setBerlakuMulai(e.target.value)} className={kelasIsian1} />
@@ -584,7 +624,7 @@ export function DaftarHargaStaf1() {
             <Tombol1 varian="garis" className="flex-1 px-4" onClick={() => setSheetHarga(false)}>
               Batal
             </Tombol1>
-            <Tombol1 className="flex-1 px-4" disabled={!hargaBaru || !tanggalValid || ubahHarga.isPending} onClick={() => ubahHarga.mutate({ id: sasaran.id, price: Number(hargaBaru), ...(masaDepan ? { effectiveFrom: berlakuMulai } : {}) })}>
+            <Tombol1 className="flex-1 px-4" disabled={!hargaBaru || hargaBaruNol || !tanggalValid || ubahHarga.isPending} onClick={() => ubahHarga.mutate({ id: sasaran.id, price: Number(hargaBaru), ...(masaDepan ? { effectiveFrom: berlakuMulai } : {}) })}>
               {ubahHarga.isPending ? 'Menyimpan...' : masaDepan ? 'Jadwalkan harga' : 'Simpan harga'}
             </Tombol1>
           </div>

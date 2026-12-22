@@ -6,23 +6,24 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { AlertTriangle, Trash2 } from 'lucide-react';
-import { AppBarDetail1, rupiah1 } from '@/components/anggota-1/umum';
+import { AppBarDetail1, DialogBahaya1, rupiah1 } from '@/components/anggota-1/umum';
 import { Banner1, IlustrasiDaun1, KeadaanGagal1, KeadaanKosong1, MemuatBaris1, Tombol1 } from '@/components/pwa-1/elemen';
 import { QtyStepper } from '@/components/pasar/qty-stepper';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useCreateOrder, useMarketLookup } from '@/hooks/use-market';
 import { ApiError } from '@/lib/api-client';
 import { clearSubmitKey, MAX_CART_QTY, submitKeyFor, useCart } from '@/lib/market-cart';
-import { useConfirm } from '@/components/ui/confirm-dialog';
 import type { MarketProductSummary } from '@green-community/types';
+import { LayarTulisDimatikan1 } from '@/components/anggota-1/nonaktif';
+import { buatKunciIdempoten } from '@/lib/catat-setoran';
 
 const NOTE_MAX = 300;
 
-const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2, 12)}`);
+const newKey = buatKunciIdempoten;
 
-export default function KeranjangPage() {
+function KeranjangPageIsi() {
   const router = useRouter();
-  const confirm = useConfirm();
+  const [kosongkanBuka, setKosongkanBuka] = useState(false);
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const { memberships } = useActiveMembership();
@@ -136,7 +137,7 @@ export default function KeranjangPage() {
               {overStock && p ? <p role="alert" className="rounded-r1-12 bg-bahaya-100 p-2 text-sm font-bold text-bahaya-600">Stok tersisa {p.stock} {item.unit}. Kurangi jumlahnya.</p> : null}
               {!unavailable && !soldOut ? (
                 <div className="flex items-center justify-between gap-3">
-                  <QtyStepper r1 value={item.qty} onChange={(n) => setQty(item.productId, n)} max={Math.min(MAX_CART_QTY, p?.stock ?? MAX_CART_QTY)} label={item.name} />
+                  <QtyStepper value={item.qty} onChange={(n) => setQty(item.productId, n)} max={Math.min(MAX_CART_QTY, p?.stock ?? MAX_CART_QTY)} label={item.name} />
                   <span className="text-lg font-bold text-hutan-700">{rupiah1(price * item.qty)}</span>
                 </div>
               ) : null}
@@ -173,15 +174,29 @@ export default function KeranjangPage() {
           <Tombol1
             varian="teks"
             disabled={createOrder.isPending}
-            onClick={async () => {
-              const { confirmed } = await confirm({ title: 'Kosongkan keranjang?', description: 'Semua produk di keranjang akan dihapus.', confirmLabel: 'Kosongkan', destructive: true });
-              if (confirmed) clear();
-            }}
+            onClick={() => setKosongkanBuka(true)}
           >
             Kosongkan keranjang
           </Tombol1>
+          <DialogBahaya1
+            buka={kosongkanBuka}
+            onTutup={() => setKosongkanBuka(false)}
+            judul="Kosongkan keranjang?"
+            isi="Semua produk di keranjang akan dihapus."
+            labelYa="Kosongkan"
+            onYa={() => {
+              clear();
+              setKosongkanBuka(false);
+            }}
+          />
         </div>
       )}
     </div>
   );
+}
+
+/** Mode baca-saja (anggota nonaktif): halaman tulis diganti keterangan. Pembungkus ini menjaga jumlah hook komponen asli tetap. */
+export default function KeranjangPage() {
+  const { bacaSaja } = useActiveMembership();
+  return bacaSaja ? <LayarTulisDimatikan1 judul="Keranjang" /> : <KeranjangPageIsi />;
 }

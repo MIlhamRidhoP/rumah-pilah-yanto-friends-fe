@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '@/hooks/use-api';
 import { formatDate, formatNumber } from '@/lib/format';
+import { enumAtauKosong } from '@/lib/query-aman';
 import { GLOBAL_ROLE_LABEL, KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import {
   BarFilter,
@@ -122,8 +123,8 @@ function Pengguna() {
   const [ubahProfil, setUbahProfil] = useState<UserSummary | null>(null);
   const [ubahWilayah, setUbahWilayah] = useState<UserSummary | null>(null);
 
-  const roleFilter = peran === SEMUA ? undefined : peran;
-  const statusFilter = statusAkun === SEMUA ? undefined : statusAkun;
+  const roleFilter = enumAtauKosong(peran, ['ADMIN', 'PENGURUS', 'PETUGAS', 'ANGGOTA'] as const);
+  const statusFilter = enumAtauKosong(statusAkun, ['ACTIVE', 'INACTIVE', 'SUSPENDED'] as const);
   const urut = tabel.urut && (tabel.urut.kolom === 'name' || tabel.urut.kolom === 'status') ? tabel.urut : null;
 
   const daftar = useQuery({

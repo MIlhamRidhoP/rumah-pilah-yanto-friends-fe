@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';
 import { Tombol1 } from './elemen';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /** Sheet / Bawah (node 37881): putih, radius atas 28, padding 12/24/32, gap 12, pegangan 44x5 krem/200; lapisan gelap tinta/900 alfa 0,45. */
 export function SheetBawah1({ buka, onTutup, judul, deskripsi, judulTersembunyi, rapat, children }: { buka: boolean; onTutup: () => void; judul: string; deskripsi?: string; /** Judul hanya untuk pembaca layar (Pengurus 1.0 node 82680: nama ada di dalam kartu rincian). */ judulTersembunyi?: boolean; /** Sheet / Aksi risiko (Pengurus 1.0 101643): padding 12/16/24, isi 358 lebar. */ rapat?: boolean; children: React.ReactNode }) {
@@ -11,7 +12,7 @@ export function SheetBawah1({ buka, onTutup, judul, deskripsi, judulTersembunyi,
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-lapisan" />
-        <DialogPrimitive.Content
+        <IsiDialog
           className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto [&>*]:shrink-0 overscroll-contain rounded-t-r1-28 bg-kartu pt-3 font-r1 text-tinta-900 focus-visible:outline-none"
           style={{ paddingInline: rapat ? 16 : 24, paddingBottom: `calc(${rapat ? '1.5rem' : '2rem'} + env(safe-area-inset-bottom))` }}
         >
@@ -19,7 +20,7 @@ export function SheetBawah1({ buka, onTutup, judul, deskripsi, judulTersembunyi,
           <DialogPrimitive.Title className={cn('text-center text-xl font-bold leading-6 text-tinta-900', judulTersembunyi && 'sr-only')}>{judul}</DialogPrimitive.Title>
           {deskripsi ? <DialogPrimitive.Description className="text-center text-sm text-tinta-500">{deskripsi}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">{judul}</DialogPrimitive.Description>}
           {children}
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
@@ -27,6 +28,21 @@ export function SheetBawah1({ buka, onTutup, judul, deskripsi, judulTersembunyi,
 
 const kelasDialog =
   'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[342px] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-r1-24 bg-kartu p-6 font-r1 text-tinta-900 shadow-r1-dialog focus-visible:outline-none';
+
+/**
+ * Aktivasi ganda tombol aksi (klik ganda, Enter + klik) dalam jendela singkat dijatuhkan. Dialog baru tertutup setelah permintaan selesai, jadi
+ * klik kedua lolos; permintaan tulis identik digabung `dedupeWrite`, tetapi dua pemanggil sama-sama menjalankan toast sukses (audit N6).
+ */
+const JENDELA_AKTIVASI_MS = 800;
+function useSekaliAktif(): (aksi: () => void) => void {
+  const terakhir = React.useRef(0);
+  return React.useCallback((aksi: () => void) => {
+    const kini = Date.now();
+    if (kini - terakhir.current < JENDELA_AKTIVASI_MS) return;
+    terakhir.current = kini;
+    aksi();
+  }, []);
+}
 
 /** Dialog konfirmasi (node 28227 dan 95569): judul 20/700 tengah, isi 14, tombol utama di atas "Kembali". */
 export function DialogKonfirmasi1({
@@ -54,11 +70,13 @@ export function DialogKonfirmasi1({
   /** Tombol aksi merah penuh (Dialog / Konfirmasi Sejajar, Aksi=Danger: Pengurus 1.0 89491). */
   aksiBahaya?: boolean;
 }) {
+  const sekali = useSekaliAktif();
+  const ya = () => sekali(onYa);
   return (
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className={cn(kelasDialog, 'z-[60]')}>
+        <IsiDialog className={cn(kelasDialog, 'z-[60]')}>
           <DialogPrimitive.Title className="text-center text-xl font-bold leading-6">{judul}</DialogPrimitive.Title>
           <DialogPrimitive.Description asChild>
             <div className="text-center text-sm text-tinta-700">{isi}</div>
@@ -71,7 +89,7 @@ export function DialogKonfirmasi1({
               <Tombol1
                 varian={aksiBahaya ? 'bahaya' : 'primer'}
                 disabled={sibuk}
-                onClick={onYa}
+                onClick={ya}
                 className={cn('h-12 flex-1 px-4', aksiBahaya && 'border-bahaya-600 bg-bahaya-600 text-white hover:bg-bahaya-600')}
               >
                 {labelYa}
@@ -79,7 +97,7 @@ export function DialogKonfirmasi1({
             </div>
           ) : (
             <>
-              <Tombol1 disabled={sibuk} onClick={onYa} className="mt-2">
+              <Tombol1 disabled={sibuk} onClick={ya} className="mt-2">
                 {labelYa}
               </Tombol1>
               <Tombol1 varian="garis" onClick={onTutup}>
@@ -87,7 +105,7 @@ export function DialogKonfirmasi1({
               </Tombol1>
             </>
           )}
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
@@ -131,13 +149,14 @@ export function DialogAlasan1({
       setDisentuh(false);
     }
   }, [buka]);
+  const sekali = useSekaliAktif();
   const kosong = alasan.trim().length === 0;
   const galat = disentuh && kosong;
   return (
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className={cn(kelasDialog, 'z-[60]')}>
+        <IsiDialog className={cn(kelasDialog, 'z-[60]')}>
           <DialogPrimitive.Title className="text-xl font-bold leading-6">{judul}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="text-sm text-tinta-500">{isi}</DialogPrimitive.Description>
           <label htmlFor="alasan-tolak-1" className="text-sm font-bold text-tinta-900">
@@ -169,7 +188,7 @@ export function DialogAlasan1({
             <Tombol1
               varian="bahaya"
               disabled={sibuk || kosong}
-              onClick={() => onKirim(alasan.trim())}
+              onClick={() => sekali(() => onKirim(alasan.trim()))}
               // Nonaktif sampai alasan terisi; ketukan saat kosong menampilkan galat (frame "Tolak alasan kosong").
               onClickCapture={() => {
                 if (kosong) setDisentuh(true);
@@ -179,7 +198,7 @@ export function DialogAlasan1({
               {labelAksi}
             </Tombol1>
           </div>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

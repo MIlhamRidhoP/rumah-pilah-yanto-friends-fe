@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Lencana, Tombol, PanelDetail } from '@/components/admin-1';
 import { LABEL_RISIKO, VARIAN_RISIKO, alasanDiff, olehAdmin, pasanganSebelumSesudah, risikoAksi } from './risiko';
 import { labelAksi, labelObjek, waktuWib } from './label';
+import { labelKunciData, labelNilaiData } from '@/lib/label-mentah';
 
 export interface Peristiwa {
   id: string;
@@ -20,15 +21,17 @@ export interface Peristiwa {
 
 const SAMAR = '[DISEMBUNYIKAN]';
 
-function Nilai({ nilai }: { nilai: unknown }) {
+function Nilai({ nilai, kunci }: { nilai: unknown; kunci?: string }) {
   if (nilai === null || nilai === undefined) return <span className="text-tinta-700">kosong</span>;
   if (typeof nilai === 'boolean') return <>{nilai ? 'ya' : 'tidak'}</>;
   if (nilai === SAMAR) return <span className="italic text-tinta-700">disembunyikan</span>;
+  // R-3: enum mentah (PENDING, OLAHAN, ...) tampil sebagai label Indonesia.
+  if (typeof nilai === 'string') return <>{labelNilaiData(kunci, nilai)}</>;
   return <>{String(nilai)}</>;
 }
 
-/** Perubahan data sebagai daftar kunci dan nilai; objek bersarang menjorok. Kunci tampil seperti dicatat BE. */
-function PohonDiff({ nilai }: { nilai: unknown }) {
+/** Perubahan data sebagai daftar kunci dan nilai; objek bersarang menjorok. Kunci dan enum dipetakan ke label Indonesia (R-3). */
+function PohonDiff({ nilai, kunci }: { nilai: unknown; kunci?: string }) {
   if (Array.isArray(nilai)) {
     if (nilai.length === 0) return <span className="text-tinta-700">kosong</span>;
     return (
@@ -39,7 +42,7 @@ function PohonDiff({ nilai }: { nilai: unknown }) {
               –
             </span>
             <div className="min-w-0">
-              <PohonDiff nilai={v} />
+              <PohonDiff nilai={v} kunci={kunci} />
             </div>
           </li>
         ))}
@@ -55,9 +58,9 @@ function PohonDiff({ nilai }: { nilai: unknown }) {
           const anak = v !== null && typeof v === 'object';
           return (
             <div key={k} className={anak ? 'flex flex-col' : 'flex flex-wrap gap-x-2'}>
-              <dt className="break-all text-xs font-semibold text-tinta-700">{k}</dt>
+              <dt className="break-all text-xs font-semibold text-tinta-700">{labelKunciData(k)}</dt>
               <dd className={anak ? 'ml-3 border-l border-krem-200 pl-2' : 'min-w-0 break-words text-xs text-tinta-900'}>
-                {anak ? <PohonDiff nilai={v} /> : <Nilai nilai={v} />}
+                {anak ? <PohonDiff nilai={v} kunci={k} /> : <Nilai nilai={v} kunci={k} />}
               </dd>
             </div>
           );
@@ -67,7 +70,7 @@ function PohonDiff({ nilai }: { nilai: unknown }) {
   }
   return (
     <span className="break-words text-xs text-tinta-900">
-      <Nilai nilai={nilai} />
+      <Nilai nilai={nilai} kunci={kunci} />
     </span>
   );
 }
@@ -78,17 +81,17 @@ function BarisSebelumSesudah({ pasangan }: { pasangan: { kunci: string; dari: un
     <ul className="flex flex-col gap-1" aria-label="Sebelum dan sesudah">
       {pasangan.map((x) => (
         <li key={x.kunci} className="flex flex-col gap-1">
-          <p className="break-all text-xs font-semibold text-tinta-700">{x.kunci}</p>
+          <p className="break-all text-xs font-semibold text-tinta-700">{labelKunciData(x.kunci)}</p>
           <p className="flex items-center gap-2 rounded-r1-12 bg-bahaya-100 px-2 py-1.5 text-xs">
             <span className="shrink-0 font-semibold text-bahaya-600">Sebelum</span>
             <span className="break-all text-bahaya-600 line-through">
-              <Nilai nilai={x.dari} />
+              <Nilai nilai={x.dari} kunci={x.kunci} />
             </span>
           </p>
           <p className="flex items-center gap-2 rounded-r1-12 bg-daun-100 px-2 py-1.5 text-xs">
             <span className="shrink-0 font-semibold text-hutan-900">Sesudah</span>
             <span className="break-all font-semibold text-tinta-900">
-              <Nilai nilai={x.ke} />
+              <Nilai nilai={x.ke} kunci={x.kunci} />
             </span>
           </p>
         </li>

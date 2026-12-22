@@ -17,6 +17,7 @@ import { cn, displayName, initialsOf } from '@/lib/utils';
 import { formatNumber } from '@/lib/format';
 import { galatBatasPencairan, PESAN_DITANGGUHKAN, petunjukBatasPencairan } from '@/lib/batas-pencairan';
 import { useDaftarAnggota, useIdPenggunaSaya, type BarisAnggota } from './anggota';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /*
  * Catat penarikan versi PENGURUS (Pengurus 1.0 section 7, id 82583): Pilih anggota 90346, Poin saja tidak tersedia 91237, Belum ada anggota 92534,
@@ -118,7 +119,7 @@ function DialogCatat1({ buka, onTutup, isi, onYa, sibuk }: { buka: boolean; onTu
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o && !sibuk ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content onInteractOutside={(e) => e.preventDefault()} className={cn(kelasDialog, 'z-[60] items-center text-center')}>
+        <IsiDialog onInteractOutside={(e) => e.preventDefault()} className={cn(kelasDialog, 'z-[60] items-center text-center')}>
           <DialogPrimitive.Title className="text-xl font-bold leading-6">Catat penarikan?</DialogPrimitive.Title>
           <DialogPrimitive.Description className="text-sm text-tinta-500">{isi}</DialogPrimitive.Description>
           <div className="flex w-full gap-3 pt-1">
@@ -129,7 +130,7 @@ function DialogCatat1({ buka, onTutup, isi, onYa, sibuk }: { buka: boolean; onTu
               {sibuk ? 'Mencatat…' : 'Ya, catat'}
             </Tombol1>
           </div>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
@@ -308,7 +309,9 @@ export function CatatPenarikanPengurus1({ anggotaAwal }: { anggotaAwal?: string 
     const kata = kataCari.trim().toLowerCase();
     // Bila BE menyertakan saldo per baris, anggota bersaldo nol disembunyikan ("Belum ada anggota dengan saldo"); tanpa itu semua anggota aktif tampil.
     const adaSaldoDiBaris = anggotaAktif.some((m) => typeof m.balance === 'number');
-    const kandidat = adaSaldoDiBaris ? anggotaAktif.filter((m) => (m.balance ?? 0) > 0 || m.user.id === idSaya) : anggotaAktif;
+    // L17/T11: pencatat tidak ditawarkan menarik atas namanya sendiri (BE menolak), jadi diri sendiri tidak masuk daftar pilihan.
+    const tanpaSaya = anggotaAktif.filter((m) => m.user.id !== idSaya);
+    const kandidat = adaSaldoDiBaris ? tanpaSaya.filter((m) => (m.balance ?? 0) > 0) : tanpaSaya;
     const cocok = kandidat.filter((m) => !kata || m.user.name.toLowerCase().includes(kata) || (m.memberCode ?? '').toLowerCase().includes(kata) || (m.rtRw ?? '').toLowerCase().includes(kata));
     return (
       <>

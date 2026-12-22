@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '@/hooks/use-api';
 import { formatNumber, formatRupiah } from '@/lib/format';
+import { LABEL_KATEGORI_PRODUK } from '@/lib/label-mentah';
 import { DialogAlasanAdmin, KotakDampak, Lencana, PanelSamping, Tombol, tampilkanToastBerhasil } from '@/components/admin-1';
 import { pesanGalat, tanggalSingkat, waktuLengkap } from '../event/data';
 import {
@@ -198,7 +199,7 @@ export function PanelProduk({ produk, onTutup, navigasi }: { produk: ProdukAdmin
               <Baris label="Stok">
                 {formatNumber(p.stock)} {p.unit}
               </Baris>
-              <Baris label="Kategori">{p.category}</Baris>
+              <Baris label="Kategori">{LABEL_KATEGORI_PRODUK[p.category] ?? p.category}</Baris>
               <Baris label="Pemilik">{p.ownerType === 'ANGGOTA' ? `Anggota: ${p.ownerName ?? '—'}` : `Komunitas: ${p.komunitasName}`}</Baris>
               <Baris label="Sumber">{p.fromProcessing ? 'Hasil olahan' : 'Bukan hasil olahan'}</Baris>
               <Baris label="Diperbarui">{tanggalSingkat(p.updatedAt)}</Baris>

@@ -3,12 +3,13 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
-import type { SaleChannel, SaleEntry, SaleStockItem } from '@green-community/types';
+import type { CreateSaleInput, SaleChannel, SaleEntry, SaleStockItem } from '@green-community/types';
 import { AksiBawah1, Banner1, BarisRincian1, Chip1, DialogKonfirmasi1, KartuHasil1, KeadaanGagal1, KeadaanKosong1, LangkahCatat1, LencanaKode1, Tombol1 } from '@/components/pwa-1';
 import { AppBarDetail1 } from '@/components/anggota-1/umum';
 import { useCatatPenjualan, useSaranPembeli, useStokPenjualan } from '@/hooks/use-penjualan';
 import { tanggalWib } from '@/hooks/use-olahan';
 import { ApiError } from '@/lib/api-client';
+import { buatKunciIdempoten } from '@/lib/catat-setoran';
 import { cn } from '@/lib/utils';
 import { KartuBedaSetoranBank1, TautanBedaSetoranBank1 } from './penjualan-beda';
 import { kg2, labelJalur1, MemuatPenjualan1, rp1, tanggalPanjang1, TanpaHakPenjualan1, useHakPenjualan1 } from './penjualan';
@@ -226,6 +227,8 @@ function daftarNama(baris: BarisJual[]): string {
 interface GalatSimpan {
   pesan: string;
   jaringan: boolean;
+  /** Penjualan yang sudah tersimpan dari kiriman sebelumnya (isian diubah sesudahnya). */
+  saleId?: string;
 }
 
 /** Catat penjualan, empat langkah lalu hasil. Hanya Pengurus (Petugas dan Anggota: Tanpa hak). */
@@ -247,6 +250,10 @@ export function CatatPenjualan1() {
   const [galat, setGalat] = React.useState<GalatSimpan | null>(null);
   const [bedaBuka, setBedaBuka] = React.useState(false);
   const [hasil, setHasil] = React.useState<{ penjualan: SaleEntry; stokSebelum: Record<string, number> } | null>(null);
+
+  // Kunci idempoten per penjualan, dan isi kiriman terakhir yang belum ada jawabannya: "Coba lagi" tidak mencatat penjualan kedua.
+  const kunciRef = React.useRef('');
+  const tertundaRef = React.useRef<CreateSaleInput | null>(null);
 
   const saran = useSaranPembeli(jalur);
   const sibuk = simpan.isPending;
@@ -302,24 +309,37 @@ export function CatatPenjualan1() {
   }
 
   function kirim() {
-    if (!jalur || !semuaLengkap || namaPembeli === '') return;
+    const note = catatan.trim();
+    // Kiriman yang belum ada jawabannya dikirim apa adanya: stok di layar mungkin sudah berkurang oleh kiriman itu sendiri.
+    const tertunda = galat?.jaringan ? tertundaRef.current : null;
+    if (!tertunda && (!jalur || !semuaLengkap || namaPembeli === '')) return;
+    if (!kunciRef.current) kunciRef.current = buatKunciIdempoten();
+    const isi: CreateSaleInput = {
+      ...(tertunda ?? {
+        channel: jalur!,
+        buyerName: namaPembeli,
+        soldAt: hariIni,
+        lines: baris.map((b) => ({ itemId: b.item.itemId, quantityKg: b.berat, pricePerKg: b.harga }))
+      }),
+      note: note || undefined,
+      clientRequestId: kunciRef.current
+    };
     setGalat(null);
     const stokSebelum: Record<string, number> = {};
     for (const b of baris) stokSebelum[b.item.itemId] = b.item.stokKg;
     simpan.mutate(
-      {
-        channel: jalur,
-        buyerName: namaPembeli,
-        soldAt: hariIni,
-        ...(catatan.trim() ? { note: catatan.trim() } : {}),
-        lines: baris.map((b) => ({ itemId: b.item.itemId, quantityKg: b.berat, pricePerKg: b.harga }))
-      },
+      isi,
       {
         onSuccess: (penjualan) => setHasil({ penjualan, stokSebelum }),
         onError: (err) => {
           const status = err instanceof ApiError ? err.status : 0;
           const jaringan = status === 0 || status >= 500;
-          setGalat({ jaringan, pesan: err instanceof ApiError ? err.message : 'Penjualan gagal disimpan. Periksa koneksi lalu coba lagi.' });
+          const saleId = err instanceof ApiError && err.code === 'PENJUALAN_SUDAH_TERCATAT' ? (err.data as { saleId: string }).saleId : undefined;
+          tertundaRef.current = jaringan ? isi : null;
+          // 409 lain: penjualan berkunci ini sudah dibatalkan, jadi kiriman berikutnya adalah penjualan baru.
+          if (status === 409 && !saleId) kunciRef.current = '';
+          setGalat({ jaringan, saleId, pesan: err instanceof ApiError ? err.message : 'Penjualan gagal disimpan. Periksa koneksi lalu coba lagi.' });
+          if (jaringan) return;
           // Stok mungkin berubah (setoran dikoreksi, penjualan lain): segarkan supaya langkah 3 menampilkan angka terbaru.
           void stok.refetch();
         }
@@ -563,9 +583,9 @@ export function CatatPenjualan1() {
       <div className="flex flex-col gap-3 px-4 pb-4 pt-4">
         {sibuk ? <Banner1 varian="info">Menyimpan penjualan. Mohon tunggu dan jangan tutup layar ini.</Banner1> : null}
         {galat && !sibuk ? (
-          <Banner1 varian="galat" judul="Penjualan belum tersimpan">
+          <Banner1 varian="galat" judul={galat.jaringan ? 'Belum ada jawaban server' : galat.saleId ? 'Perubahan belum tersimpan' : 'Penjualan belum tersimpan'}>
             {galat.pesan}
-            {galat.jaringan ? ' Cek daftar penjualan dulu: penjualan mungkin sudah tersimpan.' : ''}
+            {galat.jaringan ? ' Tekan Coba lagi untuk memastikan; penjualan yang sama tidak dicatat dua kali.' : ''}
           </Banner1>
         ) : null}
         <h2 className="text-base font-bold leading-[19px] text-tinta-900">Periksa sebelum menyimpan</h2>
@@ -588,7 +608,9 @@ export function CatatPenjualan1() {
       </div>
       {bilah(
         { label: 'Kembali', onKlik: mundur, nonaktif: sibuk },
-        galat && !sibuk ? { label: 'Coba lagi', onKlik: kirim } : { label: sibuk ? 'Menyimpan...' : 'Simpan penjualan', onKlik: () => setKonfirmasi(true), nonaktif: sibuk }
+        galat?.saleId
+          ? { label: 'Lihat penjualan', onKlik: () => router.push(`/app/penjualan/${galat.saleId}`) }
+          : galat && !sibuk ? { label: 'Coba lagi', onKlik: kirim } : { label: sibuk ? 'Menyimpan...' : 'Simpan penjualan', onKlik: () => setKonfirmasi(true), nonaktif: sibuk }
       )}
       <DialogKonfirmasi1
         buka={konfirmasi}

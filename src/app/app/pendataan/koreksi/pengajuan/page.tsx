@@ -11,6 +11,7 @@ import {
   DialogAlasan1,
   DialogKonfirmasi1,
   KeadaanGagal1,
+  KartuPerubahan1,
   KeadaanKosong1,
   Lencana1,
   MemuatBaris1,
@@ -20,11 +21,14 @@ import {
 } from '@/components/pwa-1';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
+import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
+import { showsRupiah } from '@/components/payout/cash-payout-row';
 import { ApiError } from '@/lib/api-client';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { invalidateDomains, WAITING_POLL_MS } from '@/lib/query-keys';
 import type { CorrectionRequestListResponse, CorrectionRequestStatus, CorrectionRequestView } from '@green-community/types';
-import { kg2, rp } from '../[id]/pratinjau';
+import { barisDampakKoreksi, kg2, rp, type PratinjauKoreksi } from '../[id]/pratinjau';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /*
  * Pengajuan koreksi (koreksi bertingkat, keputusan pemilik 9 Des 2026).
@@ -36,6 +40,8 @@ import { kg2, rp } from '../[id]/pratinjau';
 
 const ALASAN_MAKS = 300;
 const UKURAN_HALAMAN = 20;
+/** BE menolak pageSize > 100 (400): "Muat lebih banyak" berhenti di batas ini. */
+const UKURAN_MAKS = 100;
 
 const LABEL_STATUS: Record<CorrectionRequestStatus, string> = {
   PENDING: 'Menunggu',
@@ -66,9 +72,13 @@ export default function PengajuanKoreksiPage() {
   const router = useRouter();
   const api = useApi();
   const queryClient = useQueryClient();
-  const { data: session, status: sessionStatus } = useSession();
+  const { data: session } = useSession();
+  const sessionStatus = useStatusSesiStabil();
   const { membership } = useActiveMembership();
   const komunitasId = membership?.komunitasId;
+  // R-6: komunitas mode poin saja tidak menampilkan nilai rupiah setoran; mode yang belum termuat dianggap tanpa rupiah.
+  const { data: komunitasInfo } = useKomunitasDetail(komunitasId);
+  const tampilRupiah = showsRupiah(komunitasInfo?.rewardDisplay);
   const peran = membership?.role;
   const pengurus = peran === 'PENGURUS';
   const staf = pengurus || peran === 'PETUGAS';
@@ -105,6 +115,16 @@ export default function PengajuanKoreksiPage() {
     setInfo(null);
     setGalat(err instanceof ApiError ? err.message : cadangan);
   };
+
+  // L9: dialog setujui menampilkan dampak (nilai, poin, saldo) dari pratinjau yang sama dengan koreksi langsung. Hanya Pengurus yang boleh memanggilnya.
+  const pratinjauSetuju = useQuery({
+    queryKey: ['koreksi-pratinjau-setuju', setujui?.id],
+    queryFn: () => api<PratinjauKoreksi>(`/waste-transactions/${setujui?.wasteTransactionId}/correct/preview`, { method: 'POST', body: setujui?.payload }),
+    enabled: !!setujui && pengurus,
+    retry: false,
+    staleTime: 0
+  });
+  const pSetuju = pratinjauSetuju.data;
 
   const setujuiMut = useMutation({
     mutationFn: (id: string) => api<CorrectionRequestView>(`/correction-requests/${id}/approve`, { method: 'POST' }),
@@ -230,7 +250,7 @@ export default function PengajuanKoreksiPage() {
                   </BarisRincian1>
                 ) : null}
                 {baris !== null ? <BarisRincian1 label="Baris diajukan">{baris} item</BarisRincian1> : null}
-                <BarisRincian1 label="Nilai saat ini">{rp(k.transaction.totalValue)}</BarisRincian1>
+                {tampilRupiah ? <BarisRincian1 label="Nilai saat ini">{rp(k.transaction.totalValue)}</BarisRincian1> : null}
                 {pengurus ? <BarisRincian1 label="Diajukan oleh">{k.requestedBy.name}</BarisRincian1> : null}
                 <BarisRincian1 label="Diajukan">{formatDateTime(k.createdAt)}</BarisRincian1>
               </div>
@@ -272,8 +292,8 @@ export default function PengajuanKoreksiPage() {
           );
         })}
 
-        {daftar.isSuccess && items.length < total ? (
-          <Tombol1 varian="garis" onClick={() => setBatas((b) => b + UKURAN_HALAMAN)}>
+        {daftar.isSuccess && items.length < total && batas < UKURAN_MAKS ? (
+          <Tombol1 varian="garis" onClick={() => setBatas((b) => Math.min(UKURAN_MAKS, b + UKURAN_HALAMAN))}>
             Muat lebih banyak
           </Tombol1>
         ) : null}
@@ -284,9 +304,17 @@ export default function PengajuanKoreksiPage() {
         onTutup={() => setSetujui(null)}
         judul="Setujui koreksi ini?"
         isi={
-          setujui
-            ? `Koreksi setoran ${setujui.transaction.anggotaName ?? 'ini'} akan diterapkan. Poin dan saldo anggota ikut dihitung ulang.`
-            : ''
+          setujui ? (
+            <div className="flex flex-col gap-3 text-left">
+              <p className="text-center">Koreksi setoran {setujui.transaction.anggotaName ?? 'ini'} akan diterapkan. Poin dan saldo anggota ikut dihitung ulang.</p>
+              {pratinjauSetuju.isLoading ? <p className="text-center text-tinta-500">Menghitung dampak...</p> : null}
+              {pSetuju?.wouldBeRejected ? <Banner1 varian="galat">{pSetuju.wouldBeRejected.message}</Banner1> : null}
+              {pSetuju ? <KartuPerubahan1 judul="Yang akan berubah" baris={barisDampakKoreksi(pSetuju, pSetuju.rewardDisplay ?? undefined, setujui.transaction.anggotaName ?? 'anggota')} /> : null}
+              {pratinjauSetuju.isError ? <p className="text-center text-tinta-500">Dampak belum bisa dihitung. Anda tetap bisa menyetujui; server memeriksa ulang saat diterapkan.</p> : null}
+            </div>
+          ) : (
+            ''
+          )
         }
         labelYa="Ya, setujui"
         sibuk={setujuiMut.isPending}

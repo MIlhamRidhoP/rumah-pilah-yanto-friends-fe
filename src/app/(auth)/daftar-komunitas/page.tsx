@@ -6,6 +6,8 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { toast } from 'sonner';
 import { ApiError, apiFetch } from '@/lib/api-client';
+import { masalahSandiBaru } from '@/lib/sandi';
+import { namaMemuatKarakterTakTampak, namaMemuatTandaKurung, PESAN_NAMA_TAK_TAMPAK, PESAN_NAMA_TANDA_KURUNG } from '@/lib/nama';
 import { detikTunggu, kodeGalatAuth, PESAN_JARINGAN, pesanTerlaluBanyak } from '@/lib/auth-kode';
 import { WASTE_FACILITY_LABEL } from '@/lib/labels';
 import { SELECTABLE_WASTE_FACILITY_TYPES } from '@/lib/waste-types';
@@ -49,19 +51,33 @@ const PESAN_NOMOR_TERDAFTAR = 'Nomor ini sudah dipakai akun lain. Pakai nomor la
 const PESAN_NOMOR_SALAH = 'Nomor telepon belum benar. Awali dengan 0 atau +62.';
 
 const registerSchema = Yup.object({
-  komunitasName: Yup.string().trim().required('Nama komunitas wajib diisi'),
+  komunitasName: Yup.string()
+    .trim()
+    .required('Nama komunitas wajib diisi')
+    .test('tanda-kurung', PESAN_NAMA_TANDA_KURUNG, (v) => !namaMemuatTandaKurung(v ?? ''))
+    .test('tak-tampak', PESAN_NAMA_TAK_TAMPAK, (v) => !namaMemuatKarakterTakTampak(v ?? '')),
   kecamatan: Yup.string().trim().required('Kecamatan wajib diisi'),
   kelurahan: Yup.string().trim().required('Kelurahan wajib diisi'),
   address: Yup.string().trim().required('Alamat wajib diisi'),
   description: Yup.string().max(500, 'Maksimal 500 karakter'),
   facilities: Yup.array().of(Yup.string().required()).min(1, 'Pilih minimal 1 fasilitas'),
-  contactName: Yup.string().trim().required('Nama penanggung jawab wajib diisi'),
+  contactName: Yup.string()
+    .trim()
+    .required('Nama penanggung jawab wajib diisi')
+    .test('tanda-kurung', PESAN_NAMA_TANDA_KURUNG, (v) => !namaMemuatTandaKurung(v ?? ''))
+    .test('tak-tampak', PESAN_NAMA_TAK_TAMPAK, (v) => !namaMemuatKarakterTakTampak(v ?? '')),
   contactPhone: Yup.string()
     .trim()
     .required('Nomor telepon wajib diisi')
     .test('telepon', PESAN_NOMOR_SALAH, (v) => /^(\+62|62|0)\d{8,14}$/.test((v ?? '').replace(/[\s-]/g, ''))),
   email: Yup.string().trim().required('Email wajib diisi').matches(emailPattern, 'Format email belum benar. Contoh: nama@contoh.id'),
-  password: Yup.string().min(6, 'Kata sandi minimal 6 karakter.').required('Kata sandi wajib diisi'),
+  password: Yup.string()
+    // Aturan sama dengan BE (lib/sandi.ts): panjang efektif, sandi umum, berulang, berurutan, papan ketik.
+    .test('sandi-baru', function (v) {
+      const masalah = masalahSandiBaru(v ?? '');
+      return masalah ? this.createError({ message: masalah }) : true;
+    })
+    .required('Kata sandi wajib diisi'),
   confirmPassword: Yup.string()
     .oneOf([Yup.ref('password')], 'Kata sandi tidak sama dengan yang di atas.')
     .required('Ulangi kata sandi wajib diisi')
@@ -278,8 +294,8 @@ export default function DaftarKomunitasPage() {
       <HeroAuth1 judul="Daftarkan komunitas" subjudul={subjudul} />
       <KartuAuth1>
         <form method="post" action="/daftar-komunitas" onSubmit={(e) => (memuat ? e.preventDefault() : formik.handleSubmit(e))} noValidate className="flex flex-col gap-4">
-          {bannerTampil ? <Banner1 varian={bannerTampil.varian}>{bannerTampil.teks}</Banner1> : null}
           <IndikatorLangkah1 langkah={step + 1} />
+          {bannerTampil ? <Banner1 varian={bannerTampil.varian}>{bannerTampil.teks}</Banner1> : null}
 
           {step === 0 ? (
             <>
@@ -416,7 +432,7 @@ export default function DaftarKomunitasPage() {
                 label="Kata sandi"
                 autoComplete="new-password"
                 placeholder="Buat kata sandi"
-                bantuan="Minimal 6 karakter."
+                bantuan="Minimal 8 karakter."
                 galat={tampil('password')}
                 value={values.password}
                 onChange={ubah}

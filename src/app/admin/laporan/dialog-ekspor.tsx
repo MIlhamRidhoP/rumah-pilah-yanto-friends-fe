@@ -1,20 +1,23 @@
 'use client';
 
 import * as React from 'react';
-import { DialogEkspor, KotakDampak, tampilkanToastBerhasil } from '@/components/admin-1';
+import { DialogEkspor, type FormatEkspor, KotakDampak, tampilkanToastBerhasil } from '@/components/admin-1';
 import { formatNumber } from '@/lib/format';
 import { awalPeriodeWib, labelPeriode, type Preset } from './data';
 
-type Bagian = 'ringkasan' | 'per-komunitas' | 'per-jenis' | 'penjualan' | 'olahan';
+type Bagian = 'lengkap' | 'ringkasan' | 'per-komunitas' | 'per-jenis' | 'penjualan' | 'olahan';
 type Rincian = 'komunitas' | 'jenis' | 'periode';
 
 const BAGIAN: { id: Bagian; judul: string; keterangan: string }[] = [
+  { id: 'lengkap', judul: 'Laporan lengkap', keterangan: 'Semua bagian dalam satu berkas: ringkasan, tren, per komunitas, per jenis, penjualan, dan olahan' },
   { id: 'ringkasan', judul: 'Ringkasan periode', keterangan: 'Berat, setoran, poin, Rupiah, komunitas aktif, anggota' },
   { id: 'per-komunitas', judul: 'Perbandingan komunitas', keterangan: 'Satu baris per komunitas dengan selisih periode lalu' },
   { id: 'per-jenis', judul: 'Komposisi per jenis', keterangan: 'Berat per jenis sampah' },
   { id: 'penjualan', judul: 'Penjualan', keterangan: 'Total dan rincian penjualan sampah terpilah' },
   { id: 'olahan', judul: 'Olahan', keterangan: 'Total dan rincian hasil olahan' }
 ];
+/** PDF lebih dulu: laporan paling sering dicetak atau dikirim ke pihak luar. */
+const FORMAT: FormatEkspor[] = ['pdf', 'xlsx', 'csv'];
 const RINCIAN: { id: Rincian; label: string }[] = [
   { id: 'komunitas', label: 'Per komunitas' },
   { id: 'jenis', label: 'Per jenis' },
@@ -29,8 +32,7 @@ const SEGMEN: { id: Preset; label: string }[] = [
 /**
  * Dialog Ekspor laporan (frames 191347 normal, 254176 memproses, 254883 terpotong): CSV, Excel, atau PDF dari GET /reports/export (C6).
  * Segmen periode bawaan "Bulan ini" (bukan mengikuti layar); bagian yang diekspor dipilih satu. Hasil dibatasi BE 10.000 baris
- * (header X-Export-Truncated) dan itu diberitahukan oleh DialogEkspor. Dialog dibangun ulang saat segmen atau bagian berubah supaya
- * berkas lama tidak dipakai lagi oleh "Unduh lagi".
+ * (header X-Export-Truncated) dan itu diberitahukan oleh DialogEkspor. Pilihan format tetap saat segmen atau bagian berubah.
  */
 export function DialogEksporLaporan({
   buka,
@@ -44,13 +46,13 @@ export function DialogEksporLaporan({
   namaKomunitas?: string;
 }) {
   const [segmen, setSegmen] = React.useState<Preset>('month');
-  const [bagian, setBagian] = React.useState<Bagian>('ringkasan');
+  const [bagian, setBagian] = React.useState<Bagian>('lengkap');
   const [rincian, setRincian] = React.useState<Rincian>('komunitas');
 
   React.useEffect(() => {
     if (buka) {
       setSegmen('month');
-      setBagian('ringkasan');
+      setBagian('lengkap');
       setRincian('komunitas');
     }
   }, [buka]);
@@ -61,7 +63,6 @@ export function DialogEksporLaporan({
 
   return (
     <DialogEkspor
-      key={`${segmen}-${bagian}-${rincian}`}
       buka={buka}
       onBukaBerubah={onBukaBerubah}
       judul="Ekspor laporan"
@@ -72,6 +73,7 @@ export function DialogEksporLaporan({
         { label: 'Periode', nilai: label },
         { label: 'Komunitas', nilai: namaKomunitas ?? 'Semua komunitas' }
       ]}
+      format={FORMAT}
       selaluKirimFormat
       satuan="baris"
       onSelesai={(h) => tampilkanToastBerhasil('Berkas diunduh', h.jumlah === null ? undefined : `${formatNumber(h.jumlah)} baris dalam berkas.`)}

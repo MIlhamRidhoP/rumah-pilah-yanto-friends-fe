@@ -54,6 +54,17 @@ export function invalidateDomains(queryClient: QueryClient, ...domains: QueryDom
   return queryClient.invalidateQueries({ predicate: (q) => prefixes.has(String(q.queryKey[0])) });
 }
 
+/**
+ * Seperti `invalidateDomains` tetapi melewatkan satu query (kunci persis). Dipakai setelah HAPUS: query detail setoran itu tidak boleh
+ * diambil ulang karena akan 404 dan merusak layar sukses (audit L2).
+ */
+export function invalidateDomainsKecuali(queryClient: QueryClient, domain: QueryDomain, kecuali: readonly unknown[]): Promise<void> {
+  const prefixes = new Set<string>(DOMAIN_PREFIXES[domain]);
+  return queryClient.invalidateQueries({
+    predicate: (q) => prefixes.has(String(q.queryKey[0])) && !(q.queryKey.length === kecuali.length && kecuali.every((k, i) => q.queryKey[i] === k))
+  });
+}
+
 /** Penghitung sidebar admin (UD08): satu jenis atau semua. */
 export function invalidateNavCount(queryClient: QueryClient, key?: 'komunitas' | 'transaksi' | 'katalog' | 'moderasi' | 'hadiah'): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: key ? ['nav-count', key] : ['nav-count'] });

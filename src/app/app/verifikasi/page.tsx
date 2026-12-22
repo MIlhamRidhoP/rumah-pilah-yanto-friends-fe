@@ -41,6 +41,7 @@ import { HIDDEN_WASTE_FACILITY_TYPES } from '@/lib/waste-types';
 import { showsPoints, showsRupiah } from '@/components/payout/cash-payout-row';
 import { recorderLabel, recorderName } from '@/components/payout/self-recorded-notice';
 import type { CashSettlementEntry, PaginatedData, WasteTransactionSummary } from '@green-community/types';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /*
  * Verifikasi setoran PWA 1.0: Petugas 1.0 section 4 (frame "Verifikasi", peran enum PETUGAS) dan Pengurus 1.0 section 3
@@ -125,7 +126,7 @@ const ChipKode = ({ kode }: { kode: string }) => (
 
 export default function VerifikasiPage() {
   const { membership } = useActiveMembership();
-  const { status } = useSession();
+  const status = useStatusSesiStabil();
   const peran = membership?.role;
 
   if (peran !== 'PETUGAS' && peran !== 'PENGURUS') {
@@ -1002,7 +1003,7 @@ function Verifikasi({ peran }: { peran: 'PETUGAS' | 'PENGURUS' }) {
         {/* Petugas 1.0 (34020): "Verifikasi semua dalam sesi ini" = alur "Per sesi" yang sama (kelompok tanggal timbang, konfirmasi massal yang sama) untuk sesi terbaru pada daftar. */}
         {(!pengurus || (tab === 'menunggu' && !persesi)) && !dimuat && !gagal && idDipilih.length === 0 && sesiTerbaru ? (
           <Tombol1 varian="garis" disabled={dapatSesiTerbaru.length === 0 || massal.isPending} onClick={() => setKonfirmMassal(dapatSesiTerbaru.map((t) => t.id))}>
-            Verifikasi semua dalam sesi ini<span className="sr-only">, {sesiTerbaru.judul}, {dapatSesiTerbaru.length} setoran</span>
+            Verifikasi semua dalam sesi ini<span className="sr-only"> ({sesiTerbaru.judul}, {dapatSesiTerbaru.length} setoran)</span>
           </Tombol1>
         ) : null}
 
@@ -1360,7 +1361,7 @@ function Verifikasi({ peran }: { peran: 'PETUGAS' | 'PENGURUS' }) {
             buka={tolakTampil}
             onTutup={batalTolak}
             judul={tx.selfReported ? 'Tolak laporan setoran?' : `Tolak setoran ${tx.anggotaName ?? ''}?`.replace(' ?', '?')}
-            isi={pengurus ? 'Tulis alasan agar petugas yang mencatat tahu apa yang perlu diperbaiki.' : 'Tulis alasan agar yang mencatat tahu apa yang perlu diperbaiki.'}
+            isi={tx.selfReported ? 'Tulis alasan agar anggota yang melapor tahu apa yang perlu diperbaiki.' : pengurus ? 'Tulis alasan agar petugas yang mencatat tahu apa yang perlu diperbaiki.' : 'Tulis alasan agar yang mencatat tahu apa yang perlu diperbaiki.'}
             labelField="Alasan penolakan"
             keteranganLabel={pengurus ? `(wajib, maks ${ALASAN_MAKS})` : undefined}
             placeholder="Mis. berat tidak sesuai catatan kertas"

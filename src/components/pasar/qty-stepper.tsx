@@ -9,8 +9,8 @@ import { Minus, Plus } from 'lucide-react';
  * kolom boleh dikosongkan sementara saat mengetik ulang, dan saat kolom ditinggalkan dalam keadaan tidak sah nilai terakhir
  * yang sah dipakai lagi dengan pesan yang menyebutnya.
  */
-/** `r1` = pengatur jumlah Anggota 1.0 (node 20150): tombol 48 bergaris garis-kolom, angka 20/700 tanpa kotak. */
-export function QtyStepper({ value, onChange, max, label, r1 }: { value: number; onChange: (next: number) => void; max: number; label: string; r1?: boolean }) {
+/** Pengatur jumlah Anggota 1.0 (node 20150): tombol 48 bergaris garis-kolom, angka 20/700 tanpa kotak. */
+export function QtyStepper({ value, onChange, max, label }: { value: number; onChange: (next: number) => void; max: number; label: string }) {
   const upper = Math.max(1, max);
   const clamp = (n: number) => Math.min(Math.max(1, Math.floor(n)), upper);
   const [draft, setDraft] = useState(String(value));
@@ -60,29 +60,29 @@ export function QtyStepper({ value, onChange, max, label, r1 }: { value: number;
     onChange(clamp(next));
   }
 
-  const btn = r1 ? 'flex h-12 w-12 items-center justify-center rounded-full border border-garis-kolom bg-kartu text-tinta-900 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700' : 'flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card text-ink disabled:opacity-40';
+  const btn = 'flex h-12 w-12 items-center justify-center rounded-full border border-garis-kolom bg-kartu text-tinta-900 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700';
   return (
     <div className="inline-flex flex-col gap-1">
       <div className="inline-flex items-center gap-2" role="group" aria-label={label}>
         <button type="button" className={btn} aria-label="Kurangi jumlah" disabled={value <= 1} onClick={() => step(value - 1)}>
-          <Minus className={r1 ? 'h-6 w-6' : 'h-4 w-4'} />
+          <Minus className="h-6 w-6" />
         </button>
         <input
           inputMode="numeric"
           aria-label={`Jumlah ${label}`}
           aria-invalid={message ? true : undefined}
           aria-describedby={message ? messageId : undefined}
-          className={r1 ? 'h-12 w-11 min-w-[44px] bg-transparent text-center text-xl font-bold text-tinta-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 aria-[invalid=true]:text-bahaya-600' : 'h-11 w-14 rounded-sm border border-border bg-card text-center text-sm font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 aria-[invalid=true]:border-danger'}
+          className="h-12 w-11 min-w-[44px] bg-transparent text-center text-xl font-bold text-tinta-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 aria-[invalid=true]:text-bahaya-600"
           value={draft}
           onChange={(e) => handleType(e.target.value)}
           onBlur={handleBlur}
         />
         <button type="button" className={btn} aria-label="Tambah jumlah" disabled={value >= max} onClick={() => step(value + 1)}>
-          <Plus className={r1 ? 'h-6 w-6' : 'h-4 w-4'} />
+          <Plus className="h-6 w-6" />
         </button>
       </div>
       {message ? (
-        <p id={messageId} role="alert" className={r1 ? 'max-w-[12rem] text-xs font-bold text-bahaya-600' : 'max-w-[12rem] text-[11px] font-medium text-danger'}>
+        <p id={messageId} role="alert" className="max-w-[12rem] text-xs font-bold text-bahaya-600">
           {message}
         </p>
       ) : null}

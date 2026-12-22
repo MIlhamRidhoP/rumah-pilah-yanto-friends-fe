@@ -32,6 +32,8 @@ export interface PratinjauKoreksi {
   pointsBalance: SaldoPoin;
   wouldBeRejected: PenolakanPratinjau | null;
   rewardDisplay: RewardDisplay | null;
+  /** True bila koreksi sama persis dengan isi setoran (baris, jenis, berat, tanggal timbang; catatan bila dikirim). */
+  tanpaPerubahan: boolean;
 }
 
 export interface PratinjauHapus {
@@ -43,6 +45,17 @@ export interface PratinjauHapus {
   wouldBeRejected: PenolakanPratinjau | null;
   blockers: { code: 'SUDAH_DIBAYAR' | 'SUDAH_DISELESAIKAN'; message: string }[];
   rewardDisplay: RewardDisplay | null;
+}
+
+const LABEL_MODE: Record<RewardDisplay, string> = { POINTS: 'poin saja', RUPIAH: 'rupiah saja', BOTH: 'poin dan rupiah' };
+
+/**
+ * BE menghitung dampak koreksi/hapus dengan mode imbalan SAAT SETORAN DICATAT (`transaction.rewardDisplay`), bukan mode komunitas kini.
+ * Keterangan kecil bila keduanya berbeda; null bila sama atau salah satunya belum diketahui.
+ */
+export function keteranganModeSetoran(modeSetoran: RewardDisplay | null | undefined, modeKini: RewardDisplay | null | undefined): string | null {
+  if (!modeSetoran || !modeKini || modeSetoran === modeKini) return null;
+  return `Setoran ini dicatat saat mode ${LABEL_MODE[modeSetoran]}. Komunitas sekarang memakai ${LABEL_MODE[modeKini]}.`;
 }
 
 // Desain Pengurus 1.0 memakai tanda minus "−" (U+2212), mis. "−Rp 2.500" dan "−250 pts".
@@ -93,12 +106,14 @@ export function barisDampakKoreksi(p: PratinjauKoreksi, mode: RewardDisplay | un
 }
 
 /** Baris "Yang akan berubah bila dihapus" (nilai dan poin ditarik, saldo sebelum ke sesudah). */
-export function barisDampakHapus(p: PratinjauHapus, nama: string): BarisPerubahan[] {
+export function barisDampakHapus(p: PratinjauHapus, nama: string, modeSetoran?: RewardDisplay | null): BarisPerubahan[] {
   const baris: BarisPerubahan[] = [];
-  if (showsRupiah(p.rewardDisplay ?? undefined) && p.totalValue > 0) baris.push({ label: 'Nilai ditarik', nilai: rp(-p.totalValue) });
-  if (showsPoints(p.rewardDisplay ?? undefined) && p.points > 0) baris.push({ label: 'Poin ditarik', nilai: poin(-p.points) });
+  // Mode SETORAN saat dicatat (sama dengan yang dipakai BE menghitung dampak), bukan mode komunitas kini.
+  const mode = modeSetoran ?? p.rewardDisplay ?? undefined;
+  if (showsRupiah(mode) && p.totalValue > 0) baris.push({ label: 'Nilai ditarik', nilai: rp(-p.totalValue) });
+  if (showsPoints(mode) && p.points > 0) baris.push({ label: 'Poin ditarik', nilai: poin(-p.points) });
   const rupiahSaldo =
-    showsRupiah(p.rewardDisplay ?? undefined) && p.savings.enabled && p.savings.balanceBefore !== null && p.savings.balanceAfter !== null;
+    showsRupiah(mode) && p.savings.enabled && p.savings.balanceBefore !== null && p.savings.balanceAfter !== null;
   if (rupiahSaldo) {
     baris.push({
       label: `Saldo ${nama}`,
@@ -107,7 +122,7 @@ export function barisDampakHapus(p: PratinjauHapus, nama: string): BarisPerubaha
       bahaya: (p.savings.balanceAfter as number) < 0,
       pemisah: true
     });
-  } else if (showsPoints(p.rewardDisplay ?? undefined) && p.pointsBalance.before !== null && p.pointsBalance.after !== null) {
+  } else if (showsPoints(mode) && p.pointsBalance.before !== null && p.pointsBalance.after !== null) {
     baris.push({
       label: `Saldo poin ${nama}`,
       sebelum: poin(p.pointsBalance.before),

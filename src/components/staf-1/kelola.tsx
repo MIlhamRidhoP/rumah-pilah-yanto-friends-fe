@@ -22,6 +22,7 @@ import { WAITING_POLL_MS } from '@/lib/query-keys';
 import type { KomunitasJoinRequestSummary } from '@green-community/types';
 import { AvatarInisial1, LABEL_PERAN, kunciAnggota, useDaftarAnggota } from './anggota';
 import { waktuRelatif1 } from './umum';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /** Layar yang hanya boleh dibuka peran tertentu: BE tetap menegakkan hak akses; ini hanya pesan ramah. */
 function TanpaHak1({ judul, untuk }: { judul: string; untuk: string }) {
@@ -59,29 +60,30 @@ const LAINNYA = 'Lainnya (tulis sendiri)';
 
 /** Dialog tolak permintaan (Pengurus 1.0 85734 terisi, 85641 kosong setelah ditekan): dialog tengah 358, radius 28, pilihan radio 56, catatan, bilah aksi Batal/Tolak. */
 function DialogTolakGabung1({ permintaan, sibuk, onTutup, onKirim }: { permintaan: Permintaan | null; sibuk: boolean; onTutup: () => void; onKirim: (alasan: string) => void }) {
-  const [pilihan, setPilihan] = useState<string>(ALASAN_BAKU[0]);
+  // Tanpa pra-pilih: hanya alasan yang dipilih Pengurus yang terkirim (bug: alasan pertama ikut terkirim walau tidak dipilih).
+  const [pilihan, setPilihan] = useState<string | null>(null);
   const [catatan, setCatatan] = useState('');
   const [disentuh, setDisentuh] = useState(false);
   useEffect(() => {
     if (permintaan) {
-      setPilihan(ALASAN_BAKU[0]);
+      setPilihan(null);
       setCatatan('');
       setDisentuh(false);
     }
   }, [permintaan]);
   const lainnya = pilihan === LAINNYA;
-  const kosong = lainnya && catatan.trim().length === 0;
+  const kosong = (lainnya || pilihan === null) && catatan.trim().length === 0;
   function kirim() {
     setDisentuh(true);
     if (kosong) return;
-    const teks = lainnya ? catatan.trim() : catatan.trim() ? `${pilihan} — ${catatan.trim()}` : pilihan;
+    const teks = lainnya || pilihan === null ? catatan.trim() : catatan.trim() ? `${pilihan} — ${catatan.trim()}` : pilihan;
     onKirim(teks.slice(0, 300));
   }
   return (
     <DialogPrimitive.Root open={!!permintaan} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-[60] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[358px] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-r1-28 bg-kartu px-4 pt-6 font-r1 text-tinta-900 shadow-r1-dialog focus-visible:outline-none [&>*]:shrink-0">
+        <IsiDialog className="fixed left-1/2 top-1/2 z-[60] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[358px] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-r1-28 bg-kartu px-4 pt-6 font-r1 text-tinta-900 shadow-r1-dialog focus-visible:outline-none [&>*]:shrink-0">
           <DialogPrimitive.Title className="text-lg font-bold text-tinta-900">Tolak permintaan {permintaan?.user.name}?</DialogPrimitive.Title>
           <DialogPrimitive.Description className="text-sm text-tinta-500">Pilih alasan penolakan atau tulis alasan sendiri. Alasan ini akan ditampilkan ke pemohon.</DialogPrimitive.Description>
           <div role="radiogroup" aria-label="Alasan penolakan" className="flex flex-col">
@@ -103,7 +105,7 @@ function DialogTolakGabung1({ permintaan, sibuk, onTutup, onKirim }: { permintaa
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="catatan-tolak-gabung" className="text-sm font-bold text-tinta-900">
-              {lainnya ? 'Alasan (wajib)' : 'Catatan tambahan (opsional)'}
+              {lainnya || pilihan === null ? 'Alasan (wajib bila tidak memilih di atas)' : 'Catatan tambahan (opsional)'}
             </label>
             <textarea
               id="catatan-tolak-gabung"
@@ -120,7 +122,7 @@ function DialogTolakGabung1({ permintaan, sibuk, onTutup, onKirim }: { permintaa
             />
             {disentuh && kosong ? (
               <p role="alert" className="text-sm font-bold text-bahaya-600">
-                Alasan wajib diisi
+                {pilihan === null ? 'Pilih satu alasan atau tulis alasan sendiri' : 'Alasan wajib diisi'}
               </p>
             ) : (
               <p className="text-sm text-tinta-500">Maksimal 300 karakter.</p>
@@ -134,7 +136,7 @@ function DialogTolakGabung1({ permintaan, sibuk, onTutup, onKirim }: { permintaa
               Tolak
             </Tombol1>
           </div>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

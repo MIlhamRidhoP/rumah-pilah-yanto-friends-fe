@@ -30,6 +30,18 @@ export function sessionEndMessageFromSearch(search: string): string | null {
     : null;
 }
 
+/**
+ * Kode 401 yang berarti "isian salah" (kode 2FA atau kata sandi), bukan sesi mati. BE baru memeriksa isian setelah token diterima, jadi
+ * sesi tidak perlu diperbarui dan permintaan tidak boleh diulang: pengulangan menghabiskan jatah percobaan 2FA, dan pembaruan sesi
+ * sempat membongkar dialog sehingga pesan galatnya hilang.
+ */
+const KODE_ISIAN_SALAH: ReadonlySet<string> = new Set(['MFA_CODE_INVALID', 'INVALID_CREDENTIALS']);
+
+/** True bila galat BE ini berarti token ditolak, sehingga sesi perlu diperbarui. */
+export function sesiDitolak(status: number, code?: string): boolean {
+  return status === 401 && !(code && KODE_ISIAN_SALAH.has(code));
+}
+
 export interface RefreshedSession {
   accessToken?: string | null;
   error?: string;

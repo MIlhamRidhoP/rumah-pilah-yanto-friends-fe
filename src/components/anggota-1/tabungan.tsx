@@ -1,5 +1,6 @@
 'use client';
 
+import { syaratSetorBerlaku } from '@/lib/syarat-tarik';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -24,6 +25,7 @@ import { invalidateDomains } from '@/lib/query-keys';
 import { cn } from '@/lib/utils';
 import type { PaginatedData, PointsBalance, PointsLedgerEntrySummary, SavingsLedgerEntrySummary, WasteTransactionSummary } from '@green-community/types';
 import { AppBarDetail1, DialogBahaya1, kelasDialog, rupiah1, tanggalPendek1 } from './umum';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 interface PengajuanTarik {
   id: string;
@@ -124,7 +126,7 @@ function DialogTarikSaldo1({ buka, onTutup, membershipId, saldoTersedia, jumlahS
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? tutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content className={cn(kelasDialog, 'max-w-[318px] p-[22px] shadow-r1-sheet')}>
+        <IsiDialog className={cn(kelasDialog, 'max-w-[318px] p-[22px] shadow-r1-sheet')}>
           {fase === 'terkirim' ? (
             <>
               <DialogPrimitive.Title className="text-xl font-bold leading-6">Pengajuan terkirim</DialogPrimitive.Title>
@@ -188,7 +190,7 @@ function DialogTarikSaldo1({ buka, onTutup, membershipId, saldoTersedia, jumlahS
           <Tombol1 varian="garis" onClick={tutup} className="text-tinta-900">
             Tutup
           </Tombol1>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
@@ -200,7 +202,7 @@ export function TabunganAnggota1() {
   const qc = useQueryClient();
   const router = useRouter();
   const sp = useSearchParams();
-  const { membership } = useActiveMembership();
+  const { membership, bacaSaja } = useActiveMembership();
   const { data: komunitas } = useKomunitasDetail(membership?.komunitasId);
   const { data: konfig } = useSavingsConfig();
   const [dialog, setDialog] = useState(false);
@@ -263,7 +265,8 @@ export function TabunganAnggota1() {
   const ditolak = terakhir?.status === 'REJECTED' ? terakhir : undefined;
   const reserved = daftarPengajuan.filter((r) => r.status === 'PENDING').reduce((s, r) => s + r.amount, 0);
   const tersedia = b ? Math.max(0, b.balance - reserved) : 0;
-  const bisaTarik = aktifTabungan && !!b && !b.negative && tersedia > 0;
+  // Mode baca-saja (anggota nonaktif): tidak bisa menarik maupun membatalkan pengajuan (BE menolak 403 MEMBERSHIP_INACTIVE).
+  const bisaTarik = !bacaSaja && aktifTabungan && !!b && !b.negative && tersedia > 0;
   const gagal = tab === 'buku' ? saldo.isError || buku.isError : poin.isError;
   const baris = buku.data?.items ?? [];
 
@@ -310,7 +313,10 @@ export function TabunganAnggota1() {
             {tab === 'buku' && b?.negative ? <p className="relative text-[13px] font-bold text-kuning-100">Saldo minus karena ada koreksi. Hubungi petugas komunitas Anda.</p> : null}
           </div>
         )}
-        {tab === 'buku' && aktifTabungan ? (
+        {tab === 'buku' && aktifTabungan && bacaSaja ? (
+          <p className="rounded-r1-20 bg-krem-200 px-4 py-3 text-center text-[13px] font-bold text-tinta-700">Tarik saldo tidak tersedia: akun Anda dinonaktifkan Pengurus. Saldo tetap aman, hubungi Pengurus.</p>
+        ) : null}
+        {tab === 'buku' && aktifTabungan && !bacaSaja ? (
           <button
             type="button"
             aria-disabled={!bisaTarik || undefined}
@@ -320,7 +326,10 @@ export function TabunganAnggota1() {
             Tarik Saldo
           </button>
         ) : null}
-        {tab === 'poin' ? (
+        {tab === 'poin' && bacaSaja ? (
+          <p className="rounded-r1-20 bg-krem-200 px-4 py-3 text-center text-[13px] font-bold text-tinta-700">Tukar hadiah tidak tersedia: akun Anda dinonaktifkan Pengurus. Poin tetap aman, hubungi Pengurus.</p>
+        ) : null}
+        {tab === 'poin' && !bacaSaja ? (
           <>
             <Link href="/app/hadiah" className="inline-flex h-12 w-full items-center justify-center rounded-full bg-daun-600 px-6 text-[15px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700 focus-visible:ring-offset-2">
               Tukar Poin dengan Hadiah
@@ -341,9 +350,11 @@ export function TabunganAnggota1() {
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <Badge1Pengajuan status="PENDING" />
-                    <button type="button" onClick={() => setBatalId(r.id)} className="inline-flex min-h-11 items-center px-1 text-[13px] font-bold text-bahaya-600 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
-                      Batalkan
-                    </button>
+                    {bacaSaja ? null : (
+                      <button type="button" onClick={() => setBatalId(r.id)} className="inline-flex min-h-11 items-center px-1 text-[13px] font-bold text-bahaya-600 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
+                        Batalkan
+                      </button>
+                    )}
                   </span>
                 </div>
               ))
@@ -408,7 +419,7 @@ export function TabunganAnggota1() {
         sibuk={batal.isPending}
         onYa={() => batalId && batal.mutate(batalId)}
       />
-      {b ? <DialogTarikSaldo1 buka={dialog} onTutup={() => setDialog(false)} membershipId={membership.membershipId} saldoTersedia={tersedia} jumlahSetor={b.verifiedDepositCount} syarat={b.withdrawMinDeposits} ditolak={ditolak} batasMin={komunitas?.withdrawMinAmount} batasMaks={komunitas?.withdrawMaxAmount} ditangguhkan={!!komunitas?.suspendedAt} /> : null}
+      {b ? <DialogTarikSaldo1 buka={dialog} onTutup={() => setDialog(false)} membershipId={membership.membershipId} saldoTersedia={tersedia} jumlahSetor={b.verifiedDepositCount} syarat={syaratSetorBerlaku(b)} ditolak={ditolak} batasMin={komunitas?.withdrawMinAmount} batasMaks={komunitas?.withdrawMaxAmount} ditangguhkan={!!komunitas?.suspendedAt} /> : null}
     </div>
   );
 }

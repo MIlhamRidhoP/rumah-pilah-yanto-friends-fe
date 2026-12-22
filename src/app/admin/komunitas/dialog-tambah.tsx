@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '@/hooks/use-api';
+import { ADMIN_PASSWORD_HINT, adminPasswordProblem, isAdminPasswordValid } from '@/lib/admin-password';
 import { WASTE_FACILITY_LABEL } from '@/lib/labels';
 import { SELECTABLE_WASTE_FACILITY_TYPES } from '@/lib/waste-types';
 import { invalidateNavCount } from '@/lib/query-keys';
@@ -39,7 +40,7 @@ function Isi({ onBukaBerubah }: { onBukaBerubah: (buka: boolean) => void }) {
   const [galat, setGalat] = useState<string | undefined>();
 
   const ubah = (k: keyof typeof KOSONG) => (e: React.ChangeEvent<HTMLInputElement>) => setF((s) => ({ ...s, [k]: e.target.value }));
-  const lengkap = Object.values(f).every((v) => v.trim().length > 0) && f.password.length >= 6;
+  const lengkap = Object.values(f).every((v) => v.trim().length > 0) && isAdminPasswordValid(f.password);
 
   const daftar = useMutation({
     mutationFn: () => api('/komunitas/register', { method: 'POST', body: { ...f, facilities: fasilitas } }),
@@ -96,8 +97,8 @@ function Isi({ onBukaBerubah }: { onBukaBerubah: (buka: boolean) => void }) {
           <Isian id={`${id}-email`} label="Email (wajib)" bantuan="Dipakai Pengurus untuk masuk.">
             <KolomIsian id={`${id}-email`} type="email" autoComplete="off" value={f.email} placeholder="nama@contoh.id" onChange={ubah('email')} required />
           </Isian>
-          <Isian id={`${id}-sandi`} label="Kata sandi (wajib)" bantuan="Minimal 6 karakter.">
-            <KolomIsian id={`${id}-sandi`} type="password" autoComplete="new-password" value={f.password} placeholder="Minimal 6 karakter" onChange={ubah('password')} required />
+          <Isian id={`${id}-sandi`} label="Kata sandi (wajib)" bantuan={adminPasswordProblem(f.password) ?? ADMIN_PASSWORD_HINT}>
+            <KolomIsian id={`${id}-sandi`} type="password" autoComplete="new-password" value={f.password} placeholder={ADMIN_PASSWORD_HINT} onChange={ubah('password')} required />
           </Isian>
         </div>
       </div>

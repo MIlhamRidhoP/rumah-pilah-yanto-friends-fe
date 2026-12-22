@@ -11,6 +11,7 @@ import { Banner1, Chip1, KeadaanGagal1, KeadaanKosong1, Lencana1, MemuatBaris1, 
 import { DialogAlasan1, DialogKonfirmasi1 } from '@/components/pwa-1/sheet';
 import { DirectOrderDialog } from '@/components/pasar/direct-order-dialog';
 import { CATEGORY_LABEL, ORDER_STATUS_LABEL, PRODUCT_STATUS_LABEL } from '@/components/pasar/labels';
+import { ProductPhoto } from '@/components/pasar/product-card';
 import { WaButton } from '@/components/pasar/wa-button';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
@@ -116,7 +117,7 @@ function AksiPesanan1({ aksi, onTutup, onGalat, onSelesai }: { aksi: Aksi | null
         judul={`Tolak ${aksi?.nomor ?? 'pesanan'}?`}
         isi="Pembeli akan diberi tahu. Stok tidak berubah."
         labelField="Alasan penolakan"
-        placeholder="Tulis singkat, tanpa nomor telepon"
+        placeholder="Tulis alasan singkat"
         maksimum={300}
         labelAksi="Tolak pesanan"
         sibuk={ubah.isPending}
@@ -128,7 +129,7 @@ function AksiPesanan1({ aksi, onTutup, onGalat, onSelesai }: { aksi: Aksi | null
         judul={`Batalkan ${aksi?.nomor ?? 'pesanan'}?`}
         isi="Gunakan setelah disepakati dengan pembeli lewat WhatsApp. Stok produk akan dikembalikan."
         labelField="Alasan pembatalan"
-        placeholder="Tulis singkat, tanpa nomor telepon"
+        placeholder="Tulis alasan singkat"
         maksimum={300}
         labelAksi="Batalkan pesanan"
         sibuk={ubah.isPending}
@@ -273,6 +274,8 @@ function PesananTab1({ komunitasId }: { komunitasId: string }) {
       ) : (
         <>
           <p className="text-sm text-tinta-500">{ket[sub]}</p>
+          {/* Audit K10: kapan stok berkurang. */}
+          <p className="text-sm text-tinta-500">Stok dikurangi saat Pengurus menerima pesanan.</p>
           {daftar.map((o) => (
             <KartuPesanan1 key={o.id} o={o} onAksi={(a) => (setGalat(null), setAksi(a))} />
           ))}
@@ -360,7 +363,9 @@ function ProdukTab1({ komunitasId, ditangguhkan }: { komunitasId: string; ditang
         tampil.map((p) => (
           <div key={p.id} className="flex flex-col gap-2.5 rounded-r1-16 border border-pasir-200 bg-kartu p-3.5">
             <Link href={`/app/pasar/kelola/produk/${p.id}`} className="flex min-h-11 items-start justify-between gap-2 rounded-r1-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
-              <span className="min-w-0">
+              {/* Audit N9: miniatur foto produk di daftar Kelola Pasar. */}
+              <ProductPhoto url={p.photoUrl} name={p.name} className="h-14 w-14" />
+              <span className="min-w-0 flex-1">
                 <span className="block break-words text-base font-bold text-tinta-900">{p.name}</span>
                 <span className="block text-sm font-bold text-hutan-700">
                   {rupiah1(p.price)} / {p.unit}

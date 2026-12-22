@@ -12,7 +12,7 @@ import { useMarketSummary } from '@/hooks/use-market';
 import { useApi } from '@/hooks/use-api';
 import { logout } from '@/lib/session-end';
 import { formatNumber } from '@/lib/format';
-import { useActiveMembership } from '@/hooks/use-active-membership';
+import { useActiveMembership, useBolehCatatPenarikan } from '@/hooks/use-active-membership';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { useJumlahPengajuanKoreksi } from '@/hooks/use-correction-requests';
 
@@ -132,6 +132,7 @@ export function LainnyaPetugas1() {
   const detail = useKomunitasDetail(membership?.komunitasId);
   const mode = detail.data?.rewardDisplay ?? '';
   const jumlahPengajuan = useJumlahPengajuanKoreksi();
+  const bolehPenarikan = useBolehCatatPenarikan();
   const [cari, setCari] = useState('');
   const adaRupiah = mode !== 'POINTS';
   const adaPoin = mode !== 'RUPIAH';
@@ -141,7 +142,7 @@ export function LainnyaPetugas1() {
     { href: '/app/pendataan/koreksi/pengajuan', label: 'Pengajuan koreksi', ikon: ClipboardCheck, tampil: true, lencana: jumlahPengajuan },
     { href: '/app/pendataan/olahan', label: 'Catat hasil olahan', ikon: Leaf, tampil: true },
     { href: '/app/pendataan/olahan/riwayat', label: 'Riwayat hasil olahan', ikon: History, tampil: true },
-    { href: '/app/pendataan/penarikan', label: 'Catat penarikan', ikon: Wallet, tampil: adaRupiah },
+    { href: '/app/pendataan/penarikan', label: 'Catat penarikan', ikon: Wallet, tampil: adaRupiah && bolehPenarikan },
     { href: '/app/pendataan/statistik', label: 'Statistik', ikon: ChartColumn, tampil: true },
     { href: '/app/notifikasi', label: 'Notifikasi', ikon: Bell, tampil: true },
     { href: '/app/akun', label: 'Akun saya', ikon: User, tampil: true },

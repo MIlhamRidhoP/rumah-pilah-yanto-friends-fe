@@ -13,6 +13,7 @@ import { KOMUNITAS_ROLE_LABEL, WASTE_FACILITY_LABEL } from '@/lib/labels';
 import { formatKg } from '@/lib/format';
 import { HIDDEN_WASTE_FACILITY_TYPES } from '@/lib/waste-types';
 import type { PaginatedData, WasteTransactionSummary } from '@green-community/types';
+import { BagianNonaktif1 } from './nonaktif';
 import { AppBarDetail1, tanggalPendek1, rupiah1 } from './umum';
 
 interface QrSaya {
@@ -24,11 +25,12 @@ interface QrSaya {
 
 function useQrSaya() {
   const api = useApi();
-  const { membership } = useActiveMembership();
+  const { membership, bacaSaja } = useActiveMembership();
   return useQuery({
     queryKey: ['qr-me', membership?.komunitasId],
     queryFn: () => api<QrSaya>('/qr/me', { query: { komunitasId: membership?.komunitasId } }),
-    enabled: !!membership
+    // T7: BE menjawab 404 untuk keanggotaan nonaktif; QR tidak diminta.
+    enabled: !!membership && !bacaSaja
   });
 }
 
@@ -39,7 +41,7 @@ function KartuQr1({ judul, isi, petunjuk }: { judul: string; isi?: string; petun
     <div className="relative flex flex-col items-center gap-2 overflow-hidden rounded-r1-28 border border-krem-200 bg-kartu p-5 text-center">
       <h2 className="text-[17px] font-bold leading-[21px] text-tinta-900">{judul}</h2>
       {isi ? <p className="text-[13px] leading-4 text-tinta-500">{isi}</p> : null}
-      <div className="flex h-[210px] w-[210px] items-center justify-center rounded-r1-16 border border-border bg-white p-[29px]">
+      <div className="flex h-[210px] w-[210px] items-center justify-center rounded-r1-16 border border-pasir-200 bg-white p-[29px]">
         {qr.data ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={qr.data.qrDataUrl} alt="Kode QR anggota" className="h-full w-full" />
@@ -99,7 +101,7 @@ export function SetorAnggota1() {
           </div>
         ) : null}
         {qr.isError ? (
-          <KeadaanGagal1 judul="Kode QR gagal dimuat" keterangan="Periksa koneksi internet, lalu coba lagi." onCobaLagi={() => void qr.refetch()} />
+          <KeadaanGagal1 judul="Kode QR gagal dimuat" keterangan="Periksa koneksi internet, lalu coba lagi." galat={qr.error} onCobaLagi={() => void qr.refetch()} />
         ) : (
           <KartuQr1
             judul={`Scan QR ke ${pencatat}`}
@@ -131,7 +133,7 @@ export function SetorAnggota1() {
 
 /** QR saya / Normal (frame 20401): kartu QR anggota saja. */
 export function QrSaya1() {
-  const { membership } = useActiveMembership();
+  const { membership, bacaSaja } = useActiveMembership();
   const qr = useQrSaya();
   if (!membership) return <NoKomunitasNotice title="QR Setor Saya" />;
   const pencatat = KOMUNITAS_ROLE_LABEL.PETUGAS ?? 'Petugas';
@@ -139,8 +141,10 @@ export function QrSaya1() {
     <div>
       <AppBarDetail1 judul="QR Saya" />
       <div className="flex flex-col gap-4 px-5 pb-8">
-        {qr.isError ? (
-          <KeadaanGagal1 judul="Kode QR gagal dimuat" keterangan="Periksa koneksi internet, lalu coba lagi." onCobaLagi={() => void qr.refetch()} />
+        {bacaSaja ? (
+          <BagianNonaktif1 keterangan="Kode QR dipakai untuk menyetor, dan setoran dimatikan selama akun dinonaktifkan Pengurus. Hubungi Pengurus." />
+        ) : qr.isError ? (
+          <KeadaanGagal1 judul="Kode QR gagal dimuat" keterangan="Periksa koneksi internet, lalu coba lagi." galat={qr.error} onCobaLagi={() => void qr.refetch()} />
         ) : (
           <KartuQr1 judul="Kode QR Anda" petunjuk={`Tunjukkan kode ini ke ${pencatat} saat menyetor.`} />
         )}

@@ -10,7 +10,8 @@ import { formatDate, formatNumber } from '@/lib/format';
 import { initialsOf } from '@/lib/utils';
 import { WASTE_FACILITY_LABEL } from '@/lib/labels';
 import { FACILITY_ICONS } from '@/components/icons/waste-facility-icons';
-import { JudulHalaman, KartuRingkasan, KeadaanGagal, MemuatRingkasan } from '@/components/admin-1';
+import { ApiError } from '@/lib/api-client';
+import { JudulHalaman, KartuRingkasan, KeadaanGagal, KeadaanKosong, MemuatRingkasan } from '@/components/admin-1';
 import { Medal, TIERS, tierForPoints } from '@/components/badges/rank-badges';
 import type { AnggotaPublicProfile } from '@green-community/types';
 
@@ -45,6 +46,19 @@ export default function AdminAnggotaProfilePage() {
     </nav>
   );
 
+  // Admin Wilayah membuka anggota di luar wilayah (403) atau id yang tidak ada (404) lewat URL langsung: keadaan jelas, bukan galat umum.
+  const statusGalat = error instanceof ApiError ? error.status : undefined;
+  if (isError && (statusGalat === 403 || statusGalat === 404)) {
+    return (
+      <>
+        <JudulHalaman remahRoti={remah} judul="Profil anggota" aksi={kembali} />
+        <KeadaanKosong
+          judul={statusGalat === 403 ? 'Anggota ini di luar wilayah tugas Anda' : 'Anggota tidak ditemukan'}
+          keterangan={statusGalat === 403 ? 'Anda hanya bisa melihat anggota dari komunitas di wilayah tugas Anda.' : 'Anggota ini mungkin sudah dihapus, atau tautannya keliru.'}
+        />
+      </>
+    );
+  }
   if (isError) {
     return (
       <>

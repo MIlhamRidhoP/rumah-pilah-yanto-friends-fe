@@ -244,10 +244,11 @@ export function TabelInteraktif<T>({
   const [cariLokal, setCariLokal] = React.useState(state.cari);
   const jangkar = React.useRef<number | null>(null);
 
-  // Kolom tersimpan dibaca setelah mount (hindari beda render server dan klien).
+  // Kolom tersimpan dibaca setelah mount (hindari beda render server dan klien). Tabel lain di posisi yang sama (mis. ganti tab) memakai
+  // komponen yang sama, jadi tanpa pengaturan tersimpan kolom harus kembali ke bawaan tabel itu.
   React.useEffect(() => {
     const tersimpan = bacaKolomTersimpan(idTabel);
-    if (tersimpan) setTampil(tersimpan.filter((id) => kolom.some((k) => k.id === id)));
+    setTampil(tersimpan ? tersimpan.filter((id) => kolom.some((k) => k.id === id)) : bawaanTampil);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idTabel]);
 

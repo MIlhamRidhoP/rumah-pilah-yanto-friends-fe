@@ -261,7 +261,7 @@ function SheetDetailPesananSaya1({ id, onTutup }: { id: string | null; onTutup: 
         judul="Tolak pesanan ini?"
         isi="Pembeli akan diberi tahu beserta alasannya. Stok tidak berubah."
         labelField="Alasan penolakan"
-        placeholder="Tulis singkat, tanpa nomor telepon"
+        placeholder="Tulis alasan singkat"
         maksimum={300}
         labelAksi={ubah.isPending ? 'Memproses...' : 'Tolak'}
         aksiPadat

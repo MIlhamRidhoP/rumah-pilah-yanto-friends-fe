@@ -105,6 +105,9 @@ export function umurHari(createdAt: string, now: Date = new Date()): number {
 
 export const labelUmur = (n: number) => (n === 0 ? 'hari ini' : `${n} hari`);
 
+/** "hari ini" / "3 hari lalu" (audit N12b: bukan "hari ini lalu"). */
+export const labelUmurLalu = (n: number) => (n === 0 ? 'hari ini' : `${n} hari lalu`);
+
 /** Kondisi komunitas dari data nyata: status verifikasi dan penangguhan. */
 export function kondisiKomunitas(k: Pick<KomunitasSummary, 'verificationStatus' | 'suspendedAt'>): { label: string; varian: VarianLencana } {
   if (k.suspendedAt) return { label: 'Ditangguhkan', varian: 'bahaya' };

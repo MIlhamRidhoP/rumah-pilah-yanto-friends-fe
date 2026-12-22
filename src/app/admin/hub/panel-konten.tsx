@@ -19,6 +19,8 @@ export interface PanelKontenProps {
   onSebelumnya?: () => void;
   onBerikutnya?: () => void;
   sibuk: boolean;
+  /** Konten pusat hanya dikelola Super Admin; Admin Wilayah membaca saja. */
+  bolehKelolaPusat: boolean;
   /** Konten pusat: buka dialog Ubah / FAQ. */
   onUbah: (a: AdminArticle) => void;
   onStatus: (a: AdminArticle, berikut: KnowledgeStatus) => void;
@@ -33,7 +35,7 @@ type Tab = 'konten' | 'pratinjau';
  * Panel samping Konten (frame 288002 "Lihat konten", lebar 520): rincian, isi, dan aksi. Konten pusat: Ubah, Batalkan terbit / Publikasikan,
  * Arsipkan, Hapus. Konten komunitas hanya dibaca dan hanya bisa diarsipkan dengan alasan wajib (A4-D6), tanpa tombol Ubah.
  */
-export function PanelKonten({ artikel, namaPemilik, onTutup, posisi, onSebelumnya, onBerikutnya, sibuk, onUbah, onStatus, onHapus, onArsipkanKomunitas }: PanelKontenProps) {
+export function PanelKonten({ artikel, namaPemilik, onTutup, posisi, onSebelumnya, onBerikutnya, sibuk, bolehKelolaPusat, onUbah, onStatus, onHapus, onArsipkanKomunitas }: PanelKontenProps) {
   const [tab, setTab] = React.useState<Tab>('konten');
   const detail = useDetailKonten(artikel?.slug);
   React.useEffect(() => {
@@ -62,7 +64,7 @@ export function PanelKonten({ artikel, namaPemilik, onTutup, posisi, onSebelumny
             Arsipkan…
           </Tombol>
         )
-      ) : (
+      ) : !bolehKelolaPusat ? null : (
         <>
           <Tombol varian="sekunder" disabled={matikan} onClick={() => onUbah(artikel)}>
             Ubah konten…
@@ -204,7 +206,7 @@ export function PanelKonten({ artikel, namaPemilik, onTutup, posisi, onSebelumny
         )}
 
         <div className="flex flex-col gap-3 [&_button]:w-full">{aksi}</div>
-        {komunitas ? null : <p className="text-xs text-tinta-700">Arsip dan Batalkan terbit hanya untuk konten pusat. Semua perubahan tercatat di jejak audit.</p>}
+        {komunitas ? null : <p className="text-xs text-tinta-700">{bolehKelolaPusat ? 'Arsip dan Batalkan terbit hanya untuk konten pusat. Semua perubahan tercatat di jejak audit.' : 'Konten pusat hanya dapat diubah Super Admin.'}</p>}
       </div>
     </PanelSamping>
   );

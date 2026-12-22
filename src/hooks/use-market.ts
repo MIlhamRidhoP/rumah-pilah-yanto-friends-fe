@@ -3,6 +3,7 @@
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '@/hooks/use-api';
+import { useActiveMembership } from '@/hooks/use-active-membership';
 import { WAITING_POLL_MS } from '@/lib/query-keys';
 import type {
   MarketManageOrderItem,
@@ -19,6 +20,7 @@ import type {
   MarketSummary,
   PaginatedData
 } from '@green-community/types';
+import { bandingTeks } from '@/lib/banding-teks';
 
 const KEYS = ['market-products', 'market-product', 'market-orders-mine', 'market-order', 'market-summary', 'market-my-products', 'market-manage-products', 'market-manage-orders', 'market-owner-orders'];
 
@@ -34,11 +36,13 @@ function useInvalidateMarket() {
 export function useMarketProducts(komunitasId: string | undefined, params: { q?: string; category?: MarketProductCategory; fromProcessing?: boolean; pageSize?: number } = {}) {
   const api = useApi();
   const { data: session } = useSession();
+  // T7: anggota nonaktif ditolak BE (403) untuk Pasar; jangan memanggil.
+  const { bacaSaja } = useActiveMembership();
   const query = { q: params.q || undefined, category: params.category, fromProcessing: params.fromProcessing ? true : undefined, pageSize: params.pageSize ?? 50 };
   return useQuery({
     queryKey: ['market-products', komunitasId, query],
     queryFn: () => api<PaginatedData<MarketProductSummary>>(`/market/komunitas/${komunitasId}/products`, { query }),
-    enabled: !!session && !!komunitasId,
+    enabled: !!session && !!komunitasId && !bacaSaja,
     retry: 1,
     placeholderData: (previous) => previous
   });
@@ -51,7 +55,7 @@ export function useMarketProducts(komunitasId: string | undefined, params: { q?:
 export function useMarketLookup(komunitasId: string | undefined, ids: string[]) {
   const api = useApi();
   const { data: session } = useSession();
-  const sorted = [...ids].sort();
+  const sorted = [...ids].sort(bandingTeks);
   return useQuery({
     queryKey: ['market-products', 'lookup', komunitasId, sorted],
     queryFn: () => api<{ items: MarketProductSummary[] }>(`/market/komunitas/${komunitasId}/products/lookup`, { query: { ids: sorted.join(',') } }),
@@ -63,10 +67,11 @@ export function useMarketLookup(komunitasId: string | undefined, ids: string[]) 
 export function useMarketProduct(id: string | undefined) {
   const api = useApi();
   const { data: session } = useSession();
+  const { bacaSaja } = useActiveMembership();
   return useQuery({
     queryKey: ['market-product', id],
     queryFn: () => api<MarketProductSummary>(`/market/products/${id}`),
-    enabled: !!session && !!id,
+    enabled: !!session && !!id && !bacaSaja,
     retry: 1
   });
 }

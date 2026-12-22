@@ -102,7 +102,7 @@ export function BarisKpiLaporan({ q, labelPeriode, labelBanding }: { q: Kueri<Ri
         banding={bd}
       />
       <Kpi ikon={Users} label="Anggota aktif" angka={formatNumber(d.totalAnggota)} satuan="anggota" keterangan={`${formatNumber(d.totalActiveKomunitas)} komunitas aktif, jumlah saat ini`} />
-      <Kpi ikon={Coins} label="Poin diberikan" angka={formatNumber(d.totalPointsAwarded)} satuan="poin" keterangan={`${labelPeriode}, poin yang diperoleh anggota`} delta={dl?.totalPointsAwarded} banding={bd} />
+      <Kpi ikon={Coins} label="Poin diberikan" angka={formatNumber(d.totalPointsAwarded)} satuan="poin" keterangan={`${labelPeriode}. Semua poin masuk (setoran, event, penyesuaian) menurut tanggal pemberian`} delta={dl?.totalPointsAwarded} banding={bd} />
       <Kpi
         ikon={Wallet}
         label="Rupiah belum selesai"

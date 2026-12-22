@@ -153,7 +153,7 @@ function IsiPanel({ item, perluAlasan, onBandingkan, bisaUbah, alasanBacaSaja, o
                 id={`${id}-harga`}
                 type="number"
                 inputMode="numeric"
-                min={0}
+                min={1}
                 step={1}
                 value={harga}
                 onChange={(e) => {
@@ -185,7 +185,7 @@ function IsiPanel({ item, perluAlasan, onBandingkan, bisaUbah, alasanBacaSaja, o
               </fieldset>
               <p id={`${id}-bantu`} className="text-xs text-tinta-700">
                 {harga !== '' && tidakValid
-                  ? 'Harga harus bilangan bulat rupiah, 0 atau lebih.'
+                  ? 'Harga harus bilangan bulat rupiah, lebih dari Rp 0.'
                   : mulai === 'depan'
                     ? `Berlaku mulai ${formatDate(`${tanggalDepan}T00:00:00+07:00`)}. Harga sekarang tetap dipakai sampai tanggal itu.`
                     : 'Berlaku segera. Harga lama masuk riwayat.'}

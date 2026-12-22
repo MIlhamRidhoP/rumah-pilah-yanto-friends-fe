@@ -15,6 +15,7 @@ import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import type { KnowledgeKind, KnowledgeStatus, KnowledgeVisibility, PaginatedData } from '@green-community/types';
+import { periksaFoto } from '@/lib/foto';
 
 /*
  * Penyunting konten Pengetahuan staf 1.0 (Pengurus 1.0 section 26): Langkah 1 Isi 126844, Langkah 2 Pengaturan terbit 128064, Tambah blok 127346,
@@ -226,6 +227,12 @@ function Formulir({ article, komunitasId, onClose, initialKind, initialCodes }: 
     const key = targetUnggah.current;
     if (!key) return;
     setGalatUnggah(null);
+    const salah = periksaFoto(file);
+    if (salah) {
+      setGalatUnggah(salah);
+      if (berkas.current) berkas.current.value = '';
+      return;
+    }
     setMengunggah(key);
     try {
       const formData = new FormData();

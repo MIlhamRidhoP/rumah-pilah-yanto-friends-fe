@@ -20,7 +20,10 @@ import { QrCameraScanner } from '@/components/scan/qr-camera-scanner';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
 import { useActiveMembership } from '@/hooks/use-active-membership';
+import { useOnline } from '@/hooks/use-online';
+import { daftarSalinan, pulihkanSalinan, type CatatDraft } from '@/lib/catat-draf';
 import { saveScannedMember } from '@/lib/scan-handoff';
+import { formatQty } from '@/lib/format';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { cn, displayName } from '@/lib/utils';
 
@@ -103,6 +106,7 @@ export default function ScanQrPage() {
   const { data: session } = useSession();
   const { membership } = useActiveMembership();
   const pengurus = membership?.role === 'PENGURUS';
+  const online = useOnline();
   const judulApp = pengurus ? 'Catat setoran' : 'Catat langsung';
 
   const [mode, setMode] = useState<'pindai' | 'cari'>(pengurus ? 'cari' : 'pindai');
@@ -125,6 +129,19 @@ export default function ScanQrPage() {
     setRecents(getRecents(membership?.komunitasId));
   }, [membership?.komunitasId]);
 
+  // Setoran yang belum terkirim (sinyal putus lalu aplikasi ditutup): ditawarkan lagi di sini.
+  const userId = session?.user?.id;
+  const [belumTerkirim, setBelumTerkirim] = useState<CatatDraft[]>([]);
+  useEffect(() => {
+    setBelumTerkirim(userId && membership?.komunitasId ? daftarSalinan(userId, membership.komunitasId) : []);
+  }, [userId, membership?.komunitasId]);
+
+  function lanjutkanDraf(d: CatatDraft) {
+    if (userId && membership?.komunitasId) pulihkanSalinan(userId, membership.komunitasId, d.anggota.membershipId);
+    saveScannedMember(d.anggota);
+    router.push('/app/pendataan/catat');
+  }
+
   function gantiMode(m: 'pindai' | 'cari') {
     setModeDiset(true);
     setMode(m);
@@ -133,6 +150,7 @@ export default function ScanQrPage() {
 
   function lanjutkan(p: PilihanAnggota) {
     if (!p.isGuest) pushRecent(membership?.komunitasId, p.membershipId);
+    if (userId && membership?.komunitasId) pulihkanSalinan(userId, membership.komunitasId, p.membershipId);
     saveScannedMember({
       membershipId: p.membershipId,
       memberCode: p.memberCode ?? '',
@@ -221,7 +239,9 @@ export default function ScanQrPage() {
     mutation.isError &&
     (mutation.error instanceof ApiError && mutation.error.status === 404 && manualLookupRef.current
       ? 'Kode anggota tidak ditemukan. Periksa lagi kodenya.'
-      : mutation.error instanceof ApiError
+      : mutation.error instanceof ApiError && mutation.error.status === 403
+        ? 'Anda tidak punya akses untuk mencari anggota.'
+        : mutation.error instanceof ApiError
         ? mutation.error.message
         : 'Anggota tidak ditemukan');
 
@@ -326,7 +346,11 @@ export default function ScanQrPage() {
   // ---- layar utama ----
   const memuatDaftar = membersQuery.isLoading || (!membership && !membersQuery.data);
   const gagalDaftar = membersQuery.isError && !membersQuery.data;
-  const tidakDitemukan = !memuatDaftar && !gagalDaftar && kata !== '' && jumlahCocok === 0;
+  // Audit L4: 403 (tidak punya akses) dibedakan dari galat jaringan; audit M4: offline bukan "tidak ditemukan".
+  const galatDaftar = membersQuery.error;
+  const daftarDilarang = gagalDaftar && galatDaftar instanceof ApiError && galatDaftar.status === 403;
+  const tanpaKoneksi = !online || (gagalDaftar && galatDaftar instanceof ApiError && galatDaftar.status === 0);
+  const tidakDitemukan = !memuatDaftar && !gagalDaftar && kata !== '' && jumlahCocok === 0 && online;
   const pesanGalatCari = `Kode ${kata.toUpperCase()} tidak ditemukan. Cek kode di kartu anggota atau cari nama.`;
 
   const barisAnggota = (m: MemberRow) => (
@@ -350,6 +374,26 @@ export default function ScanQrPage() {
       <LangkahCatat1 no={1} nama="Pilih anggota" />
 
       <div className="flex flex-col gap-3 px-4 pb-4 pt-3">
+        {belumTerkirim.length > 0 ? (
+          <section aria-label="Setoran belum terkirim" className="flex flex-col gap-3 rounded-r1-20 border border-pasir-200 bg-kartu p-4">
+            <h2 className="text-base font-bold text-tinta-900">Setoran belum terkirim</h2>
+            {belumTerkirim.map((d) => (
+              <div key={d.anggota.membershipId} className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-base font-bold text-tinta-900">{d.anggota.name}</p>
+                  <p className="text-sm text-tinta-500">
+                    {Object.entries(d.qtyByItem)
+                      .map(([id, qty]) => `${d.itemsById?.[id]?.name ?? 'Sampah'} ${formatQty(qty, d.itemsById?.[id]?.uom ?? 'KG')} ${(d.itemsById?.[id]?.uom ?? 'KG').toLowerCase()}`)
+                      .join(', ')}
+                  </p>
+                </div>
+                <Tombol1 varian="garis" className="h-11 w-auto shrink-0 px-4" aria-label={`Lanjutkan setoran ${d.anggota.name}`} onClick={() => lanjutkanDraf(d)}>
+                  Lanjutkan
+                </Tombol1>
+              </div>
+            ))}
+          </section>
+        ) : null}
         {mode === 'pindai' ? (
           <>
             <JudulLangkah1 judul="Pindai QR di kartu anggota" petunjuk="Arahkan kamera ke kode QR. Hasilnya muncul sendiri." />
@@ -392,12 +436,23 @@ export default function ScanQrPage() {
             ) : null}
 
             {memuatDaftar ? <MemuatBaris1 label="Mencari anggota..." jumlah={4} tinggi={68} /> : null}
-            {gagalDaftar ? (
+            {daftarDilarang ? (
+              <KeadaanGagal1 judul="Anda tidak punya akses" keterangan="Akun Anda tidak boleh melihat daftar anggota komunitas ini. Hubungi Pengurus bila ini keliru." onCobaLagi={() => void membersQuery.refetch()} />
+            ) : gagalDaftar ? (
               <KeadaanGagal1
-                judul={pengurus ? 'Daftar anggota gagal dimuat' : 'Pencarian anggota gagal'}
-                keterangan="Koneksi terputus. Periksa internet, lalu coba lagi. Data yang sudah Anda isi tidak hilang."
+                judul={tanpaKoneksi ? 'Tidak ada koneksi' : pengurus ? 'Daftar anggota gagal dimuat' : 'Pencarian anggota gagal'}
+                keterangan={
+                  tanpaKoneksi
+                    ? 'Koneksi terputus. Periksa internet, lalu coba lagi. Data yang sudah Anda isi tidak hilang.'
+                    : galatDaftar instanceof ApiError
+                      ? `${galatDaftar.message} Coba lagi sebentar lagi.`
+                      : 'Daftar anggota belum bisa dimuat. Coba lagi.'
+                }
                 onCobaLagi={() => void membersQuery.refetch()}
               />
+            ) : null}
+            {!online && !gagalDaftar && kata !== '' && jumlahCocok === 0 ? (
+              <Banner1 varian="galat">Tidak ada koneksi. Anggota belum bisa dicari; hasil kosong ini bukan berarti anggotanya tidak ada.</Banner1>
             ) : null}
 
             {!memuatDaftar && !gagalDaftar && kata !== '' && jumlahCocok > 0 ? (

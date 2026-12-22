@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Map as IkonPeta } from 'lucide-react';
 import { useApi } from '@/hooks/use-api';
+import { labelPeriode as fmtPeriode } from '@/lib/periode';
 import { formatDate, formatKg, formatNumber } from '@/lib/format';
 import { REWARD_DISPLAY_LABEL } from '@/lib/labels';
 import {
@@ -29,7 +30,7 @@ import { isSuperAdminUser, type KomunitasStatsAdmin } from '@green-community/typ
 import { useDaftarKomunitas } from '../pengguna/data';
 import {
   kondisiKomunitas,
-  labelUmur,
+  labelUmurLalu,
   OPSI_KONDISI_KOMUNITAS,
   OPSI_MODE_IMBALAN,
   OPSI_STATUS_KOMUNITAS,
@@ -43,9 +44,12 @@ import { DialogAksiKomunitas, type AksiKomunitas } from './dialog-aksi';
 import { DialogTambahKomunitas } from './dialog-tambah';
 import { KartuMenungguVerifikasi } from './kartu-menunggu';
 import { PanelKomunitas } from './panel-komunitas';
+import { enumAtauKosong } from '@/lib/query-aman';
 
 const UKURAN_HALAMAN = 10;
 const SEMUA = 'ALL';
+/** Kolom urut yang diterima BE untuk GET /komunitas (peka huruf besar-kecil). */
+const SORT_KOMUNITAS = ['name', 'verificationStatus', 'createdAt', 'weightKg', 'depositCount', 'pendingOlderThan48h', 'memberCount'] as const;
 
 /*
  * Komunitas Admin 1.0 (section 150469): Normal 153742, panel samping 264352, massal 263660, atur kolom 268291, Terhapus 233007 (rute /riwayat),
@@ -92,11 +96,11 @@ function KomunitasAdmin() {
   // Parameter server: status SUSPENDED = ?suspended=true; selain itu verificationStatus.
   const paramFilter = {
     search: tabel.cari || undefined,
-    verificationStatus: statusFilter !== SEMUA && statusFilter !== 'SUSPENDED' ? statusFilter : undefined,
+    verificationStatus: enumAtauKosong(statusFilter, ['PENDING', 'REVIEW', 'APPROVED', 'REJECTED'] as const),
     suspended: statusFilter === 'SUSPENDED' ? 'true' : undefined,
     kecamatan: wilayah !== SEMUA ? wilayah : undefined,
-    rewardDisplay: mode !== SEMUA ? mode : undefined,
-    attention: kondisi !== SEMUA ? kondisi : undefined
+    rewardDisplay: enumAtauKosong(mode, ['POINTS', 'RUPIAH', 'BOTH'] as const),
+    attention: enumAtauKosong(kondisi, ['true', 'false'] as const)
   };
   const urut = tabel.urut;
 
@@ -104,7 +108,7 @@ function KomunitasAdmin() {
     queryKey: ['komunitas-list', paramFilter, urut, tabel.halaman],
     queryFn: () =>
       api<HalamanKomunitas>('/komunitas', {
-        query: { ...paramFilter, page: tabel.halaman, pageSize: UKURAN_HALAMAN, sortBy: urut?.kolom, sortOrder: urut?.arah }
+        query: { ...paramFilter, page: tabel.halaman, pageSize: UKURAN_HALAMAN, sortBy: enumAtauKosong(urut?.kolom, SORT_KOMUNITAS), sortOrder: urut ? enumAtauKosong(urut.arah, ['asc', 'desc'] as const) : undefined }
       }),
     enabled,
     placeholderData: keepPreviousData
@@ -112,10 +116,11 @@ function KomunitasAdmin() {
   const stats = useQuery({ queryKey: ['komunitas-stats-admin'], queryFn: () => api<KomunitasStatsAdmin>('/komunitas/stats-admin'), enabled });
   // Pendaftaran menunggu (PENDING dan REVIEW) untuk kartu Menunggu verifikasi.
   const menungguQ = useQuery({
-    queryKey: ['komunitas-list', 'menunggu'],
+    // Ikut kolom pencarian dan urut terbaru dulu, konsisten dengan tabel (audit L10/M9/N12a).
+    queryKey: ['komunitas-list', 'menunggu', tabel.cari],
     queryFn: async () => {
       const [a, b] = await Promise.all(
-        ['PENDING', 'REVIEW'].map((v) => api<HalamanKomunitas>('/komunitas', { query: { verificationStatus: v, page: 1, pageSize: 200, sortBy: 'createdAt', sortOrder: 'asc' } }))
+        ['PENDING', 'REVIEW'].map((v) => api<HalamanKomunitas>('/komunitas', { query: { verificationStatus: v, search: tabel.cari || undefined, page: 1, pageSize: 200, sortBy: 'createdAt', sortOrder: 'desc' } }))
       );
       // total dari server (PENDING + REVIEW), sama dengan lencana sidebar; items hanya halaman pertama tiap status.
       return { items: [...a.items, ...b.items], total: a.total + b.total };
@@ -130,7 +135,7 @@ function KomunitasAdmin() {
   const dipilih = pilihanId ? (baris.find((k) => k.id === pilihanId) ?? menunggu.find((k) => k.id === pilihanId) ?? null) : null;
   const periode = daftar.data?.period;
   const labelPeriode = 'Bulan ini';
-  const sebutPeriode = periode ? `${periode.dateFrom} sampai ${periode.dateTo}` : 'bulan berjalan';
+  const sebutPeriode = periode ? fmtPeriode(periode.dateFrom.slice(0, 10), periode.dateTo.slice(0, 10)) : 'bulan berjalan';
 
   const filterAktif: FilterAktif[] = [
     ...(wilayah !== SEMUA ? [{ kunci: 'wilayah', label: `Wilayah: ${wilayah}` }] : []),
@@ -186,7 +191,7 @@ function KomunitasAdmin() {
               <Lencana varian={k.varian}>{k.label}</Lencana>
               {r.attention && !r.suspendedAt ? <Lencana varian="peringatan">Perlu perhatian</Lencana> : null}
             </div>
-            {menungguLama !== null ? <p className="text-xs text-tinta-700">Diajukan {labelUmur(menungguLama)} lalu</p> : null}
+            {menungguLama !== null ? <p className="text-xs text-tinta-700">Diajukan {labelUmurLalu(menungguLama)}</p> : null}
             {!menungguLama && (r.pendingOlderThan48h ?? 0) > 0 ? <p className="text-xs text-tinta-700">{formatNumber(r.pendingOlderThan48h ?? 0)} setoran menunggu lebih dari 48 jam</p> : null}
           </div>
         );
@@ -333,7 +338,7 @@ function KomunitasAdmin() {
         judul="Ekspor daftar komunitas"
         objek="Sesuai filter yang sedang aktif"
         url="/komunitas/export"
-        params={{ ...paramFilter, sortBy: urut?.kolom, sortOrder: urut?.arah }}
+        params={{ ...paramFilter, sortBy: enumAtauKosong(urut?.kolom, SORT_KOMUNITAS), sortOrder: urut ? enumAtauKosong(urut.arah, ['asc', 'desc'] as const) : undefined }}
         ringkasan={[
           { label: 'Jumlah komunitas', nilai: daftar.data ? `${formatNumber(daftar.data.total)} komunitas` : '—' },
           { label: 'Pencarian', nilai: tabel.cari || 'Kosong' },

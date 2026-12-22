@@ -10,6 +10,7 @@ import { Tombol1 } from '@/components/pwa-1/elemen';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
+import { pastikanFoto, pesanGalatUnggah, ACCEPT_FOTO } from '@/lib/foto';
 import { invalidateDomains } from '@/lib/query-keys';
 import { cn, initialsOf } from '@/lib/utils';
 import { formatDate } from '@/lib/format';
@@ -97,7 +98,7 @@ function ItemKomentar1({ c }: { c: KomentarFeed }) {
         <p className="text-base font-bold leading-5 text-tinta-900">
           {c.author.name} · {waktuFeed1(c.createdAt)}
         </p>
-        <p className="whitespace-pre-wrap text-base leading-5 text-tinta-900">{c.content}</p>
+        <p className="whitespace-pre-wrap break-words text-base leading-5 text-tinta-900">{c.content}</p>
       </div>
     </div>
   );
@@ -128,7 +129,7 @@ export function FeedDetail1({ postId }: { postId: string }) {
   const queryClient = useQueryClient();
   const { status } = useSession();
   const lihatSaja = useLihatSaja1();
-  const { membership: keanggotaan } = useActiveMembership();
+  const { membership: keanggotaan, bacaSaja } = useActiveMembership();
   const [teks, setTeks] = React.useState('');
 
   const q = useQuery({
@@ -180,7 +181,7 @@ export function FeedDetail1({ postId }: { postId: string }) {
             <MenuPost1 post={post} setelahHapus={kembali} />
           </div>
           <BarisTipe1 tipe={post.postType} disematkan={post.isPinned} />
-          <p className="whitespace-pre-wrap text-base leading-6 text-tinta-900">{post.content}</p>
+          <p className="whitespace-pre-wrap break-words text-base leading-6 text-tinta-900">{post.content}</p>
           {post.mediaUrls.map((u) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={u} src={u} alt="" className="w-full rounded-r1-20 object-cover" />
@@ -188,7 +189,7 @@ export function FeedDetail1({ postId }: { postId: string }) {
           <button
             type="button"
             onClick={() => suka.mutate()}
-            disabled={suka.isPending}
+            disabled={suka.isPending || bacaSaja}
             aria-pressed={post.isLiked}
             aria-label={`Suka (${post.likeCount})`}
             className={cn('inline-flex min-h-11 items-center gap-1.5 self-start rounded-full pr-3 text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700', post.isLiked ? 'text-bahaya-600' : 'text-tinta-500')}
@@ -218,11 +219,13 @@ export function FeedDetail1({ postId }: { postId: string }) {
               ))}
             </ul>
           )}
+          {bacaSaja ? <p className="rounded-r1-20 bg-krem-200 px-4 py-3 text-center text-[13px] font-bold text-tinta-700">Komentar dan suka tidak tersedia: akun Anda dinonaktifkan Pengurus.</p> : null}
           <form
+            hidden={bacaSaja}
             className="flex items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (teks.trim()) komentar.mutate(teks.trim());
+              if (!bacaSaja && teks.trim()) komentar.mutate(teks.trim());
             }}
           >
             <label htmlFor="komentar-feed" className="sr-only">
@@ -249,6 +252,7 @@ export function FeedCompose1() {
   const api = useApi();
   const queryClient = useQueryClient();
   const { membership } = useActiveMembership();
+  const { data: session } = useSession();
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [isi, setIsi] = React.useState('');
   const [foto, setFoto] = React.useState<{ url: string; preview: string }[]>([]);
@@ -260,17 +264,20 @@ export function FeedCompose1() {
     try {
       const hasil = await Promise.all(
         Array.from(files).map(async (file) => {
+          pastikanFoto(file);
           const fd = new FormData();
           fd.append('file', file);
           fd.append('folder', 'feed');
-          if (membership?.komunitasId) fd.append('entityId', membership.komunitasId);
+          // BE: entityId wajib = id komunitas aktif pengguna atau id pengguna sendiri.
+          const entityId = membership?.komunitasId ?? session?.user?.id;
+          if (entityId) fd.append('entityId', entityId);
           const { url } = await api<{ url: string }>('/media/upload', { method: 'POST', body: fd });
           return { url, preview: URL.createObjectURL(file) };
         })
       );
       setFoto((p) => [...p, ...hasil]);
-    } catch {
-      toast.error('Foto belum terunggah. Coba lagi.');
+    } catch (err) {
+      toast.error(pesanGalatUnggah(err, 'Foto belum terunggah. Coba lagi.'));
     } finally {
       setUnggah(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -310,7 +317,7 @@ export function FeedCompose1() {
           id="isi-post"
           value={isi}
           onChange={(e) => setIsi(e.target.value)}
-          maxLength={2000}
+          maxLength={5000}
           placeholder="Tulis isi post..."
           aria-invalid={galat ? true : undefined}
           className={cn(
@@ -319,6 +326,8 @@ export function FeedCompose1() {
           )}
         />
         {isi.length > 0 && isi.trim().length < 3 ? <p className="text-sm text-bahaya-600">Tulis minimal 3 karakter.</p> : null}
+        {/* BE: isi post maksimal 5000 karakter. */}
+        <p className="text-right text-xs text-tinta-500" aria-live="polite">{isi.length}/5000</p>
         {foto.length > 0 ? (
           <div className="grid grid-cols-3 gap-2">
             {foto.map((f, i) => (
@@ -337,7 +346,7 @@ export function FeedCompose1() {
             ))}
           </div>
         ) : null}
-        <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files && void pilihFoto(e.target.files)} />
+        <input ref={fileRef} type="file" accept={ACCEPT_FOTO} multiple hidden onChange={(e) => e.target.files && void pilihFoto(e.target.files)} />
         <Tombol1 className="h-14 text-base" disabled={!bisa} onClick={() => (setGalat(null), kirim.mutate())}>
           {kirim.isPending ? 'Mengirim...' : galat ? 'Kirim Ulang' : 'Kirim'}
         </Tombol1>

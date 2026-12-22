@@ -14,10 +14,12 @@ import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { ApiError } from '@/lib/api-client';
+import { masalahTandaKurung } from '@/lib/nama';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { cn, initialsOf } from '@/lib/utils';
 import { formatNumber, formatRupiah } from '@/lib/format';
 import type { KomunitasDetail, MemberWithdrawRule } from '@green-community/types';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 export type PeranAnggota = 'PENGURUS' | 'PETUGAS' | 'ANGGOTA';
 
@@ -76,13 +78,14 @@ export function kelompokkanOrang(baris: BarisAnggota[]): Orang[] {
 }
 
 /** GET komunitas/:komunitasId/members (PENGURUS dan PETUGAS). Kunci sama dengan layar lama agar cache dan invalidasi tetap satu. */
-export function useDaftarAnggota() {
+/** `aktif=false` (T7): peran Anggota tidak boleh membaca daftar ini (BE 403), jadi pemanggil non-staf mematikannya. */
+export function useDaftarAnggota(aktif = true) {
   const api = useApi();
   const { membership } = useActiveMembership();
   return useQuery({
     queryKey: kunciAnggota(membership?.komunitasId),
     queryFn: () => api<{ items: BarisAnggota[]; total: number }>(`/komunitas/${membership?.komunitasId}/members`, { query: { pageSize: 300 } }),
-    enabled: !!membership?.komunitasId
+    enabled: !!membership?.komunitasId && membership.role !== 'ANGGOTA' && aktif
   });
 }
 
@@ -183,7 +186,7 @@ function TambahAnggotaLayar1({ buka, onTutup, peranAwal }: { buka: boolean; onTu
   }, [buka, peranAwal]);
 
   const emailSah = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
-  const namaSah = form.name.trim().length > 0;
+  const namaSah = form.name.trim().length > 0 && !masalahTandaKurung(form.name);
   const kuota = kuotaPeran(detail, peran);
 
   const tambah = useMutation({
@@ -211,8 +214,8 @@ function TambahAnggotaLayar1({ buka, onTutup, peranAwal }: { buka: boolean; onTu
   return (
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Content className="fixed inset-0 z-[55] mx-auto flex max-w-md flex-col overflow-y-auto bg-krem-50 font-r1 text-tinta-900 focus-visible:outline-none">
-          <DialogPrimitive.Title className="sr-only">{hasil ? 'Anggota ditambahkan' : 'Tambah Anggota'}</DialogPrimitive.Title>
+        <IsiDialog className="fixed inset-0 z-[55] mx-auto flex max-w-md flex-col overflow-y-auto bg-krem-50 font-r1 text-tinta-900 focus-visible:outline-none">
+          <DialogPrimitive.Title className="sr-only">{hasil ? (hasil.diundang ? 'Undangan terkirim' : 'Anggota ditambahkan') : 'Tambah Anggota'}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">Formulir menambahkan anggota ke komunitas.</DialogPrimitive.Description>
           {hasil ? (
             // Hasil (98559): banner peringatan lalu Kartu / Hasil; sandi sementara hanya tampil sekali.
@@ -265,7 +268,7 @@ function TambahAnggotaLayar1({ buka, onTutup, peranAwal }: { buka: boolean; onTu
               <AppBarDetail1 judul="Tambah Anggota" onKembali={onTutup} />
               <div className="flex flex-col gap-4 px-4 pb-40 pt-4">
                 <p className="text-sm text-tinta-500">Email yang belum punya akun dibuatkan akun dengan sandi sementara. Sandi sementara tampil SEKALI di layar berikutnya; salin sebelum menutup.</p>
-                <FieldTeks1 id="tambah-nama" label="Nama lengkap" nilai={form.name} onUbah={(v) => setForm({ ...form, name: v.slice(0, 120) })} bantuan="Maksimal 120 karakter." galat={disentuh && !namaSah ? 'Nama wajib diisi' : null} />
+                <FieldTeks1 id="tambah-nama" label="Nama lengkap" nilai={form.name} onUbah={(v) => setForm({ ...form, name: v.slice(0, 120) })} bantuan="Maksimal 120 karakter." galat={disentuh && !namaSah ? (masalahTandaKurung(form.name) ?? 'Nama wajib diisi') : null} />
                 <FieldTeks1
                   id="tambah-email"
                   label="Email"
@@ -328,7 +331,7 @@ function TambahAnggotaLayar1({ buka, onTutup, peranAwal }: { buka: boolean; onTu
               </div>
             </>
           )}
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

@@ -16,10 +16,12 @@ import {
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
 import type { RewardDisplay } from '@green-community/types';
+import { labelAksiRamah } from '@/lib/label-aksi-audit';
 import { formatDate, formatDateTime, formatKg, formatRupiah } from '@/lib/format';
 import { barisDampakKoreksi, type PratinjauKoreksi } from '@/app/app/pendataan/koreksi/[id]/pratinjau';
 import { TRANSACTION_STATUS_LABEL, WASTE_FACILITY_LABEL, wasteTypeLabel } from '@/lib/labels';
 import { COLLECTION_WASTE_TYPES } from '@/lib/waste-types';
+import { galatBeratSetoran } from '@/lib/weighings';
 import { recorderLabel } from '@/components/payout/self-recorded-notice';
 import type { WasteFacility, WasteTransactionLogEntry } from '@green-community/types';
 import { hargaTercatat, labelUmur, peranVerifikator, rincianTimbangan, tanggalPanjang, umurHari, type DetailSetoran, type NilaiBerbeda } from './helpers';
@@ -399,7 +401,13 @@ export function DialogKoreksi({
   const sederhana = detail.lines.length === 0;
   const menunggu = detail.status === 'SUBMITTED';
 
-  const valid = sederhana ? angkaValid(isi.beratLama) : detail.lines.every((l) => angkaValid(isi.qtyBaris[l.id] ?? ''));
+  const angkaSah = sederhana ? angkaValid(isi.beratLama) : detail.lines.every((l) => angkaValid(isi.qtyBaris[l.id] ?? ''));
+  // BE menolak total berat 0 dan > 5.000 kg per setoran (baris OUTPUT bersatuan KG, sama dengan berat yang disimpan server).
+  const beratTotal = sederhana
+    ? Number(isi.beratLama)
+    : detail.lines.reduce((s, l) => (l.uom === 'KG' && (l.direction ?? 'OUTPUT') === 'OUTPUT' ? s + Number(isi.qtyBaris[l.id] ?? 0) : s), 0);
+  const galatBeratTotal = angkaSah ? galatBeratSetoran(beratTotal) : null;
+  const valid = angkaSah && !galatBeratTotal;
   const berubah = JSON.stringify(isi) !== JSON.stringify(awal);
   const alasanValid = alasan.trim().length >= MIN_ALASAN_ADMIN;
 
@@ -567,6 +575,11 @@ export function DialogKoreksi({
         ))
       )}
 
+      {galatBeratTotal ? (
+        <p role="alert" className="text-sm font-bold text-bahaya-600">
+          {galatBeratTotal}.
+        </p>
+      ) : null}
       <Isian
         id={`${idDasar}-tanggal`}
         label="Tanggal timbang"
@@ -710,7 +723,7 @@ export function DialogJejak({
           <ul className="flex flex-col gap-2">
             {logs.map((log) => (
               <li key={log.id} className={kotakBaris}>
-                <p className="text-sm font-semibold text-tinta-900">{LABEL_AKSI_LOG[log.action] ?? log.action}</p>
+                <p className="text-sm font-semibold text-tinta-900">{LABEL_AKSI_LOG[log.action] ?? labelAksiRamah(log.action)}</p>
                 <p className="text-xs text-tinta-900">{uraikanLog(log)}</p>
                 <p className="text-xs text-tinta-700">
                   {formatDateTime(log.createdAt)} · oleh {log.actorName ?? 'Sistem'}

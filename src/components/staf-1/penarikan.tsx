@@ -17,6 +17,7 @@ import { cn, displayName, initialsOf } from '@/lib/utils';
 import { formatNumber } from '@/lib/format';
 import { galatBatasPencairan, PESAN_DITANGGUHKAN, petunjukBatasPencairan } from '@/lib/batas-pencairan';
 import { useDaftarAnggota, useIdPenggunaSaya, type BarisAnggota } from './anggota';
+import { IsiDialog } from '@/components/ui/isi-dialog';
 
 /*
  * Catat penarikan Petugas 1.0 (halaman 32388, section 8 "Catat penarikan"): Anggota lama bebas 39737, Anggota baru belum memenuhi syarat 40301,
@@ -129,7 +130,7 @@ function DialogKonfirmasiPenarikan1({ buka, onTutup, isi, onYa, sibuk }: { buka:
     <DialogPrimitive.Root open={buka} onOpenChange={(o) => (!o && !sibuk ? onTutup() : undefined)}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-lapisan" />
-        <DialogPrimitive.Content
+        <IsiDialog
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => {
             if (sibuk) e.preventDefault();
@@ -144,7 +145,7 @@ function DialogKonfirmasiPenarikan1({ buka, onTutup, isi, onYa, sibuk }: { buka:
           <Tombol1 varian="garis" disabled={sibuk} onClick={onTutup} className="h-12 border-[1.5px] border-krem-200 text-tinta-900">
             Batal
           </Tombol1>
-        </DialogPrimitive.Content>
+        </IsiDialog>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
@@ -304,7 +305,7 @@ export function CatatPenarikan1({ anggotaAwal }: { anggotaAwal?: string }) {
       <>
         <AppBarDetail1 judul={judul} onKembali={kembali} />
         <div className="px-4 pt-3">
-          <KeadaanGagal1 judul="Daftar anggota belum bisa dimuat" keterangan="Koneksi terputus. Periksa internet, lalu coba lagi." onCobaLagi={() => void daftar.refetch()} />
+          <KeadaanGagal1 judul="Daftar anggota belum bisa dimuat" keterangan={daftar.error instanceof ApiError && daftar.error.status === 403 ? 'Anda tidak punya akses ke daftar anggota komunitas ini.' : 'Koneksi terputus. Periksa internet, lalu coba lagi.'} onCobaLagi={() => void daftar.refetch()} />
         </div>
       </>
     );
@@ -348,7 +349,8 @@ export function CatatPenarikan1({ anggotaAwal }: { anggotaAwal?: string }) {
   // ---- Pilih anggota ----
   if (!baris) {
     const kata = kataCari.trim().toLowerCase();
-    const cocok = anggotaAktif.filter((m) => !kata || m.user.name.toLowerCase().includes(kata) || (m.memberCode ?? '').toLowerCase().includes(kata));
+    // L17/T11: diri sendiri tidak ditawarkan di daftar pilihan (penarikan atas nama sendiri ditolak).
+    const cocok = anggotaAktif.filter((m) => m.user.id !== idSaya && (!kata || m.user.name.toLowerCase().includes(kata) || (m.memberCode ?? '').toLowerCase().includes(kata)));
     return (
       <>
         <AppBarDetail1 judul={judul} onKembali={() => router.back()} />

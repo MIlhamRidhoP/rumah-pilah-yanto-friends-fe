@@ -18,6 +18,7 @@ import { KartuTimAdmin } from './tim-admin';
 import { TabBawaan } from './bawaan';
 import { TabLaporanTersimpan } from './laporan-tersimpan';
 import { IsiAturanAnomali, useAturanAnomali } from '../antrean/panel-aturan';
+import { useStatusSesiStabil } from '@/hooks/use-sesi-siap';
 
 /**
  * Pengaturan Admin 1.0 (section 150480): lima tab. Bawaan komunitas baru 301446 + dialog simpan 171167 (lama ke baru + alasan; Super Admin saja,
@@ -55,7 +56,7 @@ function TabAnomali() {
           <Tombol varian="sekunder" className="mr-auto" onClick={ctl.kembalikanBawaan}>
             Kembalikan bawaan
           </Tombol>
-          <Tombol disabled={simpan.isPending} onClick={() => simpan.mutate()}>
+          <Tombol disabled={simpan.isPending || ctl.tidakSah} onClick={() => simpan.mutate()}>
             {simpan.isPending ? 'Menyimpan…' : 'Simpan aturan'}
           </Tombol>
         </div>
@@ -191,7 +192,7 @@ function KartuKataSandi() {
 
 function KartuVerifikasi() {
   const api = useApi();
-  const { status } = useSession();
+  const status = useStatusSesiStabil();
   const [dialog, setDialog] = useState<'aktifkan' | 'nonaktif' | 'ulang' | null>(null);
   const [kode, setKode] = useState<string[] | null>(null);
   const mfa = useQuery({
@@ -273,7 +274,7 @@ export default function PengaturanPage() {
 }
 
 function Pengaturan() {
-  const { status } = useSession();
+  const status = useStatusSesiStabil();
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
