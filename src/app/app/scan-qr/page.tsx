@@ -21,7 +21,9 @@ import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useOnline } from '@/hooks/use-online';
+import { daftarSalinan, pulihkanSalinan, type CatatDraft } from '@/lib/catat-draf';
 import { saveScannedMember } from '@/lib/scan-handoff';
+import { formatQty } from '@/lib/format';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { cn, displayName } from '@/lib/utils';
 
@@ -127,6 +129,19 @@ export default function ScanQrPage() {
     setRecents(getRecents(membership?.komunitasId));
   }, [membership?.komunitasId]);
 
+  // Setoran yang belum terkirim (sinyal putus lalu aplikasi ditutup): ditawarkan lagi di sini.
+  const userId = session?.user?.id;
+  const [belumTerkirim, setBelumTerkirim] = useState<CatatDraft[]>([]);
+  useEffect(() => {
+    setBelumTerkirim(userId && membership?.komunitasId ? daftarSalinan(userId, membership.komunitasId) : []);
+  }, [userId, membership?.komunitasId]);
+
+  function lanjutkanDraf(d: CatatDraft) {
+    if (userId && membership?.komunitasId) pulihkanSalinan(userId, membership.komunitasId, d.anggota.membershipId);
+    saveScannedMember(d.anggota);
+    router.push('/app/pendataan/catat');
+  }
+
   function gantiMode(m: 'pindai' | 'cari') {
     setModeDiset(true);
     setMode(m);
@@ -135,6 +150,7 @@ export default function ScanQrPage() {
 
   function lanjutkan(p: PilihanAnggota) {
     if (!p.isGuest) pushRecent(membership?.komunitasId, p.membershipId);
+    if (userId && membership?.komunitasId) pulihkanSalinan(userId, membership.komunitasId, p.membershipId);
     saveScannedMember({
       membershipId: p.membershipId,
       memberCode: p.memberCode ?? '',
@@ -358,6 +374,26 @@ export default function ScanQrPage() {
       <LangkahCatat1 no={1} nama="Pilih anggota" />
 
       <div className="flex flex-col gap-3 px-4 pb-4 pt-3">
+        {belumTerkirim.length > 0 ? (
+          <section aria-label="Setoran belum terkirim" className="flex flex-col gap-3 rounded-r1-20 border border-pasir-200 bg-kartu p-4">
+            <h2 className="text-base font-bold text-tinta-900">Setoran belum terkirim</h2>
+            {belumTerkirim.map((d) => (
+              <div key={d.anggota.membershipId} className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-base font-bold text-tinta-900">{d.anggota.name}</p>
+                  <p className="text-sm text-tinta-500">
+                    {Object.entries(d.qtyByItem)
+                      .map(([id, qty]) => `${d.itemsById?.[id]?.name ?? 'Sampah'} ${formatQty(qty, d.itemsById?.[id]?.uom ?? 'KG')} ${(d.itemsById?.[id]?.uom ?? 'KG').toLowerCase()}`)
+                      .join(', ')}
+                  </p>
+                </div>
+                <Tombol1 varian="garis" className="h-11 w-auto shrink-0 px-4" aria-label={`Lanjutkan setoran ${d.anggota.name}`} onClick={() => lanjutkanDraf(d)}>
+                  Lanjutkan
+                </Tombol1>
+              </div>
+            ))}
+          </section>
+        ) : null}
         {mode === 'pindai' ? (
           <>
             <JudulLangkah1 judul="Pindai QR di kartu anggota" petunjuk="Arahkan kamera ke kode QR. Hasilnya muncul sendiri." />

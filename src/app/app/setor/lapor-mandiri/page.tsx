@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { useApi } from '@/hooks/use-api';
 import { usePointRules } from '@/hooks/use-point-rules';
 import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { ApiError } from '@/lib/api-client';
+import { buatKunciIdempoten } from '@/lib/catat-setoran';
 import { formatKg, formatRupiah } from '@/lib/format';
 import { bulatkanKg, galatBeratSetoran, parseWeighingInput } from '@/lib/weighings';
 import { COLLECTION_WASTE_TYPES, SOON_COLLECTION_WASTE_TYPES, WASTE_TYPES, type WasteTypeConfig } from '@/lib/waste-types';
@@ -211,6 +212,8 @@ function LaporMandiriForm() {
     [rows]
   );
 
+  // Kunci idempoten per laporan: kirim ulang setelah sinyal putus tidak membuat laporan kedua.
+  const kunciRef = useRef('');
   const submitMutation = useMutation({
     mutationFn: (): Promise<unknown> => {
       if (editId) {
@@ -219,16 +222,32 @@ function LaporMandiriForm() {
           body: { notes: notes || undefined, totalWeightKg: bulatkanKg(totalWeight), lines: combinedLines }
         });
       }
+      if (!kunciRef.current) kunciRef.current = buatKunciIdempoten();
       return api<WasteTransactionSummary>('/waste-transactions/self-report', {
         method: 'POST',
-        body: { komunitasId, notes: notes || undefined, totalWeightKg: bulatkanKg(totalWeight), lines: combinedLines }
+        timeoutMs: 20_000,
+        body: { komunitasId, clientRequestId: kunciRef.current, notes: notes || undefined, totalWeightKg: bulatkanKg(totalWeight), lines: combinedLines }
       });
     },
     onSuccess: () => {
       toast.success(editId ? 'Perubahan laporan disimpan' : 'Laporan setoran dikirim, menunggu verifikasi Petugas');
       router.push('/app/riwayat');
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal mengirim laporan')
+    onError: (err) => {
+      if (!(err instanceof ApiError)) return void toast.error('Gagal mengirim laporan');
+      if (!editId && err.status === 0) {
+        toast.error('Belum ada jawaban server. Isian Anda masih ada. Tekan Kirim Laporan lagi; laporan yang sama tidak tercatat dua kali.');
+        return;
+      }
+      if (err.code === 'SETORAN_SUDAH_TERCATAT') {
+        toast.error(`${err.message} Ubah laporan itu dari Riwayat.`);
+        router.push('/app/riwayat');
+        return;
+      }
+      // 409 lain: laporan berkunci ini sudah dihapus, jadi kiriman berikutnya adalah laporan baru.
+      if (err.status === 409) kunciRef.current = '';
+      toast.error(err.message);
+    }
   });
 
   // Keputusan tim No. 33 & 58: Lapor Mandiri diatur per komunitas oleh pengurus (komunitasDetailQuery.data.selfReportEnabled).

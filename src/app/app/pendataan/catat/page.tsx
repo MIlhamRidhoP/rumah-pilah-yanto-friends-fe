@@ -38,6 +38,7 @@ import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { useGuideCodes } from '@/hooks/use-knowledge';
 import { ApiError } from '@/lib/api-client';
 import { BERAT_TIDAK_LAZIM_KG } from '@/lib/kertas-draf';
+import { bacaDrafKerja, hapusDrafKerja, hapusSalinan, simpanSalinan, tulisDrafKerja, type CatatDraft } from '@/lib/catat-draf';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { consumeScannedMember, type ScannedMember } from '@/lib/scan-handoff';
 import { invalidateDomains } from '@/lib/query-keys';
@@ -75,28 +76,12 @@ import type { CreateWasteTransactionInput, PaginatedData, WasteCatalogItemSummar
  */
 
 /**
- * UP12: draf Catat Setoran (anggota terpilih + isian) di sessionStorage, supaya F5 atau Back ke halaman ini tidak menghapus isian.
- * Dihapus setelah setoran tersimpan atau saat anggota diganti. Hanya tab ini (sessionStorage), sama dengan hasil scan.
+ * UP12: draf Catat Setoran (anggota terpilih + isian) supaya F5, Back, atau menutup aplikasi tidak menghapus isian (lihat lib/catat-draf).
+ * Dihapus setelah setoran tersimpan atau saat anggota diganti.
  * `clientRequestId` disimpan bersama draf: kirim ulang, klik ganda, dan F5 memakai kunci yang sama sehingga BE tidak menggandakan setoran.
  */
-const DRAFT_KEY = 'rp:catat-draft';
 /** D02: sama dengan @Max di DTO BE (qty per baris dan totalWeightKg). */
 const MAX_QTY = MAX_WEIGHING_QTY;
-interface CatatDraft {
-  anggota: ScannedMember;
-  qtyByItem: Record<string, number>;
-  /** PDF Ilham 6.1 (F5): rincian teks timbangan per item (tanpa pembulatan diam-diam). */
-  weighingsByItem?: Record<string, string[]>;
-  notes: string;
-  weighedDate: string;
-  selectedSlug?: string;
-  aktifItemId?: string;
-  itemsById?: Record<string, WasteCatalogItemSummary>;
-  clientRequestId?: string;
-  /** R-7: langkah terakhir yang dibuka ('isi' atau 'konfirmasi'), dipulihkan bila halaman terpasang ulang (mis. setelah offline lalu online). */
-  tahap?: 'isi' | 'konfirmasi';
-}
-
 function initialWeighingsFromDraft(draft: CatatDraft | null): Record<string, string[]> {
   if (!draft) return {};
   if (draft.weighingsByItem) return draft.weighingsByItem;
@@ -106,36 +91,13 @@ function initialWeighingsFromDraft(draft: CatatDraft | null): Record<string, str
   }
   return converted;
 }
-function readDraft(): CatatDraft | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = sessionStorage.getItem(DRAFT_KEY);
-    return raw ? (JSON.parse(raw) as CatatDraft) : null;
-  } catch {
-    return null;
-  }
-}
-function writeDraft(draft: CatatDraft) {
-  try {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    // diabaikan: tanpa draf, perilaku sama dengan sebelumnya
-  }
-}
-function clearDraft() {
-  try {
-    sessionStorage.removeItem(DRAFT_KEY);
-  } catch {
-    // diabaikan
-  }
-}
 /** Anggota dari hasil scan (baru) atau dari draf; draf anggota lain dibuang saat anggota baru dipindai. */
 function initialState(): { anggota: ScannedMember | null; draft: CatatDraft | null } {
   const scanned = consumeScannedMember();
-  const draft = readDraft();
+  const draft = bacaDrafKerja();
   if (scanned) {
     if (draft && draft.anggota.membershipId === scanned.membershipId) return { anggota: scanned, draft };
-    clearDraft();
+    hapusDrafKerja();
     return { anggota: scanned, draft: null };
   }
   return { anggota: draft?.anggota ?? null, draft };
@@ -154,7 +116,9 @@ interface BarisRingkas {
 type Tahap = 'isi' | 'konfirmasi' | 'hasil';
 type Hasil =
   | { jenis: 'sukses'; data: SetoranTersimpan; baris: BarisRingkas[]; tanggal: string; sendiri: boolean }
-  | { jenis: 'jaringan' };
+  | { jenis: 'jaringan' }
+  /** Kiriman pertama ternyata sampai, lalu isian diubah: BE menolak perubahan (409 SETORAN_SUDAH_TERCATAT). */
+  | { jenis: 'sudah-tercatat'; id: string; kg: number };
 
 export default function CatatSetoranAnggotaPage() {
   const { status: sessionStatus, data: session } = useSession();
@@ -344,13 +308,23 @@ export default function CatatSetoranAnggotaPage() {
   }
 
   // Draf (termasuk kunci idempoten) ditulis selama setoran belum tersimpan; setelah berhasil draf dihapus dan tidak ditulis ulang.
-  const tersimpan = hasil?.jenis === 'sukses';
+  const tersimpan = hasil?.jenis === 'sukses' || hasil?.jenis === 'sudah-tercatat';
+  const userId = session?.user?.id;
+  const komunitasId = membership?.komunitasId;
+
+  function clearDraft() {
+    hapusDrafKerja();
+    if (userId && anggota) hapusSalinan(userId, anggota.membershipId);
+  }
+
   useEffect(() => {
     if (!anggota || tersimpan) return;
     // Hanya item yang sudah diisi (supaya total tetap benar untuk item dari kategori lain setelah dimuat ulang).
     const filled = Object.fromEntries(Object.keys(weighingsByItem).flatMap((id) => (itemsById[id] ? [[id, itemsById[id]]] : [])));
-    writeDraft({ anggota, qtyByItem, weighingsByItem, notes, weighedDate, aktifItemId: aktifId, itemsById: filled, clientRequestId: kunci, tahap: tahap === 'konfirmasi' ? 'konfirmasi' : 'isi' });
-  }, [anggota, qtyByItem, weighingsByItem, notes, weighedDate, aktifId, itemsById, kunci, tersimpan, tahap]);
+    const draf: CatatDraft = { anggota, qtyByItem, weighingsByItem, notes, weighedDate, aktifItemId: aktifId, itemsById: filled, clientRequestId: kunci, tahap: tahap === 'konfirmasi' ? 'konfirmasi' : 'isi' };
+    tulisDrafKerja(draf);
+    if (userId && komunitasId) simpanSalinan(userId, komunitasId, draf);
+  }, [anggota, qtyByItem, weighingsByItem, notes, weighedDate, aktifId, itemsById, kunci, tersimpan, tahap, userId, komunitasId]);
 
   const kirim = useMutation({
     mutationFn: (input: CreateWasteTransactionInput) => api<SetoranTersimpan>('/waste-transactions', { method: 'POST', body: input, timeoutMs: BATAS_KIRIM_MS }),
@@ -368,6 +342,15 @@ export default function CatatSetoranAnggotaPage() {
       if (err instanceof ApiError && err.status === 0) {
         // Jaringan putus: draf dan kunci tetap, "Kirim ulang" memakai kunci yang sama sehingga tidak ada setoran ganda.
         setHasil({ jenis: 'jaringan' });
+        setTahap('hasil');
+        return;
+      }
+      if (err instanceof ApiError && err.code === 'SETORAN_SUDAH_TERCATAT') {
+        const d = err.data as { transactionId: string; totalWeightKg: number };
+        clearDraft();
+        setKunci(buatKunci());
+        void invalidateDomains(queryClient, 'setoran');
+        setHasil({ jenis: 'sudah-tercatat', id: d.transactionId, kg: d.totalWeightKg });
         setTahap('hasil');
         return;
       }
@@ -449,7 +432,7 @@ export default function CatatSetoranAnggotaPage() {
 
   function kembali() {
     if (tahap === 'konfirmasi') return setTahap('isi');
-    if (tahap === 'hasil') return hasil?.jenis === 'sukses' ? router.push('/app') : setTahap('konfirmasi');
+    if (tahap === 'hasil') return tersimpan ? router.push('/app') : setTahap('konfirmasi');
     if (hasDeposit) return setKonfirmasiGanti('/app/scan-qr');
     keDaftarAnggota();
   }
@@ -487,7 +470,7 @@ export default function CatatSetoranAnggotaPage() {
             <KartuHasil1
               varian="ditolak"
               judul="Setoran belum terkirim"
-              keterangan="Koneksi terputus. Setoran BELUM tercatat di sistem (atau sedang dicoba lagi), dan aman tersimpan di HP ini sebagai draf. Jangan catat ulang dari awal: gunakan tombol Kirim ulang, kunci yang sama mencegah setoran ganda."
+              keterangan="Koneksi terputus sebelum ada jawaban server, jadi belum pasti setoran ini sudah tercatat. Isian aman tersimpan di HP ini sebagai draf. Jangan catat ulang dari awal: tekan Kirim ulang, setoran yang sama tidak akan tercatat dua kali."
               aksi={null}
             >
               <div className="flex flex-col gap-2">
@@ -511,6 +494,31 @@ export default function CatatSetoranAnggotaPage() {
               <Tombol1 disabled={kirim.isPending} onClick={kirimSetoran}>
                 {kirim.isPending ? 'Mengirim...' : 'Kirim ulang'}
               </Tombol1>
+              <Tombol1 varian="garis" onClick={() => router.push('/app')}>
+                Kembali ke Home
+              </Tombol1>
+            </div>
+          </AksiBawah1>
+        </>
+      );
+    }
+
+    if (hasil.jenis === 'sudah-tercatat') {
+      return (
+        <>
+          <AppBarDetail1 judul={judulApp} onKembali={kembali} />
+          <LangkahCatat1 no={4} nama="Hasil" />
+          <div className="flex flex-col gap-3 px-4 pb-44 pt-3">
+            <KartuHasil1
+              varian="ditolak"
+              judul="Perubahan belum tersimpan"
+              keterangan={`Setoran ${anggota.name} ternyata sudah tercatat ${formatKg(hasil.kg)} kg dari kiriman sebelumnya. Isian yang baru saja diubah tidak disimpan. Bila data itu salah, perbaiki lewat Koreksi.`}
+              aksi={null}
+            />
+          </div>
+          <AksiBawah1>
+            <div className="flex w-full flex-col gap-2.5">
+              <Tombol1 onClick={() => router.push(`/app/pendataan/koreksi/${hasil.id}`)}>Koreksi setoran ini</Tombol1>
               <Tombol1 varian="garis" onClick={() => router.push('/app')}>
                 Kembali ke Home
               </Tombol1>
@@ -715,6 +723,7 @@ export default function CatatSetoranAnggotaPage() {
 
       <div className="flex flex-col gap-3 px-4 pb-44 pt-3">
         <KartuAnggotaCatat1 nama={anggota.name} kode={kodeAnggota} />
+        {initial.draft?.dipulihkan ? <Banner1 varian="info">Isian setoran yang belum terkirim dipulihkan. Periksa berat dan tanggalnya sebelum mengirim.</Banner1> : null}
 
         {isOwnDeposit ? <Banner1 varian="info">Setoran atas nama Anda sendiri menunggu verifikasi {peranPemverifikasi}.</Banner1> : null}
 

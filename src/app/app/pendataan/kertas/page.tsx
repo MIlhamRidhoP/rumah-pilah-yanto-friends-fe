@@ -488,8 +488,13 @@ export default function InputDariKertasPage() {
           barisBaru2 = {
             ...b,
             status: 'gagal',
-            galat: err instanceof ApiError ? err.message : 'Gagal mengirim setoran',
-            ...(err instanceof ApiError && err.status === 409 ? { kunci: buatKunciIdempoten() } : {})
+            galat:
+              err instanceof ApiError
+                ? err.code === 'SETORAN_SUDAH_TERCATAT'
+                  ? `${err.message} Kembalikan isian seperti semula lalu kirim ulang, kemudian perbaiki lewat Koreksi.`
+                  : err.message
+                : 'Gagal mengirim setoran',
+            ...(err instanceof ApiError && err.status === 409 && err.code !== 'SETORAN_SUDAH_TERCATAT' ? { kunci: buatKunciIdempoten() } : {})
           };
         }
       }

@@ -70,8 +70,8 @@ export function pakaiShellLainnyaPetugas1(pathname: string | null): boolean {
   return RUTE_LAINNYA_PETUGAS_1.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }
 
-/** Layar Anggota 1.0 yang punya bilah aksi bawah sendiri, tanpa menu bawah (detail hadiah, detail penukaran; detail event, detail post, buat post bermenu: frame 21457, 21455, 21456). */
+/** Layar Anggota 1.0 yang punya bilah aksi bawah sendiri, tanpa menu bawah (detail hadiah, detail penukaran, Lapor Mandiri, layar Tanpa hak Penjualan; detail event, detail post, buat post bermenu: frame 21457, 21455, 21456). */
 export function tanpaMenuAnggota1(pathname: string | null): boolean {
   // Layar Tanpa hak (Anggota) Catat hasil olahan (Petugas 1.0 frame 146723) punya Aksi bawah sendiri, tanpa menu.
-  return !!pathname && (pathname.startsWith('/app/akun/ganti-sandi') || pathname.startsWith('/app/akun/perangkat') || pathname.startsWith('/app/hadiah/') || pathname === '/app/pendataan/olahan' || pathname.startsWith('/app/pendataan/olahan/'));
+  return !!pathname && (pathname.startsWith('/app/akun/ganti-sandi') || pathname.startsWith('/app/akun/perangkat') || pathname.startsWith('/app/hadiah/') || pathname === '/app/setor/lapor-mandiri' || pathname === '/app/penjualan' || pathname.startsWith('/app/penjualan/') || pathname === '/app/pendataan/olahan' || pathname.startsWith('/app/pendataan/olahan/'));
 }
