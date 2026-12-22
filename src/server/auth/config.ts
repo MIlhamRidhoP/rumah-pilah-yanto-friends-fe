@@ -15,7 +15,7 @@ async function clientDeviceHeaders(req?: Request): Promise<Record<string, string
   let source: Pick<Headers, 'get'> | null = req?.headers ?? null;
   if (!source) {
     try {
-      source = nextHeaders();
+      source = await nextHeaders();
     } catch {
       source = null;
     }
