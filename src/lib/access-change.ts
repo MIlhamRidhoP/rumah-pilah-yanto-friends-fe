@@ -72,8 +72,8 @@ export interface SumberAkses {
 
 /** Tanda pembanding akses (urutan tidak berpengaruh): beda tanda = peran atau keanggotaan sudah berubah di server. */
 export function tandaAkses(u: SumberAkses): string {
-  const aktif = (u.memberships ?? []).map((m) => `${m.membershipId}:${m.role}`).sort();
-  const nonaktif = (u.inactiveMemberships ?? []).map((m) => m.membershipId).sort();
+  const aktif = (u.memberships ?? []).map((m) => `${m.membershipId}:${m.role}`).sort((a, b) => a.localeCompare(b));
+  const nonaktif = (u.inactiveMemberships ?? []).map((m) => m.membershipId).sort((a, b) => a.localeCompare(b));
   return JSON.stringify([u.globalRole ?? null, aktif, nonaktif]);
 }
 
