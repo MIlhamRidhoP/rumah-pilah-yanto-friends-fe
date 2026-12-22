@@ -32,16 +32,16 @@ export interface AksiKomunitas {
  * pulihkan 169704, hapus 170277. Endpoint: POST /komunitas/:id/verify, /suspend, /unsuspend, DELETE /komunitas/:id.
  * Alasan: tolak wajib (BE), hapus wajib (desain; BE menyimpannya di audit dan Komunitas terhapus), tangguhkan dan setujui opsional (BE).
  */
-export function DialogAksiKomunitas({ aksi, onUbah }: { aksi: AksiKomunitas | null; onUbah: (a: AksiKomunitas | null) => void }) {
+export function DialogAksiKomunitas({ aksi, onUbah, onTerhapus }: { aksi: AksiKomunitas | null; onUbah: (a: AksiKomunitas | null) => void; /** Dipanggil setelah komunitas berhasil dihapus, mis. untuk meninggalkan halaman detailnya. */ onTerhapus?: () => void }) {
   if (!aksi) return null;
-  return <IsiDialog key={`${aksi.jenis}:${aksi.row.id}`} aksi={aksi} onUbah={onUbah} />;
+  return <IsiDialog key={`${aksi.jenis}:${aksi.row.id}`} aksi={aksi} onUbah={onUbah} onTerhapus={onTerhapus} />;
 }
 
 function objekKomunitas(row: BarisKomunitas) {
   return `${row.name} · Kec. ${row.kecamatan}`;
 }
 
-function IsiDialog({ aksi, onUbah }: { aksi: AksiKomunitas; onUbah: (a: AksiKomunitas | null) => void }) {
+function IsiDialog({ aksi, onUbah, onTerhapus }: { aksi: AksiKomunitas; onUbah: (a: AksiKomunitas | null) => void; onTerhapus?: () => void }) {
   const { row, jenis } = aksi;
   const api = useApi();
   const queryClient = useQueryClient();
@@ -71,14 +71,17 @@ function IsiDialog({ aksi, onUbah }: { aksi: AksiKomunitas; onUbah: (a: AksiKomu
     queryClient.invalidateQueries({ queryKey: ['komunitas-list'] });
     queryClient.invalidateQueries({ queryKey: ['komunitas-all'] });
     queryClient.invalidateQueries({ queryKey: ['komunitas-stats-admin'] });
-    queryClient.invalidateQueries({ queryKey: ['admin-komunitas-profile', row.id] });
-    queryClient.invalidateQueries({ queryKey: ['komunitas-detail', row.id] });
+    // Komunitas yang baru dihapus tidak dimuat ulang (404); datanya hanya ditandai basi.
+    const refetchType = hapus ? 'none' : 'active';
+    queryClient.invalidateQueries({ queryKey: ['admin-komunitas-profile', row.id], refetchType });
+    queryClient.invalidateQueries({ queryKey: ['komunitas-detail', row.id], refetchType });
     queryClient.invalidateQueries({ queryKey: ['komunitas-deleted'] });
     queryClient.invalidateQueries({ queryKey: ['komunitas-scope-options'] });
     void invalidateNavCount(queryClient, 'komunitas');
     if (hapus) void invalidateDomains(queryClient, 'setoran');
     tampilkanToastBerhasil(judul, 'Tercatat di jejak audit.');
     tutup();
+    if (hapus) onTerhapus?.();
   }
 
   const verifikasi = useMutation({
@@ -329,8 +332,8 @@ function IsiDialog({ aksi, onUbah }: { aksi: AksiKomunitas; onUbah: (a: AksiKomu
       objek={objekKomunitas(row)}
       ringkasan={[...ringkasanKomunitas, { label: 'Setoran', nilai: setoranBulan }]}
       peringatan={{
-        judul: 'Tidak bisa dipulihkan dari aplikasi',
-        isi: 'Komunitas hilang dari daftar dan peringkat, semua keanggotaan aktif dinonaktifkan, dan permintaan bergabung yang menunggu dihapus. Riwayat setoran, poin, dan audit tetap disimpan. Hapus ditolak bila masih ada saldo tabungan, saldo poin, atau pesanan Pasar berjalan.'
+        judul: 'Hanya bisa dipulihkan Super Admin dalam 30 hari',
+        isi: 'Pemulihan lewat halaman Komunitas terhapus; sesudah 30 hari tidak bisa lagi. Komunitas hilang dari daftar dan peringkat, semua keanggotaan aktif dinonaktifkan, dan permintaan bergabung yang menunggu dihapus. Riwayat setoran, poin, dan audit tetap disimpan. Hapus ditolak bila masih ada saldo tabungan, saldo poin, atau pesanan Pasar berjalan.'
       }}
       alasan={{
         label: `Alasan (wajib, ${MIN_ALASAN}–${MAKS_ALASAN} karakter)`,

@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { KnowledgeKind, KnowledgeStatus, PaginatedData } from '@green-community/types';
+import { isSuperAdminUser, type KnowledgeKind, type KnowledgeStatus, type PaginatedData } from '@green-community/types';
 import { useActionCooldown } from '@/hooks/use-action-cooldown';
 import { useApi } from '@/hooks/use-api';
 import { formatNumber } from '@/lib/format';
@@ -117,8 +117,10 @@ export default function PengetahuanPage() {
 function Pengetahuan() {
   const api = useApi();
   const queryClient = useQueryClient();
-  const { status: sesi } = useSession();
+  const { data: session, status: sesi } = useSession();
   const siap = sesi === 'authenticated';
+  // Konten pusat dan FAQ hanya dikelola Super Admin; Admin Wilayah membacanya dan mengurus konten komunitas di wilayahnya.
+  const superAdmin = isSuperAdminUser(session?.user);
 
   const tabel = useStateTabelUrl({ ukuranHalaman: UKURAN_HALAMAN });
   const pemilikMentah = tabel.param('pemilik');
@@ -243,8 +245,8 @@ function Pengetahuan() {
         </nav>
       }
       judul="Pengetahuan dan FAQ"
-      subjudul="Tulis konten dan FAQ pusat, lalu pantau konten komunitas."
-      aksi={<Tombol onClick={() => setDialog({ jenis: 'tulis' })}>Tulis konten pusat</Tombol>}
+      subjudul={superAdmin ? 'Tulis konten dan FAQ pusat, lalu pantau konten komunitas.' : 'Baca konten dan FAQ pusat, lalu pantau konten komunitas di wilayah Anda.'}
+      aksi={siap ? <Tombol onClick={() => setDialog({ jenis: 'tulis' })}>{superAdmin ? 'Tulis konten pusat' : 'Tulis konten komunitas'}</Tombol> : undefined}
     />
   );
 
@@ -321,7 +323,7 @@ function Pengetahuan() {
 
   const dialogAktif = dialog ? (
     dialog.jenis === 'tulis' ? (
-      <DialogKonten artikel={null} awal={dialog.awal} onTutup={() => setDialog(null)} />
+      <DialogKonten artikel={null} awal={dialog.awal} hanyaKomunitas={!superAdmin} onTutup={() => setDialog(null)} />
     ) : dialog.jenis === 'ubah' ? (
       <DialogKonten artikel={dialog.artikel} onTutup={() => setDialog(null)} />
     ) : dialog.jenis === 'faq' ? (
@@ -378,9 +380,14 @@ function Pengetahuan() {
           {galatStatus}
         </p>
       ) : null}
+      {siap && !superAdmin ? (
+        <p role="note" className="rounded-r1-12 bg-kuning-100 p-3 text-sm font-semibold text-kuning-900">
+          Konten pusat dan FAQ hanya dapat diubah Super Admin. Anda dapat membacanya, serta menulis dan mengarsipkan konten komunitas di wilayah Anda.
+        </p>
+      ) : null}
 
       {tidakAdaKonten ? (
-        <KeadaanKosong judul="Belum ada konten" keterangan="Tulis artikel, panduan, SOP, atau FAQ pertama." aksi={{ label: 'Tulis konten pusat', onKlik: () => setDialog({ jenis: 'tulis' }) }} />
+        <KeadaanKosong judul="Belum ada konten" keterangan="Tulis artikel, panduan, SOP, atau FAQ pertama." aksi={{ label: superAdmin ? 'Tulis konten pusat' : 'Tulis konten komunitas', onKlik: () => setDialog({ jenis: 'tulis' }) }} />
       ) : (
         <>
           <BarFilter
@@ -437,7 +444,7 @@ function Pengetahuan() {
             filterAktif={filterAktif}
             onHapusFilter={(k) => tabel.aturParam({ [k]: undefined })}
             onHapusSemuaFilter={() => tabel.aturUlang(KUNCI_FILTER)}
-            aksiMassal={({ terpilih, bersihkan }) => {
+            aksiMassal={!superAdmin ? undefined : ({ terpilih, bersihkan }) => {
               const pusat = terpilih.filter((a) => !a.komunitasId);
               const dilewati = terpilih.length - pusat.length;
               return (
@@ -461,7 +468,7 @@ function Pengetahuan() {
       )}
 
       <div className="flex flex-wrap items-start gap-6">
-        <KartuFaq query={faqQuery} faq={faq} onTambah={() => setDialog({ jenis: 'faq', artikel: null })} onUbah={(a) => setDialog({ jenis: 'faq', artikel: a })} />
+        <KartuFaq query={faqQuery} faq={faq} bolehKelola={superAdmin} onTambah={() => setDialog({ jenis: 'faq', artikel: null })} onUbah={(a) => setDialog({ jenis: 'faq', artikel: a })} />
 
         <section aria-label="Kode katalog tanpa panduan" className="flex min-w-[280px] flex-1 flex-col gap-3 rounded-r1-20 bg-kartu p-5">
           <h2 className="text-lg font-bold text-hutan-900">Kode katalog tanpa panduan</h2>
@@ -487,9 +494,11 @@ function Pengetahuan() {
                     <p className="text-sm font-semibold text-tinta-900">
                       {k.sku} · {k.name}
                     </p>
-                    <Tombol varian="sekunder" aria-label={`Tulis panduan ${k.sku}`} onClick={() => setDialog({ jenis: 'tulis', awal: { kind: 'PANDUAN', codes: [k.sku] } })}>
-                      Tulis panduan
-                    </Tombol>
+                    {superAdmin ? (
+                      <Tombol varian="sekunder" aria-label={`Tulis panduan ${k.sku}`} onClick={() => setDialog({ jenis: 'tulis', awal: { kind: 'PANDUAN', codes: [k.sku] } })}>
+                        Tulis panduan
+                      </Tombol>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -506,6 +515,7 @@ function Pengetahuan() {
         onSebelumnya={indeksPilihan > 0 ? () => pindahPilihan(-1) : undefined}
         onBerikutnya={indeksPilihan >= 0 && indeksPilihan < baris.length - 1 ? () => pindahPilihan(1) : undefined}
         sibuk={matikan}
+        bolehKelolaPusat={superAdmin}
         onUbah={ubahPusat}
         onStatus={(a, next) => ubahStatus.mutate({ id: a.id, next })}
         onHapus={(a) => setDialog({ jenis: 'hapus', artikel: a })}

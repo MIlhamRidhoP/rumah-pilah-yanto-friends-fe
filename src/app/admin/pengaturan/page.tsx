@@ -56,7 +56,7 @@ function TabAnomali() {
           <Tombol varian="sekunder" className="mr-auto" onClick={ctl.kembalikanBawaan}>
             Kembalikan bawaan
           </Tombol>
-          <Tombol disabled={simpan.isPending} onClick={() => simpan.mutate()}>
+          <Tombol disabled={simpan.isPending || ctl.tidakSah} onClick={() => simpan.mutate()}>
             {simpan.isPending ? 'Menyimpan…' : 'Simpan aturan'}
           </Tombol>
         </div>

@@ -69,9 +69,12 @@ function ChipSaring({ label, onHapus }: { label: string; onHapus: () => void }) 
   );
 }
 
-function Tooltip({ label, nilai, gaya, baris }: { label: string; nilai: string; gaya?: React.CSSProperties; baris?: string[] }) {
+/** Lebar minimum satu batang beserta area ketuknya (px); grafik yang tidak muat bergulir mendatar. */
+const LEBAR_KETUK = 24;
+
+function Tooltip({ label, nilai, gaya, baris, rata = 'tengah' }: { label: string; nilai: string; gaya?: React.CSSProperties; baris?: string[]; /** Sisi yang ditempel ke posisi, supaya tooltip di tepi tidak terpotong. */ rata?: 'kiri' | 'tengah' | 'kanan' }) {
   return (
-    <div role="tooltip" style={gaya} className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-r1-12 bg-hutan-900 px-3 py-2 text-xs text-white shadow-r1-dialog">
+    <div role="tooltip" style={gaya} className={cn('pointer-events-none absolute z-10 whitespace-nowrap rounded-r1-12 bg-hutan-900 px-3 py-2 text-xs text-white shadow-r1-dialog', rata === 'tengah' && '-translate-x-1/2', rata === 'kanan' && '-translate-x-full')}>
       {baris ? (
         baris.map((b, i) => (
           <span key={i} className={cn('block', i === 0 ? 'text-sm font-bold' : 'text-hutan-100')}>
@@ -118,6 +121,12 @@ function barisPembanding(d: TitikGrafik, fmt: (n: number) => string, nama: { ini
 
 export function GrafikKlik({ jenis, data, terpilih = null, onPilih, formatNilai = (n) => formatNumber(n), label, tinggi = 220, tengah, namaPeriode = { ini: 'Periode ini', lalu: 'Periode lalu' }, className }: GrafikKlikProps) {
   const [sorot, setSorot] = React.useState<string | null>(null);
+  const wadahBatang = React.useRef<HTMLDivElement>(null);
+  // Grafik batang yang tidak muat dibuka di titik terbaru (kanan).
+  React.useEffect(() => {
+    const el = wadahBatang.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [jenis, data.length]);
   const bisaPilih = Boolean(onPilih);
   const pilih = (k: string) => onPilih?.(terpilih === k ? null : k);
   const dipilih = data.find((d) => d.kunci === terpilih) ?? null;
@@ -144,15 +153,18 @@ export function GrafikKlik({ jenis, data, terpilih = null, onPilih, formatNilai 
   let isi: React.ReactNode;
   if (jenis === 'batang') {
     const kerapatan = data.length > 14 ? Math.ceil(data.length / 8) : 1;
+    const barisTampil = tampil ? barisPembanding(tampil, formatNilai, namaPeriode) : undefined;
+    const pusat = tampil ? (data.indexOf(tampil) + 0.5) / data.length : 0;
+    const rata = pusat < 0.25 ? 'kiri' : pusat > 0.75 ? 'kanan' : 'tengah';
     isi = (
-      <div className="flex gap-2 pt-2">
-        {sumbuY}
-        <div className="relative min-w-0 flex-1">
-          <div className="relative" style={{ height: tinggi }}>
+      <div className="flex gap-2">
+        <div className="pt-2">{sumbuY}</div>
+        <div ref={wadahBatang} className="min-w-0 flex-1 overflow-x-auto pt-2">
+          <div className="relative" style={{ height: tinggi, minWidth: data.length * LEBAR_KETUK }}>
             {garis.map((v) => (
               <div key={v} aria-hidden="true" className="absolute inset-x-0 border-t border-grafik-garis-sumbu" style={{ bottom: (v / batas) * tinggi }} />
             ))}
-            <ul className="absolute inset-0 flex items-end justify-between gap-1">
+            <ul className="absolute inset-0 flex items-end justify-between">
               {data.map((d) => {
                 const aktif = d.kunci === terpilih;
                 return (
@@ -165,12 +177,16 @@ export function GrafikKlik({ jenis, data, terpilih = null, onPilih, formatNilai 
                       onClick={bisaPilih ? () => pilih(d.kunci) : undefined}
                       onMouseEnter={() => setSorot(d.kunci)}
                       onMouseLeave={() => setSorot((s) => (s === d.kunci ? null : s))}
-                      onFocus={() => setSorot(d.kunci)}
+                      onFocus={(e) => {
+                        setSorot(d.kunci);
+                        // Batang yang terlihat sebagian tidak digulir peramban saat difokus.
+                        e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                      }}
                       onBlur={() => setSorot((s) => (s === d.kunci ? null : s))}
-                      className={cn('group flex h-full w-full max-w-8 items-end justify-center rounded-t-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700', !bisaPilih && 'cursor-default')}
+                      className={cn('group flex h-full w-full items-end justify-center rounded-t-[8px] px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-hutan-700', !bisaPilih && 'cursor-default')}
                     >
                       <span
-                        className={cn('block w-full rounded-t-[8px]', aktif ? 'bg-hutan-900' : terpilih ? 'bg-grafik-batang-terang' : 'bg-grafik-batang-gelap', sorot === d.kunci && !aktif && 'bg-hutan-700')}
+                        className={cn('block w-full max-w-8 rounded-t-[8px]', aktif ? 'bg-hutan-900' : terpilih ? 'bg-grafik-batang-terang' : 'bg-grafik-batang-gelap', sorot === d.kunci && !aktif && 'bg-hutan-700')}
                         style={{ height: Math.max(d.nilai > 0 ? 2 : 0, (d.nilai / batas) * tinggi) }}
                       />
                     </button>
@@ -187,14 +203,15 @@ export function GrafikKlik({ jenis, data, terpilih = null, onPilih, formatNilai 
             ) : null}
             {tampil ? (
               <Tooltip
-                baris={barisPembanding(tampil, formatNilai, namaPeriode)}
+                baris={barisTampil}
+                rata={rata}
                 label={tampil.label}
                 nilai={formatNilai(tampil.nilai)}
-                gaya={{ left: `${((data.indexOf(tampil) + 0.5) / data.length) * 100}%`, bottom: Math.min(tinggi - 40, (tampil.nilai / batas) * tinggi + 8) }}
+                gaya={{ left: `${pusat * 100}%`, bottom: Math.min(tinggi - (barisTampil ? 64 : 48), (tampil.nilai / batas) * tinggi + 8) }}
               />
             ) : null}
           </div>
-          <div aria-hidden="true" className="mt-1 flex justify-between gap-1 text-xs font-medium text-tinta-500">
+          <div aria-hidden="true" className="mt-1 flex justify-between text-xs font-medium text-tinta-500" style={{ minWidth: data.length * LEBAR_KETUK }}>
             {data.map((d, i) => (
               <span key={d.kunci} className="flex min-w-0 flex-1 justify-center">
                 {i % kerapatan === 0 || i === data.length - 1 ? (d.singkat ?? d.label) : ''}

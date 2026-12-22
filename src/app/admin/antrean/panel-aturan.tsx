@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { isSuperAdminUser, type AdminAnomalyRules, type AdminAnomalyRulesResponse } from '@green-community/types';
 import { useApi } from '@/hooks/use-api';
+import { pesanRentang } from '@/lib/rentang';
 import { ApiError } from '@/lib/api-client';
 import { Isian, KeadaanGagal, KolomIsian, MemuatTabel, PanelSamping, Tombol, tampilkanToastBerhasil } from '@/components/admin-1';
 import { KUNCI_DAFTAR_ANTREAN, pesanGalat } from './data';
@@ -55,12 +56,18 @@ export function useAturanAnomali(aktif: boolean, onSukses?: () => void) {
     },
     onError: (err) => setGalat(pesanGalat(err, 'Gagal menyimpan aturan anomali.'))
   });
-  return { q, d: q.data, nilai, setNilai, galat, simpan, superAdmin, kembalikanBawaan: () => q.data && setNilai(ke(q.data.defaults)) };
+  const galatKolom = (k: KunciAturan): string | undefined => {
+    if (!q.data || nilai[k] === undefined) return undefined;
+    const { min, max, int } = q.data.bounds[k];
+    return pesanRentang(nilai[k], { min, max, bulat: int, bolehKosong: k === 'duplicateWindowMinutes' });
+  };
+  const tidakSah = URUT.some((k) => galatKolom(k) !== undefined);
+  return { q, d: q.data, galatKolom, tidakSah, nilai, setNilai, galat, simpan, superAdmin, kembalikanBawaan: () => q.data && setNilai(ke(q.data.defaults)) };
 }
 
 /** Isi aturan anomali: memuat/gagal/isian per ambang. Hanya Super Admin yang bisa mengubah; Admin Wilayah membaca saja. */
 export function IsiAturanAnomali({ ctl }: { ctl: ReturnType<typeof useAturanAnomali> }) {
-  const { q, d, nilai, setNilai, galat, superAdmin } = ctl;
+  const { q, d, nilai, setNilai, galat, galatKolom, superAdmin } = ctl;
   if (q.isPending) return <MemuatTabel baris={5} label="Memuat aturan anomali" />;
   if (q.isError || !d) {
     return <KeadaanGagal keterangan={q.error instanceof ApiError && q.error.message ? q.error.message : 'Aturan anomali tidak bisa dimuat.'} onCobaLagi={() => void q.refetch()} />;
@@ -75,11 +82,13 @@ export function IsiAturanAnomali({ ctl }: { ctl: ReturnType<typeof useAturanAnom
       {URUT.map((k) => {
         const b = d.bounds[k];
         const kosongBoleh = k === 'duplicateWindowMinutes';
+        const salah = galatKolom(k);
         return (
           <Isian
             key={k}
             id={`aturan-${k}`}
             label={`${b.label} (${SATUAN[k]})`}
+            galat={salah}
             bantuan={`Rentang ${b.min}–${b.max}${kosongBoleh ? '. Kosong = satu hari WIB.' : ''}. Bawaan ${d.defaults[k] ?? 'satu hari WIB'}.`}
           >
             <KolomIsian
@@ -90,6 +99,8 @@ export function IsiAturanAnomali({ ctl }: { ctl: ReturnType<typeof useAturanAnom
               max={b.max}
               step={b.int ? 1 : 'any'}
               disabled={!superAdmin}
+              aria-invalid={salah ? true : undefined}
+              aria-describedby={salah ? `aturan-${k}-galat` : undefined}
               value={nilai[k] ?? ''}
               onChange={(e) => setNilai((n) => ({ ...n, [k]: e.target.value }))}
             />
@@ -131,7 +142,7 @@ export function PanelAturan({ buka, onBukaBerubah }: { buka: boolean; onBukaBeru
               {superAdmin ? 'Batal' : 'Tutup'}
             </Tombol>
             {superAdmin ? (
-              <Tombol disabled={simpan.isPending} onClick={() => simpan.mutate()}>
+              <Tombol disabled={simpan.isPending || ctl.tidakSah} onClick={() => simpan.mutate()}>
                 {simpan.isPending ? 'Menyimpan…' : 'Simpan aturan'}
               </Tombol>
             ) : null}

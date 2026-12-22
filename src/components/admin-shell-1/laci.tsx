@@ -5,6 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Dialog } from '@/components/ui/dialog';
 import { Sidebar, type SidebarProps } from '@/components/admin-1';
+import { useFokusKembali } from '@/components/admin-1/fokus-kembali';
 
 /**
  * Laci sidebar tablet (komponen 261840, "Admin / Laci sidebar 280"): sidebar penuh yang menimpa konten dari kiri dengan scrim.
@@ -12,11 +13,12 @@ import { Sidebar, type SidebarProps } from '@/components/admin-1';
  */
 export function LaciSidebar({ buka, onBukaBerubah, ...sidebar }: { buka: boolean; onBukaBerubah: (buka: boolean) => void } & Omit<SidebarProps, 'className'>) {
   const kurangiGerak = useReducedMotion();
+  const fokus = useFokusKembali();
   return (
     <Dialog open={buka} onOpenChange={onBukaBerubah}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-lapisan xl:hidden" />
-        <DialogPrimitive.Content aria-describedby={undefined} asChild>
+        <DialogPrimitive.Content aria-describedby={undefined} asChild {...fokus}>
           <motion.div
             initial={kurangiGerak ? false : { x: -48, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}

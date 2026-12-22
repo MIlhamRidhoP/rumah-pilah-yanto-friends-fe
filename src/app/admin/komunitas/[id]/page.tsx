@@ -151,7 +151,7 @@ function Detail() {
         {tab === 'riwayat' ? <TabRiwayat d={d} /> : null}
         {tab === 'pengaturan' ? <TabPengaturan d={d} /> : null}
       </div>
-      <DialogAksiKomunitas aksi={aksi} onUbah={setAksi} />
+      <DialogAksiKomunitas aksi={aksi} onUbah={setAksi} onTerhapus={() => router.replace(balik.href)} />
     </>
   );
 }
