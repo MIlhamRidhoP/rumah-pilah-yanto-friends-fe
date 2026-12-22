@@ -200,6 +200,10 @@ html.dark:has([data-tema='1.0']) {
 /* Latar lembut yang tidak memakai variabel tertukar. */
 :where(html.dark:has([data-tema='1.0'])) .bg-hutan-100 { background-color: rgb(34 50 41); } /* #223229 chip hijau */
 :where(html.dark:has([data-tema='1.0'])) .bg-nonaktif-bg { background-color: rgb(44 44 44); } /* #2C2C2C tombol nonaktif */
+:where(html.dark:has([data-tema='1.0'])) .bg-logam-soft { background-color: rgb(52 43 28); } /* #342B1C ubin Jelajahi */
+:where(html.dark:has([data-tema='1.0'])) .bg-organic-soft { background-color: rgb(32 46 38); } /* #202E26 */
+:where(html.dark:has([data-tema='1.0'])) .bg-metal-soft { background-color: rgb(44 44 44); } /* #2C2C2C */
+:where(html.dark:has([data-tema='1.0'])) .lingkar-faq { background-color: rgb(85 100 91); } /* #55645B lingkar FAQ: ikon putih tetap terbaca */
 /* Pulau terang (isian cerah yang tidak digelapkan): teks di dalamnya memakai nilai terang aslinya agar tetap gelap. */
 :where(html.dark:has([data-tema='1.0'])) :is(.bg-limau-400, .bg-kuning-500, .bg-kuning-300, .bg-white):where(:not([aria-disabled='true']):not(:disabled)) {
   --r1-tinta-900: 16 36 26;
@@ -210,4 +214,10 @@ html.dark:has([data-tema='1.0']) {
   --r1-daun-600: 21 127 82;
   --r1-limau-900: 47 74 13;
   --r1-bahaya-600: 180 35 24;
+}
+/* Gradien limau (kartu Pendapatan bulan ini) juga pulau terang: ujung gradien dan teksnya memakai nilai terang aslinya. */
+:where(html.dark:has([data-tema='1.0'])) .from-limau-400 {
+  --r1-limau-100: 225 242 166;
+  --r1-hutan-900: 10 64 41;
+  --r1-daun-600: 21 127 82;
 }

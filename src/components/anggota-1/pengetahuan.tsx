@@ -40,7 +40,7 @@ const META_JENIS: Record<KnowledgeKind, { ikon: typeof BookOpen; lingkar: string
   PANDUAN: { ikon: BookOpen, lingkar: 'bg-daun-600', teks: 'text-hutan-700', latar: 'from-daun-100 to-limau-100', label: 'Panduan' },
   SOP: { ikon: Receipt, lingkar: 'bg-langit-700', teks: 'text-langit-700', latar: 'from-langit-100 to-krem-200', label: 'SOP' },
   ARTIKEL: { ikon: Rss, lingkar: 'bg-kuning-900', teks: 'text-kuning-900', latar: 'from-kuning-100 to-limau-100', label: 'Artikel' },
-  FAQ: { ikon: MessageCircle, lingkar: 'bg-tinta-500', teks: 'text-tinta-900', latar: 'from-krem-200 to-pasir-200', label: 'FAQ' }
+  FAQ: { ikon: MessageCircle, lingkar: 'lingkar-faq bg-tinta-500', teks: 'text-tinta-900', latar: 'from-krem-200 to-pasir-200', label: 'FAQ' }
 };
 
 /** Kepala kartu konten (node 144571): tinggi 84, gradasi jenis, lingkar 56 dan nama jenis. */

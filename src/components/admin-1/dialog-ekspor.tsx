@@ -89,6 +89,17 @@ export function DialogEkspor({
     }
   }, [buka]);
 
+  // Filter berubah saat dialog terbuka: berkas lama tidak boleh dipakai lagi oleh "Unduh lagi", tetapi format pilihan dipertahankan.
+  const kunciParams = JSON.stringify(params ?? {});
+  const kunciTerkini = React.useRef(kunciParams);
+  React.useEffect(() => {
+    if (kunciTerkini.current === kunciParams) return;
+    kunciTerkini.current = kunciParams;
+    setTahap('diam');
+    setGalat(undefined);
+    setBerkas(null);
+  }, [kunciParams]);
+
   const melebihiBatas = jumlah !== undefined && jumlah > batas;
   const terpotong = berkas?.terpotong ?? false;
 
@@ -104,10 +115,12 @@ export function DialogEkspor({
       if (format.length > 1 || selaluKirimFormat) q[namaParamFormat] = dipilih;
       if (bagian && bagian.length > 0) q[namaParamBagian] = bagianDipilih.join(',');
       const hasil = await unduhEkspor(url, q, { namaCadangan: `ekspor.${DAFTAR_FORMAT[dipilih].ekstensi}` });
+      if (kunciTerkini.current !== kunciParams) return;
       setBerkas(hasil);
       setTahap('siap');
       onSelesai?.(hasil);
     } catch (err) {
+      if (kunciTerkini.current !== kunciParams) return;
       // Galat apa pun tampil di dalam dialog (role=alert) dan dialog tetap bisa ditutup lewat Batal, Esc, atau klik di luar.
       setGalat(
         err instanceof ApiError && err.message

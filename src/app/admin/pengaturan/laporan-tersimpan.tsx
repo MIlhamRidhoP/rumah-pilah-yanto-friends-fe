@@ -13,6 +13,7 @@ import { pesanGalat } from './data';
 
 export type FormatLaporan = 'csv' | 'xlsx' | 'pdf';
 export const BAGIAN_LAPORAN: { id: string; label: string }[] = [
+  { id: 'lengkap', label: 'Laporan lengkap' },
   { id: 'ringkasan', label: 'Ringkasan periode' },
   { id: 'per-komunitas', label: 'Perbandingan komunitas' },
   { id: 'per-jenis', label: 'Komposisi per jenis' },

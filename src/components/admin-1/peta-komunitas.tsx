@@ -6,6 +6,8 @@ import Link from 'next/link';
 import type { AdminKomunitasMap } from '@green-community/types';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/lib/format';
+import { Lencana, type VarianLencana } from './lencana';
+import { Tombol } from './tombol';
 
 /** Warna penanda: hutan = baik, kuning = perlu perhatian, merah = bermasalah, abu = nonaktif/belum aktif. */
 export type NadaPenanda = 'baik' | 'perhatian' | 'bahaya' | 'nonaktif';
@@ -23,6 +25,9 @@ export function nadaTitik(t: Pick<TitikKomunitas, 'status' | 'perluPerhatian'>):
 
 const LABEL_STATUS: Record<string, string> = { APPROVED: 'Aktif', SUSPENDED: 'Ditangguhkan', PENDING: 'Menunggu verifikasi', REVIEW: 'Dalam peninjauan', REJECTED: 'Ditolak' };
 export const labelStatusPeta = (status: string) => LABEL_STATUS[status] ?? status;
+const LENCANA_STATUS: Record<string, VarianLencana> = { APPROVED: 'sukses', SUSPENDED: 'bahaya', PENDING: 'peringatan', REVIEW: 'peringatan', REJECTED: 'bahaya' };
+/** Baris "Komunitas tanpa koordinat" yang tampil sebelum tombol Tampilkan semua ditekan. */
+const BATAS_TANPA_KOORDINAT = 10;
 const LABEL_TIER: Record<TitikKomunitas['tier'], string> = { NOL: 'Tanpa setoran', RENDAH: 'Rendah', SEDANG: 'Sedang', TINGGI: 'Tinggi' };
 export const labelTierPeta = (tier: TitikKomunitas['tier']) => LABEL_TIER[tier];
 
@@ -64,6 +69,8 @@ export function PetaKomunitas({ data, tinggi = 420, href = (id) => `/admin/komun
   const berkoordinat = React.useMemo(() => data.items.filter((k): k is TitikKomunitas & { lat: number; lng: number } => k.lat !== null && k.lng !== null), [data.items]);
   const daftar = React.useMemo(() => [...data.items].sort((a, b) => b.kgPeriode - a.kgPeriode || a.name.localeCompare(b.name, 'id')), [data.items]);
   const tanpa = data.tanpaKoordinat;
+  const [semuaTanpa, setSemuaTanpa] = React.useState(false);
+  const tanpaTampil = semuaTanpa ? tanpa : tanpa.slice(0, BATAS_TANPA_KOORDINAT);
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       <div className="flex flex-col gap-4 xl:flex-row">
@@ -116,17 +123,24 @@ export function PetaKomunitas({ data, tinggi = 420, href = (id) => `/admin/komun
           <h3 id="judul-tanpa-koordinat" className="text-sm font-bold text-hutan-900">
             Komunitas tanpa koordinat ({tanpa.length})
           </h3>
-          <ul className="flex flex-col">
-            {tanpa.map((k) => (
-              <li key={k.id} className="flex min-h-11 items-center justify-between gap-3 border-b border-krem-200 py-1 last:border-b-0">
+          <ul id="daftar-tanpa-koordinat" className="flex flex-col">
+            {tanpaTampil.map((k) => (
+              <li key={k.id} className="grid min-h-11 grid-cols-[minmax(0,1fr)_160px_88px] items-center gap-3 border-b border-krem-200 py-1 last:border-b-0">
                 <span className="min-w-0 truncate text-sm font-semibold text-tinta-900">{k.name}</span>
-                <span className="shrink-0 text-xs text-tinta-700">{labelStatusPeta(k.status)}</span>
-                <Link href={href(k.id)} className="shrink-0 rounded-r1-12 px-2 py-2 text-xs font-semibold text-hutan-700 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
+                <span>
+                  <Lencana varian={LENCANA_STATUS[k.status] ?? 'nonaktif'}>{labelStatusPeta(k.status)}</Lencana>
+                </span>
+                <Link href={href(k.id)} className="justify-self-end whitespace-nowrap rounded-r1-12 px-2 py-2 text-xs font-semibold text-hutan-700 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
                   Lihat detail
                 </Link>
               </li>
             ))}
           </ul>
+          {tanpa.length > BATAS_TANPA_KOORDINAT ? (
+            <Tombol varian="sekunder" className="self-start" aria-expanded={semuaTanpa} aria-controls="daftar-tanpa-koordinat" onClick={() => setSemuaTanpa((v) => !v)}>
+              {semuaTanpa ? 'Tampilkan lebih sedikit' : `Tampilkan semua (${formatNumber(tanpa.length)})`}
+            </Tombol>
+          ) : null}
         </section>
       ) : null}
     </div>
