@@ -153,18 +153,14 @@ function IsiBuatAdmin({ onBukaBerubah }: { onBukaBerubah: (b: boolean) => void }
   const kecamatan = useKecamatan(daftar.data?.items);
   const [f, setF] = useState({ name: '', email: '', password: '', wilayah: '' });
   const [lihat, setLihat] = useState(false);
-  const [dibuatId, setDibuatId] = useState<string | null>(null);
   const [galat, setGalat] = useState<string | undefined>();
 
   const simpan = useMutation({
     mutationFn: async () => {
-      let id = dibuatId;
-      if (!id) {
-        const akun = await api<{ id: string }>('/users', { method: 'POST', body: { name: f.name.trim(), email: f.email.trim(), password: f.password } });
-        id = akun.id;
-        setDibuatId(id);
-      }
-      await api(`/users/${id}/global-role`, { method: 'POST', body: { role: 'REGIONAL_ADMIN', regionScope: f.wilayah } });
+      await api<{ id: string }>('/users', {
+        method: 'POST',
+        body: { name: f.name.trim(), email: f.email.trim(), password: f.password, regionScope: f.wilayah }
+      });
     },
     onSuccess: () => {
       segarkan();
@@ -172,7 +168,6 @@ function IsiBuatAdmin({ onBukaBerubah }: { onBukaBerubah: (b: boolean) => void }
       onBukaBerubah(false);
     },
     onError: (err) => {
-      if (dibuatId) segarkan();
       setGalat(pesanGalat(err, 'Gagal membuat akun admin.'));
     }
   });
@@ -182,23 +177,20 @@ function IsiBuatAdmin({ onBukaBerubah }: { onBukaBerubah: (b: boolean) => void }
   return (
     <DialogFormulir
       buka
-      onBukaBerubah={(b) => {
-        if (!b && dibuatId) segarkan();
-        onBukaBerubah(b);
-      }}
+      onBukaBerubah={onBukaBerubah}
       judul="Buat akun admin"
       objek="Khusus Super Admin"
-      labelSimpan={dibuatId ? 'Coba simpan wilayah' : 'Buat akun admin'}
+      labelSimpan="Buat akun admin"
       simpanNonaktif={!lengkap}
       onSimpan={() => simpan.mutate()}
       sedangMemproses={simpan.isPending}
-      galat={galat ? (dibuatId ? `Akun sudah dibuat, tetapi wilayah belum tersimpan: ${galat}` : galat) : undefined}
+      galat={galat}
     >
       <Isian id="ba-nama" label="Nama (wajib)" bantuan="Maksimal 120 karakter.">
-        <KolomIsian id="ba-nama" value={f.name} maxLength={120} disabled={!!dibuatId} onChange={(e) => setF((s) => ({ ...s, name: e.target.value }))} placeholder="Nama lengkap" />
+        <KolomIsian id="ba-nama" value={f.name} maxLength={120} onChange={(e) => setF((s) => ({ ...s, name: e.target.value }))} placeholder="Nama lengkap" />
       </Isian>
       <Isian id="ba-email" label="Email (wajib)" bantuan="Harus belum dipakai akun lain.">
-        <KolomIsian id="ba-email" type="email" value={f.email} disabled={!!dibuatId} onChange={(e) => setF((s) => ({ ...s, email: e.target.value }))} placeholder="nama@email.com" />
+        <KolomIsian id="ba-email" type="email" value={f.email} onChange={(e) => setF((s) => ({ ...s, email: e.target.value }))} placeholder="nama@email.com" />
       </Isian>
       <Isian id="ba-sandi" label="Kata sandi (wajib)" bantuan={masalahSandi ?? `${ADMIN_PASSWORD_HINT}. Sampaikan lewat jalur aman.`}>
         <KolomSandi id="ba-sandi" value={f.password} onChange={(v) => setF((s) => ({ ...s, password: v }))} placeholder={ADMIN_PASSWORD_HINT} lihat={lihat} onLihat={() => setLihat((v) => !v)} />

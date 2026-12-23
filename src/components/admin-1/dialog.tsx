@@ -109,7 +109,7 @@ export function DialogKonfirmasiBerisiko({
   const petunjukNonaktif = sedangMemproses ? 'Sedang memproses.' : !alasanTerisi && (alasanWajib || alasanBaku) ? (alasan?.minimum && alasan.minimum > 1 ? `Isi alasan minimal ${alasan.minimum} karakter agar tombol ini aktif.` : 'Isi alasan terlebih dahulu agar tombol ini aktif.') : null;
   const fokus = useFokusKembali((e) => {
     e.preventDefault();
-    (alasanBaku ? alasanBakuRef.current : alasan ? alasanRef.current : batalRef.current)?.focus();
+    (alasanBaku ? alasanBakuRef.current : alasan ? alasanRef.current : batalRef.current)?.focus({ preventScroll: true });
   });
 
   return (
@@ -252,7 +252,7 @@ export function DialogFormulir({
   const mati = Boolean(simpanNonaktif) || Boolean(sedangMemproses);
   const fokus = useFokusKembali((e) => {
     e.preventDefault();
-    batalRef.current?.focus();
+    batalRef.current?.focus({ preventScroll: true });
   });
 
   return (
@@ -396,7 +396,7 @@ export function DialogInformasi({ buka, onBukaBerubah, judul, objek, children, l
   const tutupRef = React.useRef<HTMLButtonElement>(null);
   const fokus = useFokusKembali((e) => {
     e.preventDefault();
-    tutupRef.current?.focus();
+    tutupRef.current?.focus({ preventScroll: true });
   });
 
   return (

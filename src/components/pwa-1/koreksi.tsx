@@ -139,12 +139,19 @@ export function InputBerat1({
             id={idInput}
             aria-invalid={galat ? true : undefined}
             aria-describedby={`${idInput}-bantuan`}
-            inputMode="decimal"
+            inputMode={desimal > 0 ? 'decimal' : 'numeric'}
             value={tampil}
             placeholder="0"
             onFocus={(e) => e.target.select()}
             onChange={(e) => {
-              const mentah = e.target.value.replace(/[^\d,]/g, '');
+              let mentah: string;
+              if (desimal > 0) {
+                const bersih = e.target.value.replace(/\./g, ',').replace(/[^\d,]/g, '');
+                const idx = bersih.indexOf(',');
+                mentah = idx === -1 ? bersih : `${bersih.slice(0, idx + 1)}${bersih.slice(idx + 1).replace(/,/g, '')}`;
+              } else {
+                mentah = e.target.value.replace(/[^\d]/g, '');
+              }
               setDraf(mentah);
               if (mentah === '') return onUbah(null);
               const n = Number(mentah.replace(',', '.'));
