@@ -91,7 +91,7 @@ function ChipSegmen1({ label, aktif, nonaktif, onKlik }: { label: string; aktif:
         if (!nonaktif) onKlik();
       }}
       className={cn(
-        'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-5 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700',
+        'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-3.5 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700',
         aktif ? 'border-hutan-900 bg-hutan-900 text-krem-50' : nonaktif ? 'cursor-not-allowed border-garis-kolom bg-krem-200 text-tinta-700' : 'border-garis-kolom bg-kartu text-tinta-900'
       )}
     >
@@ -521,7 +521,7 @@ export function AntreanPengurus1() {
       <TarikSegarkan1 onSegarkan={() => queryClient.invalidateQueries({ queryKey: ['antrean'] })} />
       <AppBarAntrean1 judul="Antrean" />
       <div className="flex flex-col gap-4">
-        <div role="group" aria-label="Jenis antrean" className="no-scrollbar -mb-1 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div role="group" aria-label="Jenis antrean" className="flex flex-wrap gap-2 px-4">
           {chip.map((g) => {
             const dim = g.kind === 'PENCAIRAN' && belumAktif;
             return (

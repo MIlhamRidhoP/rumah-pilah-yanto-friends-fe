@@ -106,7 +106,7 @@ export function PetaKomunitas({ data, tinggi = 420, href = (id) => `/admin/komun
             );
           })}
         </ul>
-        <div role="region" aria-label={`Peta ${berkoordinat.length} komunitas${labelPeriode ? `, ${labelPeriode}` : ''}`} className="min-w-0 flex-1 overflow-hidden rounded-r1-20 bg-kartu" style={{ height: tinggi }}>
+        <div role="region" aria-label={`Peta ${berkoordinat.length} komunitas${labelPeriode ? `, ${labelPeriode}` : ''}`} className="relative z-0 isolate min-w-0 flex-1 overflow-hidden rounded-r1-20 bg-kartu" style={{ height: tinggi }}>
           <Isi titik={berkoordinat} tinggi={tinggi} terpilihId={terpilih} href={href} />
         </div>
       </div>

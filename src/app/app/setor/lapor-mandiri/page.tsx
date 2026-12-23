@@ -250,8 +250,12 @@ function LaporMandiriForm() {
     }
   });
 
-  // Keputusan tim No. 33 & 58: Lapor Mandiri diatur per komunitas oleh pengurus (komunitasDetailQuery.data.selfReportEnabled).
-  if (facilitiesLoaded && komunitasDetailQuery.data?.selfReportEnabled === false) {
+  // Keputusan tim No. 33 & 58: Lapor Mandiri diatur per komunitas oleh pengurus (komunitasDetailQuery.data.selfReportEnabled)
+  // dan sakelar darurat env (SELF_REPORT_ENABLED / NEXT_PUBLIC_SELF_REPORT_ENABLED = 'false').
+  if (
+    process.env.NEXT_PUBLIC_SELF_REPORT_ENABLED === 'false' ||
+    (facilitiesLoaded && komunitasDetailQuery.data?.selfReportEnabled === false)
+  ) {
     return <LaporMandiriNonaktif1 />;
   }
 
@@ -261,6 +265,17 @@ function LaporMandiriForm() {
         <AppBarDetail1 judul="Lapor Mandiri" onKembali={() => router.push('/app/setor')} />
         <div className="px-5 pb-8 pt-1">
           <Banner1 varian="info">Anda perlu menjadi anggota terdaftar di sebuah komunitas untuk melapor setoran mandiri.</Banner1>
+        </div>
+      </div>
+    );
+  }
+
+  if (!facilitiesLoaded && !komunitasDetailQuery.isError) {
+    return (
+      <div>
+        <AppBarDetail1 judul={editId ? 'Edit Laporan' : 'Lapor Mandiri'} onKembali={() => router.push(editId ? '/app/riwayat' : '/app/setor')} />
+        <div className="px-5 pb-8 pt-1">
+          <MemuatBaris1 jumlah={3} label="Memuat setelan komunitas" />
         </div>
       </div>
     );

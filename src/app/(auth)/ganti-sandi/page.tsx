@@ -132,8 +132,7 @@ export default function GantiSandiPage() {
       }
       const tujuan = getPostLoginPath(data.user);
       return async () => {
-        router.push(tujuan);
-        router.refresh();
+        window.location.assign(tujuan);
       };
     } catch {
       await signOut({ redirect: false }).catch(() => undefined);

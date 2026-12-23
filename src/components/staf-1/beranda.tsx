@@ -420,7 +420,7 @@ export function BerandaPengurus1() {
   const sekarang = new Date();
   // Perlu tindakan = antrean gabungan BE (counts + oldestCreatedAt + items tertua dulu). Pencairan tidak dihitung bila belum aktif atau Poin saja.
   const dataAntrean = antrean.data;
-  const poinSaja = !!dataAntrean && !dataAntrean.pencairanAktif;
+  const poinSaja = !!dataAntrean && !dataAntrean.pencairanAktif && (komunitas === undefined || !adaRupiah);
   // Audit L1: pencairan hanya urusan Pengurus; Petugas tidak melihat antrean dan tautan pencairan.
   const sembunyiPencairan = poinSaja || pencairanBelumAktif || membership.role !== 'PENGURUS';
   const cacah = dataAntrean?.counts;

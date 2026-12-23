@@ -318,7 +318,7 @@ function KatalogHarga() {
   const kolomItem: KolomInteraktif<ItemKatalog> = {
     id: 'name',
     label: 'Item',
-    lebar: acuan ? 'flex-1' : 'flex-[2]',
+    lebar: acuan ? 'min-w-[160px] flex-1' : 'min-w-[180px] flex-[2]',
     sortable: true,
     render: (r) => (
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -428,7 +428,7 @@ function KatalogHarga() {
         <div className="flex min-w-0 flex-1 flex-wrap items-start gap-4">
           <TabelInteraktif
             key={lingkup}
-            className="min-w-0 flex-1 basis-[420px]"
+            className="min-w-0 flex-1 basis-[560px]"
             idTabel={`admin-katalog-${lingkup.toLowerCase()}`}
             labelTabel={acuan ? 'Daftar item katalog acuan' : `Daftar item katalog ${komunitas?.name ?? 'komunitas'}`}
             kolom={kolom}

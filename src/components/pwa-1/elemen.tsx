@@ -208,8 +208,8 @@ export function KartuHasil1({ varian, judul, keterangan, children, aksi }: { var
 export function BarisRincian1({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 text-sm">
-      <span className="shrink-0 text-tinta-500">{label}</span>
-      <span className="min-w-0 text-right font-bold text-tinta-900">{children}</span>
+      <span className="min-w-0 flex-1 break-words text-tinta-500">{label}</span>
+      <span className="min-w-0 max-w-[60%] shrink-0 break-words text-right font-bold text-tinta-900">{children}</span>
     </div>
   );
 }

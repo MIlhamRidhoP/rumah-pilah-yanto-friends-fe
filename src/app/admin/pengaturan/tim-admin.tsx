@@ -32,16 +32,15 @@ function DialogTambahAdmin({ onTutup }: { onTutup: () => void }) {
   const [galat, setGalat] = React.useState<string | undefined>();
 
   const simpan = useMutation({
-    // POST /users membuat akun Admin Wilayah; wilayah (opsional) lewat POST /users/:id/global-role. Mode "ada": cari lewat email lalu beri peran.
+    // POST /users membuat akun Admin Wilayah beserta cakupan wilayah wajib. Mode "ada": cari lewat email lalu beri peran.
     mutationFn: async () => {
       const region = wilayah.trim();
       if (mode === 'baru') {
-        const dibuat = await api<{ id: string }>('/users', { method: 'POST', body: { name: nama.trim(), email: surel.trim(), password: sandi } });
-        if (region) await api(`/users/${dibuat.id}/global-role`, { method: 'POST', body: { role: 'REGIONAL_ADMIN', regionScope: region } });
+        await api<{ id: string }>('/users', { method: 'POST', body: { name: nama.trim(), email: surel.trim(), password: sandi, regionScope: region } });
         return;
       }
       const pengguna = await api<UserSummary>(`/users/by-email/${encodeURIComponent(surel.trim())}`);
-      await api(`/users/${pengguna.id}/global-role`, { method: 'POST', body: { role: 'REGIONAL_ADMIN', regionScope: region || undefined } });
+      await api(`/users/${pengguna.id}/global-role`, { method: 'POST', body: { role: 'REGIONAL_ADMIN', regionScope: region } });
     },
     onSuccess: () => {
       segarkan();
@@ -51,7 +50,7 @@ function DialogTambahAdmin({ onTutup }: { onTutup: () => void }) {
     onError: (err) => setGalat(pesanGalat(err, mode === 'baru' ? 'Gagal membuat akun admin.' : 'Pengguna dengan email tersebut belum terdaftar di platform.'))
   });
 
-  const lengkap = mode === 'baru' ? nama.trim() !== '' && surel.trim() !== '' && isAdminPasswordValid(sandi) : surel.trim() !== '';
+  const lengkap = wilayah.trim() !== '' && (mode === 'baru' ? nama.trim() !== '' && surel.trim() !== '' && isAdminPasswordValid(sandi) : surel.trim() !== '');
   return (
     <DialogFormulir
       buka
@@ -98,7 +97,7 @@ function DialogTambahAdmin({ onTutup }: { onTutup: () => void }) {
         <p className="text-xs text-tinta-700">Peran</p>
         <p className="text-sm font-semibold text-tinta-900">Admin Wilayah</p>
       </div>
-      <Isian id="admin-wilayah" label="Cakupan wilayah (opsional)" bantuan="Wilayah yang diurus Admin Wilayah ini.">
+      <Isian id="admin-wilayah" label="Cakupan wilayah (wajib)" bantuan="Wilayah yang diurus Admin Wilayah ini.">
         <KolomIsian id="admin-wilayah" value={wilayah} onChange={(e) => setWilayah(e.target.value)} placeholder="Contoh: Antapani" />
       </Isian>
       <p className="text-xs text-tinta-700">Hanya Super Admin yang dapat menambah admin. Perubahan tercatat di Jejak audit.</p>

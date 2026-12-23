@@ -293,7 +293,20 @@ export default function DaftarKomunitasPage() {
     <LayarAuth1>
       <HeroAuth1 judul="Daftarkan komunitas" subjudul={subjudul} />
       <KartuAuth1>
-        <form method="post" action="/daftar-komunitas" onSubmit={(e) => (memuat ? e.preventDefault() : formik.handleSubmit(e))} noValidate className="flex flex-col gap-4">
+        <form
+          method="post"
+          action="/daftar-komunitas"
+          onSubmit={(e) => {
+            if (memuat || step < 2) {
+              e.preventDefault();
+              if (!memuat && step < 2) void goNext();
+              return;
+            }
+            formik.handleSubmit(e);
+          }}
+          noValidate
+          className="flex flex-col gap-4"
+        >
           <IndikatorLangkah1 langkah={step + 1} />
           {bannerTampil ? <Banner1 varian={bannerTampil.varian}>{bannerTampil.teks}</Banner1> : null}
 
@@ -525,11 +538,11 @@ export default function DaftarKomunitasPage() {
           {jaringan ? <p className="text-sm text-tinta-500">Data Anda masih tersimpan di layar ini.</p> : null}
 
           {step < 2 ? (
-            <TombolAuth1 type="button" onClick={() => void goNext()}>
+            <TombolAuth1 key="lanjut" type="button" onClick={() => void goNext()}>
               Lanjut
             </TombolAuth1>
           ) : (
-            <TombolAuth1 type="submit" memuat={memuat} teksMemuat="Mengirim...">
+            <TombolAuth1 key="kirim" type="submit" memuat={memuat} teksMemuat="Mengirim...">
               {jaringan ? 'Coba lagi' : 'Kirim pendaftaran'}
             </TombolAuth1>
           )}

@@ -88,7 +88,11 @@ async function hydrateAdminScope(user: AuthUser, accessToken: string, fallback?:
   };
 }
 
-async function refreshAccessToken(token: JWT): Promise<JWT> {
+const REFRESH_CACHE_TTL_MS = 5_000;
+const inFlightRefreshes = new Map<string, Promise<JWT>>();
+const recentRefreshResults = new Map<string, { result: JWT; expiresAt: number }>();
+
+async function runRefreshAccessToken(token: JWT): Promise<JWT> {
   try {
     const res = await fetch(`${API_BASE}/auth/refresh`, {
       method: 'POST',
@@ -117,6 +121,55 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
   } catch {
     return { ...token, error: 'RefreshFailed' };
   }
+}
+
+async function refreshAccessToken(token: JWT): Promise<JWT> {
+  const key = token.refreshToken;
+  if (!key) return { ...token, error: 'RefreshFailed' };
+
+  const now = Date.now();
+  for (const [cachedKey, entry] of recentRefreshResults) {
+    if (entry.expiresAt <= now) recentRefreshResults.delete(cachedKey);
+  }
+  const cached = recentRefreshResults.get(key);
+  if (cached && cached.expiresAt > now) {
+    return {
+      ...token,
+      accessToken: cached.result.accessToken,
+      refreshToken: cached.result.refreshToken,
+      accessTokenExpires: cached.result.accessTokenExpires,
+      authUser: cached.result.authUser,
+      error: cached.result.error,
+      endReason: cached.result.endReason
+    };
+  }
+
+  const existing = inFlightRefreshes.get(key);
+  if (existing) {
+    const shared = await existing;
+    return {
+      ...token,
+      accessToken: shared.accessToken,
+      refreshToken: shared.refreshToken,
+      accessTokenExpires: shared.accessTokenExpires,
+      authUser: shared.authUser,
+      error: shared.error,
+      endReason: shared.endReason
+    };
+  }
+
+  const promise = runRefreshAccessToken(token)
+    .then((result) => {
+      if (!result.error) {
+        recentRefreshResults.set(key, { result, expiresAt: Date.now() + REFRESH_CACHE_TTL_MS });
+      }
+      return result;
+    })
+    .finally(() => {
+      inFlightRefreshes.delete(key);
+    });
+  inFlightRefreshes.set(key, promise);
+  return promise;
 }
 
 export const authConfig: NextAuthConfig = {
