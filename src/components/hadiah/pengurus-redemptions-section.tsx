@@ -100,7 +100,8 @@ export function PengurusRewardRedemptions({ komunitasId, className }: { komunita
                 </div>
                 <Lencana1 varian="menunggu">Menunggu</Lencana1>
               </div>
-              <div className="mt-3 flex gap-3">
+              {/* Di HP sempit (360px) dua tombol tidak muat sebaris: Batalkan turun ke baris bawah, tidak keluar kartu. */}
+              <div className="mt-3 flex flex-wrap gap-3">
                 <Tombol1 className="h-12 flex-1 px-4 text-sm" disabled={sibuk} onClick={() => fulfillMutation.mutate(item.id)}>
                   <Check className="h-4 w-4" aria-hidden="true" /> Sudah diserahkan
                 </Tombol1>
