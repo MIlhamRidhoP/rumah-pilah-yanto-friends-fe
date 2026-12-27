@@ -519,7 +519,7 @@ export default function DaftarKomunitasPage() {
                   aria-label="Pilih foto komunitas"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) handlePhotoSelect(file);
+                    if (file) void handlePhotoSelect(file);
                     e.target.value = '';
                   }}
                 />

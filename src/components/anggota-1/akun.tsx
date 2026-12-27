@@ -297,7 +297,7 @@ export function AkunAnggota1() {
                 {mengunggah ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" /> : <Camera className="h-6 w-6" aria-hidden="true" />}
               </button>
             ) : null}
-            <input ref={inputFoto} type="file" accept={ACCEPT_FOTO} className="hidden" onChange={(e) => e.target.files?.[0] && pilihFoto(e.target.files[0])} />
+            <input ref={inputFoto} type="file" accept={ACCEPT_FOTO} className="hidden" onChange={(e) => e.target.files?.[0] && void pilihFoto(e.target.files[0])} />
           </div>
           {foto ? (
             <>
