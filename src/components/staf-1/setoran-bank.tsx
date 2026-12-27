@@ -151,7 +151,7 @@ function AngkaRiwayat1({ e, ringkas = false }: { e: EntriBank; ringkas?: boolean
 /** Teks catatan kartu (frame 105682 "catatan kartu"): 14/700; diubah manual = kuning/900, dibatalkan = tinta/500, selisih besar tetap bahaya. */
 function catatanKartu(e: EntriBank, dibatalkan: boolean, waktuBatal: string | null) {
   if (dibatalkan && waktuBatal) return { teks: waktuBatal, kelas: 'text-tinta-500' };
-  if (e.adjustedCount > 0) return { teks: `${formatNumber(e.adjustedCount)} anggota diubah manual`, kelas: e.flaggedCount > 0 ? 'text-bahaya-600' : 'text-kuning-900' };
+  if (e.adjustedCount > 0) return { teks: `${formatNumber(e.adjustedCount)} setoran diubah manual`, kelas: e.flaggedCount > 0 ? 'text-bahaya-600' : 'text-kuning-900' };
   return { teks: 'Tidak ada angka yang diubah', kelas: 'text-tinta-500' };
 }
 
@@ -629,7 +629,7 @@ export function SetoranBankStaf1() {
                 <p className="text-base font-bold leading-5 text-tinta-900">{tanggalJam(entri.confirmedAt)}</p>
                 <p className="text-sm text-tinta-500">
                   {entri.createdByName ? `Oleh ${entri.createdByName} · ` : ''}
-                  {formatNumber(entri.items.length)} anggota
+                  {formatNumber(jumlahAnggota(entri.items))} anggota
                 </p>
               </div>
               <Lencana1 varian={dibatalkan ? 'netral' : 'terverifikasi'} className={dibatalkan ? 'text-tinta-900' : 'text-hutan-700'}>{dibatalkan ? 'Dibatalkan' : 'Aktif'}</Lencana1>
@@ -1163,7 +1163,7 @@ export function SetoranBankStaf1() {
                     <span className="block text-base font-bold leading-5 text-tinta-900">{tanggalJam(s.confirmedAt)}</span>
                     <span className="block text-sm text-tinta-500">
                       {s.createdByName ? `Oleh ${s.createdByName} · ` : ''}
-                      {formatNumber(s.items.length)} anggota
+                      {formatNumber(jumlahAnggota(s.items))} anggota
                     </span>
                   </span>
                   <Lencana1 varian={s.status === 'CONFIRMED' ? 'terverifikasi' : 'netral'} className={s.status === 'CONFIRMED' ? 'text-hutan-700' : 'text-tinta-900'}>{s.status === 'CONFIRMED' ? 'Aktif' : 'Dibatalkan'}</Lencana1>
