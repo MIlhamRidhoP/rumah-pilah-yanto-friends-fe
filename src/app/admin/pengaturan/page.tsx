@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { Isian, JudulHalaman, KeadaanGagal, KolomIsian, Lencana, MemuatTabel, Tombol, tampilkanToastBerhasil } from '@/components/admin-1';
 import { KolomSandi } from '../pengguna/dialog-aksi';
 import { pesanGalat } from './data';
+import { FotoProfilAdmin } from './foto-profil';
 import { DialogAktifkan2FA, DialogKodeAutentikator, DialogKodePemulihan } from './dialog-mfa';
 import { KartuTimAdmin } from './tim-admin';
 import { TabBawaan } from './bawaan';
@@ -105,6 +106,7 @@ function KartuProfil() {
         <h2 className="text-lg font-bold text-hutan-900">Profil</h2>
         <Lencana varian="hutan">{superAdmin ? 'Super Admin' : 'Admin Wilayah'}</Lencana>
       </div>
+      <FotoProfilAdmin />
       <form
         className="flex flex-col gap-1"
         onSubmit={(e) => {

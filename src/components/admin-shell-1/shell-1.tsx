@@ -176,7 +176,7 @@ export function Shell1({ children }: { children: React.ReactNode }) {
           ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Akun nama={user?.name ?? '—'} peran={superAdmin ? `${peranLabel} · Semua wilayah` : regionScope ? `${peranLabel} · ${regionScope}` : peranLabel} inisial={initialsOf(user?.name)} />
+              <Akun nama={user?.name ?? '—'} peran={superAdmin ? `${peranLabel} · Semua wilayah` : regionScope ? `${peranLabel} · ${regionScope}` : peranLabel} inisial={initialsOf(user?.name)} foto={user?.avatarUrl} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[200px] rounded-r1-12 border-0 bg-kartu p-1 font-r1 shadow-r1-kartu">
               <DropdownMenuItem className="flex h-11 items-center rounded-r1-12 text-tinta-900" onSelect={() => router.push('/admin/pengaturan')}>

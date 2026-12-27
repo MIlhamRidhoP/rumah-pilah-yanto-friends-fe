@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Bell, CalendarDays, ChevronDown, Search } from 'lucide-react';
+import { GambarAtau } from '@/components/ui/gambar-atau';
 import { cn } from '@/lib/utils';
 
 const pil =
@@ -60,11 +61,11 @@ export function TombolNotifikasi({ adaBaru, onKlik, className }: { adaBaru?: boo
  */
 export const Akun = React.forwardRef<
   HTMLButtonElement,
-  { nama: string; peran: string; inisial: string } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
->(({ nama, peran, inisial, className, type = 'button', ...props }, ref) => (
+  { nama: string; peran: string; inisial: string; foto?: string | null } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
+>(({ nama, peran, inisial, foto, className, type = 'button', ...props }, ref) => (
   <button ref={ref} type={type} className={cn(pil, 'gap-[10px] rounded-r1-22 pl-[6px] pr-3 text-left', className)} {...props}>
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-r1-16 bg-limau-400 text-xs font-bold text-limau-900" aria-hidden="true">
-      {inisial}
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-r1-16 bg-limau-400 text-xs font-bold text-limau-900" aria-hidden="true">
+      <GambarAtau url={foto}>{inisial}</GambarAtau>
     </span>
     <span className="min-w-0">
       <span className="block truncate text-[13px] font-semibold leading-4 text-white">{nama}</span>

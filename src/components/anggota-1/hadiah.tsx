@@ -22,6 +22,7 @@ import type { PaginatedData, PointsBalance, RewardCatalogItemSummary, RewardRede
 import { BagianNonaktif1 } from './nonaktif';
 import { AppBarDetail1, BarStok1, kelasDialog, tanggalPendek1, teksStok1 } from './umum';
 import { IsiDialog } from '@/components/ui/isi-dialog';
+import { GambarAtau } from '@/components/ui/gambar-atau';
 
 /*
  * Hadiah & Penukaran Anggota 1.0 (Anggota 1.0 section 11: Katalog 145840, Detail 146448 / 146567 / 147200, Konfirmasi tukar 147244,
@@ -140,11 +141,13 @@ function DialogSejajar1({
   );
 }
 
-/** Kepala hadiah (node 146045): gradien daun/100 ke limau/100, lingkar ikon putih. */
-function IkonHadiah1({ ukuran }: { ukuran: 56 | 96 }) {
+/** Kepala hadiah (node 146045): gradien daun/100 ke limau/100, lingkar putih berisi gambar hadiah; ikon kado bila tanpa gambar. */
+function IkonHadiah1({ ukuran, gambar }: { ukuran: 56 | 96; gambar?: string | null }) {
   return (
-    <span aria-hidden="true" className={cn('flex items-center justify-center rounded-full bg-kartu text-tinta-900', ukuran === 96 ? 'h-24 w-24' : 'h-14 w-14')}>
-      <Gift className="h-10 w-10" strokeWidth={1.2} />
+    <span aria-hidden="true" className={cn('flex items-center justify-center overflow-hidden rounded-full bg-kartu text-tinta-900', ukuran === 96 ? 'h-24 w-24' : 'h-14 w-14')}>
+      <GambarAtau url={gambar}>
+        <Gift className="h-10 w-10" strokeWidth={1.2} />
+      </GambarAtau>
     </span>
   );
 }
@@ -160,7 +163,7 @@ function KartuHadiah1({ hadiah, saldo, lihatSaja }: { hadiah: Hadiah; saldo: num
       className="block overflow-hidden rounded-r1-20 border border-krem-200 bg-kartu shadow-r1-kartu focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700"
     >
       <div className="flex h-[88px] items-center justify-between bg-gradient-to-r from-daun-100 to-limau-100 p-4">
-        <IkonHadiah1 ukuran={56} />
+        <IkonHadiah1 ukuran={56} gambar={hadiah.imageUrl} />
         <LencanaLingkup1 scope={hadiah.scope} />
       </div>
       <div className="flex flex-col gap-2 p-4">
@@ -574,7 +577,7 @@ export function HadiahDetail1({ id, lihatSaja = false }: { id: string; lihatSaja
       <AppBarDetail1 judul="Detail Hadiah" onKembali={ke('/app/hadiah')} />
       <div className="flex flex-col gap-3.5 px-5 pb-4 pt-1">
         <div className="flex h-[168px] items-center justify-center rounded-r1-28 bg-gradient-to-r from-daun-100 to-limau-100">
-          <IkonHadiah1 ukuran={96} />
+          <IkonHadiah1 ukuran={96} gambar={hadiah.imageUrl} />
         </div>
         <h2 className="text-2xl font-bold leading-[29px] text-tinta-900">{hadiah.name}</h2>
         <div className="flex items-center gap-2.5">
