@@ -52,7 +52,7 @@ function BlokBayarTunai({ detail, onUbah }: { detail: DetailSetoran; onUbah: () 
       <p className={detail.cashPaidAt ? 'text-xs font-semibold text-hutan-700' : 'text-xs font-semibold text-bahaya-600'}>
         {detail.cashPaidAt ? `Sudah dibayar · ${formatDateTime(detail.cashPaidAt)}` : estimasi ? 'Belum dibayar' : 'Menunggu dibayar'}
       </p>
-      {estimasi && !detail.cashPaidAt ? <p className="text-xs text-tinta-700">Nilai akhir dipastikan setelah uang dari bank sampah diterima petugas.</p> : null}
+      {estimasi && !detail.cashPaidAt ? <p className="text-xs text-tinta-700">Nilai mengikuti harga katalog. Setoran Bank dicatat di kas komunitas dan tidak mengubah nilai ini.</p> : null}
       <Tombol varian="sekunder" onClick={onUbah}>
         {detail.cashPaidAt ? 'Batalkan penanda bayar' : 'Tandai dibayar'}
       </Tombol>

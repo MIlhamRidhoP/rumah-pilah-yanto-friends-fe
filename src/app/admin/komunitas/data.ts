@@ -97,16 +97,14 @@ export const sedangMenunggu = (k: Pick<KomunitasSummary, 'verificationStatus'>) 
   k.verificationStatus === VerificationStatus.PENDING || k.verificationStatus === VerificationStatus.REVIEW;
 
 export function umurHari(createdAt: string, now: Date = new Date()): number {
-  const mulai = new Date(createdAt);
-  const a = new Date(mulai.getFullYear(), mulai.getMonth(), mulai.getDate()).getTime();
-  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  return Math.max(0, Math.round((b - a) / 86_400_000));
+  // Hari penuh yang sudah lewat (per 24 jam), sama dengan halaman Antrean dan kartu Dasbor.
+  return Math.max(0, Math.floor((now.getTime() - new Date(createdAt).getTime()) / 86_400_000));
 }
 
-export const labelUmur = (n: number) => (n === 0 ? 'hari ini' : `${n} hari`);
+export const labelUmur = (n: number) => (n === 0 ? 'kurang dari 1 hari' : `${n} hari`);
 
 /** "hari ini" / "3 hari lalu" (audit N12b: bukan "hari ini lalu"). */
-export const labelUmurLalu = (n: number) => (n === 0 ? 'hari ini' : `${n} hari lalu`);
+export const labelUmurLalu = (n: number) => (n === 0 ? 'kurang dari 1 hari lalu' : `${n} hari lalu`);
 
 /** Kondisi komunitas dari data nyata: status verifikasi dan penangguhan. */
 export function kondisiKomunitas(k: Pick<KomunitasSummary, 'verificationStatus' | 'suspendedAt'>): { label: string; varian: VarianLencana } {

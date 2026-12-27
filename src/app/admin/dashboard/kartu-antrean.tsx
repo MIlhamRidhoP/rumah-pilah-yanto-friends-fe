@@ -22,7 +22,7 @@ interface Jenis {
 
 // Kartu "Anomali" (node 149575) kini ada terpisah: KartuAnomali di kartu-baru.tsx (GET /admin/action-queue/items).
 const JENIS: Jenis[] = [
-  { kunci: 'setoranMenunggu', label: 'Setoran menunggu', ikon: Receipt, lingkar: 'bg-kuning-100', href: '/admin/transaksi', tombol: 'Tinjau', aturan: 'Menunggu lebih dari 48 jam = mendesak' },
+  { kunci: 'setoranMenunggu', label: 'Setoran menunggu', ikon: Receipt, lingkar: 'bg-kuning-100', href: '/admin/transaksi', tombol: 'Tinjau', aturan: 'Lebih dari 48 jam = perlu perhatian' },
   { kunci: 'pendaftaranKomunitas', label: 'Pendaftaran komunitas', ikon: Users, lingkar: 'bg-kuning-100', href: '/admin/komunitas', tombol: 'Tinjau' },
   { kunci: 'penukaranHadiah', label: 'Penukaran hadiah', ikon: Gift, lingkar: 'bg-kuning-100', href: '/admin/hadiah', tombol: 'Tinjau', aturan: 'Digital dan partner hanya diproses Admin' },
   { kunci: 'moderasiFeed', label: 'Moderasi Feed', ikon: ShieldAlert, lingkar: 'bg-krem-200', href: '/admin/moderasi', tombol: 'Buka' }
@@ -38,7 +38,9 @@ function keterangan(k: KelompokAntrean, sekarang: number): string {
 
 function Kartu({ j, k, sekarang }: { j: Jenis; k: KelompokAntrean; sekarang: number }) {
   const Ikon = j.ikon;
-  const mendesak = k.countOlderThan48h > 0;
+  // Sama dengan tingkat di halaman Antrean (BE items()): laporan moderasi lama = Mendesak, jenis lain yang lama = Perhatian.
+  const lama = k.countOlderThan48h > 0;
+  const mendesak = lama && j.kunci === 'moderasiFeed';
   return (
     <li className="flex min-w-[170px] flex-1 flex-col gap-2 rounded-r1-16 bg-krem-50 p-4">
       <div className="flex items-center gap-2">
@@ -48,7 +50,7 @@ function Kartu({ j, k, sekarang }: { j: Jenis; k: KelompokAntrean; sekarang: num
         <span className="text-[13px] font-semibold leading-4 text-tinta-900">{j.label}</span>
       </div>
       <div className="min-h-[22px]">
-        {mendesak ? <Lencana varian="bahaya">{formatNumber(k.countOlderThan48h)} mendesak</Lencana> : k.count > 0 ? <Lencana varian="peringatan">Menunggu</Lencana> : null}
+        {mendesak ? <Lencana varian="bahaya">{formatNumber(k.countOlderThan48h)} mendesak</Lencana> : lama ? <Lencana varian="peringatan">{formatNumber(k.countOlderThan48h)} perlu perhatian</Lencana> : k.count > 0 ? <Lencana varian="peringatan">Menunggu</Lencana> : null}
       </div>
       <p className="text-[34px] font-bold leading-[42px] text-hutan-900">{formatNumber(k.count)}</p>
       <p className="min-h-8 text-[13px] leading-4 text-tinta-700">{keterangan(k, sekarang)}</p>

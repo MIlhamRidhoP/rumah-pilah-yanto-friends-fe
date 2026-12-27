@@ -51,7 +51,7 @@ export function KartuMenungguVerifikasi({
       <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {urut.map((k) => {
           const umur = umurHari(k.createdAt);
-          const lama = umur > 2;
+          const lama = umur >= 2;
           const ditinjau = k.verificationStatus === VerificationStatus.REVIEW;
           return (
             <li key={k.id} className="flex flex-col gap-3 rounded-[16px] border border-krem-200 p-4">

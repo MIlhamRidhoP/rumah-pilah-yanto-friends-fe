@@ -32,7 +32,7 @@ import { DialogEksporAudit } from './dialog-ekspor';
 import { PanelPeristiwa, type Peristiwa } from './panel-peristiwa';
 import { useOpsiKomunitas } from '@/components/admin-shell-1/opsi-komunitas';
 import { LABEL_RISIKO, VARIAN_RISIKO, olehAdmin, risikoAksi } from './risiko';
-import { LABEL_OBJEK, labelAksi, labelObjek, waktuWib } from './label';
+import { LABEL_OBJEK, judulAksi, labelAksi, labelObjek, waktuWib } from './label';
 
 const PAGE_SIZE = 10;
 const SEMUA = 'ALL';
@@ -208,7 +208,7 @@ function JejakAudit() {
       id: 'tindakan',
       label: 'Tindakan',
       lebar: 'flex-[2]',
-      render: (p) => <SelUtama judul={`${labelAksi(p.action)}${olehAdmin(p.diff) ? ' oleh Admin' : ''}`} keterangan={labelObjek(p.entityType)} />
+      render: (p) => <SelUtama judul={judulAksi(p.action, olehAdmin(p.diff))} keterangan={labelObjek(p.entityType)} />
     },
     {
       id: 'pelaku',
@@ -332,7 +332,7 @@ function JejakAudit() {
       <PanelSamping
         buka={peristiwa !== null}
         onBukaBerubah={(b) => (b ? undefined : setTerpilih(null))}
-        judul={peristiwa ? `${labelAksi(peristiwa.action)}${olehAdmin(peristiwa.diff) ? ' oleh Admin' : ''}` : 'Peristiwa'}
+        judul={peristiwa ? judulAksi(peristiwa.action, olehAdmin(peristiwa.diff)) : 'Peristiwa'}
         keterangan={peristiwa ? waktuWib(peristiwa.createdAt).penuh : undefined}
       >
         {peristiwa ? <PanelPeristiwa p={peristiwa} tautan={tautan} dalamPanelSamping /> : null}

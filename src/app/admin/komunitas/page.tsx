@@ -288,7 +288,7 @@ function KomunitasAdmin() {
         kolom={kolom}
         baris={baris}
         kunci={(r) => r.id}
-        labelBaris={(r) => `Komunitas ${r.name}`}
+        labelBaris={(r) => (/^komunitas\b/i.test(r.name) ? r.name : `Komunitas ${r.name}`)}
         state={tabel}
         total={daftar.data?.total ?? 0}
         memuat={daftar.isPending}

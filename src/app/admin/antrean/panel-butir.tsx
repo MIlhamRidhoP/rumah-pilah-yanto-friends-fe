@@ -39,6 +39,9 @@ const LABEL_KUNCI: Record<string, string> = {
   atas: 'Berat biasa tertinggi (kg)'
 };
 
+/** ID internal tidak berguna bagi Admin di panel ini; setorannya dibuka lewat tombol di bawah. */
+const KUNCI_TEKNIS = /^id$|Id$/;
+
 const nilaiTeks = (v: unknown, kunci?: string): string => {
   if (v === null || v === undefined) return '—';
   if (typeof v === 'number') return formatNumber(v);
@@ -46,7 +49,17 @@ const nilaiTeks = (v: unknown, kunci?: string): string => {
   // R-3: enum (PENDING, OLAHAN, POST, ...) dan kode bergaris bawah dipetakan ke label Indonesia.
   if (typeof v === 'string' && kunci && /At$/.test(kunci) && !Number.isNaN(Date.parse(v))) return formatDate(v);
   if (typeof v === 'string') return labelNilaiData(kunci, v);
-  return JSON.stringify(v);
+  if (Array.isArray(v)) return v.length ? v.map((x) => nilaiTeks(x)).join('; ') : '—';
+  const o = v as Record<string, unknown>;
+  // Baris setoran yang jenisnya tidak ada di katalog (KODE_TIDAK_DI_KATALOG): "Botol 2,5 kg (mirip Plastik Botol)".
+  if (typeof o.material === 'string') {
+    const mirip = o.jenisTerdekat as { name?: string } | null | undefined;
+    return `${o.material} ${nilaiTeks(o.qty)} ${String(o.uom ?? '').toLowerCase()}`.trim() + (mirip?.name ? ` (mirip ${mirip.name})` : '');
+  }
+  return Object.entries(o)
+    .filter(([k]) => !KUNCI_TEKNIS.test(k))
+    .map(([k, x]) => `${LABEL_KUNCI[k] ?? labelKunciData(k)}: ${nilaiTeks(x, k)}`)
+    .join(', ');
 };
 
 /** Pasangan label dan nilai datar dari data mentah butir (objek bersarang diratakan satu tingkat). */
@@ -54,9 +67,14 @@ function rincian(data: Record<string, unknown>): { label: string; nilai: string 
   const hasil: { label: string; nilai: string }[] = [];
   const baca = (o: Record<string, unknown>, awalan = '') => {
     for (const [k, v] of Object.entries(o)) {
-      if (['kind', 'refType', 'tingkat'].includes(k)) continue;
+      if (['kind', 'refType', 'tingkat'].includes(k) || KUNCI_TEKNIS.test(k)) continue;
       if (v && typeof v === 'object' && !Array.isArray(v) && !awalan) baca(v as Record<string, unknown>, `${k}.`);
-      else hasil.push({ label: LABEL_KUNCI[k] ?? labelKunciData(`${awalan}${k}`), nilai: nilaiTeks(v, k) });
+      else {
+        const label = LABEL_KUNCI[k] ?? labelKunciData(`${awalan}${k}`);
+        // Setoran ganda membawa dua objek dengan kunci yang sama: sebut setoran yang mana.
+        const setoran = awalan === 'pertama.' ? 'Setoran pertama' : awalan === 'kedua.' ? 'Setoran kedua' : null;
+        hasil.push({ label: setoran ? `${setoran}: ${label.toLowerCase()}` : label, nilai: nilaiTeks(v, k) });
+      }
     }
   };
   baca(data);

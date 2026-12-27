@@ -145,6 +145,7 @@ export const LABEL_AKSI: Record<string, string> = {
 
 export const LABEL_OBJEK: Record<string, string> = {
   AnomalyReview: 'Tinjauan anomali',
+  AppSetting: 'Pengaturan platform',
   AuditLog: 'Jejak audit',
   CashSettlement: 'Setoran bank',
   CommunityLink: 'Tautan komunitas',
@@ -159,11 +160,15 @@ export const LABEL_OBJEK: Record<string, string> = {
   MarketOrder: 'Pesanan pasar',
   MarketProduct: 'Produk pasar',
   PointRule: 'Aturan poin',
+  PostComment: 'Komentar Feed',
   ProcessingRecord: 'Catatan hasil olahan',
   ProcessingType: 'Jenis hasil olahan',
+  Report: 'Laporan',
   RewardCatalogItem: 'Hadiah',
   RewardRedemption: 'Penukaran hadiah',
+  Sale: 'Penjualan',
   User: 'Pengguna',
+  UserSession: 'Sesi masuk',
   WasteCatalogItem: 'Jenis sampah',
   WasteTransaction: 'Setoran',
   WasteTransactionCorrectionRequest: 'Pengajuan koreksi',
@@ -175,6 +180,11 @@ export const LABEL_OBJEK: Record<string, string> = {
 /** Kode aksi tak dikenal tidak pernah tampil mentah: label generik rapi (kode asli tetap ada di detail/filter). */
 export const LABEL_AKSI_GENERIK = 'Aktivitas lain';
 export const labelAksi = (kode: string) => LABEL_AKSI[kode] ?? LABEL_AKSI_GENERIK;
+/** Judul peristiwa di Jejak audit Admin: " oleh Admin" hanya ditambahkan bila labelnya belum menyebut admin. */
+export const judulAksi = (kode: string, olehAdmin: boolean) => {
+  const label = labelAksi(kode);
+  return olehAdmin && !/admin$/i.test(label) ? `${label} oleh Admin` : label;
+};
 /** Untuk tampilan Pengurus: kode mentah tidak pernah jadi judul; kode tetap hanya di detail ("Kode aksi"). */
 export const labelAksiRamah = (kode: string) => LABEL_AKSI[kode] ?? LABEL_AKSI_GENERIK;
 export const labelObjek = (jenis: string) => LABEL_OBJEK[jenis] ?? jenis;

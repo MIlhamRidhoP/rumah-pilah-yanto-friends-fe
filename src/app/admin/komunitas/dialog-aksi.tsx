@@ -61,7 +61,7 @@ function IsiDialog({ aksi, onUbah, onTerhapus }: { aksi: AksiKomunitas; onUbah: 
   const tutup = () => onUbah(null);
   const pendaftar = pengurus[0]?.user.name ?? row.contactName ?? '—';
   const umur = umurHari(row.createdAt);
-  const diajukan = `${formatDate(row.createdAt)}, ${umur === 0 ? 'hari ini' : `menunggu ${labelUmur(umur)}`}`;
+  const diajukan = `${formatDate(row.createdAt)}, menunggu ${labelUmur(umur)}`;
   const statusLabel = VERIFICATION_STATUS_LABEL[row.verificationStatus] ?? row.verificationStatus;
   const setoranBulan = bulan.data
     ? `${formatNumber(bulan.data.transactionCount)} setoran · ${formatKg(bulan.data.totalWeightKg)} kg (bulan ini)`

@@ -2,29 +2,43 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { BarChart3, BookOpen, CalendarRange, Coins, Gift, LayoutDashboard, Receipt, Recycle, Search, Settings, ShieldAlert, Trophy, UserCog, Users2 } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarRange, CircleAlert, Coins, Factory, Gift, HandCoins, LayoutDashboard, Receipt, Recycle, ScrollText, Search, Settings, ShieldAlert, Store, Trophy, UserCog, Users2 } from 'lucide-react';
+
+interface Halaman {
+  label: string;
+  href: string;
+  icon: typeof LayoutDashboard;
+  /** Kata lain yang juga ditemukan (nama lama atau istilah sehari-hari). */
+  kata?: string;
+  superAdmin?: boolean;
+}
 
 /**
- * Pencarian halaman di header Admin 1.0 (node 248768). Salinan gaya `r1` dari `components/admin-shell/admin-search.tsx` supaya rute 1.0
- * tidak bergantung pada shell lama; logika dan daftar halaman sama (daftar disalin dari nav-items.ts lama, perilaku tidak diubah).
+ * Pencarian halaman di header Admin 1.0 (node 248768). Nama halaman sama dengan menu samping (`susunKelompok` di shell-1.tsx);
+ * tambahkan di sini juga bila menu bertambah.
  */
-const HALAMAN: { label: string; href: string; icon: typeof LayoutDashboard }[] = [
-  { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
-  { label: 'Pengguna', href: '/admin/pengguna', icon: UserCog },
-  { label: 'Komunitas', href: '/admin/komunitas', icon: Users2 },
-  { label: 'Katalog Item Sampah', href: '/admin/katalog', icon: Recycle },
-  { label: 'Transaksi', href: '/admin/transaksi', icon: Receipt },
-  { label: 'Katalog Hadiah', href: '/admin/hadiah', icon: Gift },
-  { label: 'Moderasi Konten', href: '/admin/moderasi', icon: ShieldAlert },
-  { label: 'Pengetahuan', href: '/admin/hub', icon: BookOpen },
-  { label: 'Event Global', href: '/admin/event', icon: CalendarRange },
-  { label: 'Laporan', href: '/admin/laporan', icon: BarChart3 },
-  { label: 'Papan Peringkat', href: '/admin/peringkat', icon: Trophy },
-  { label: 'Aturan Poin', href: '/admin/aturan-poin', icon: Coins },
-  { label: 'Pengaturan', href: '/admin/pengaturan', icon: Settings }
+const HALAMAN: Halaman[] = [
+  { label: 'Dasbor', href: '/admin/dashboard', icon: LayoutDashboard, kata: 'dashboard beranda' },
+  { label: 'Antrean tindakan', href: '/admin/antrean', icon: CircleAlert, kata: 'antrian anomali menunggu' },
+  { label: 'Laporan', href: '/admin/laporan', icon: BarChart3, kata: 'ekspor unduh' },
+  { label: 'Jejak audit', href: '/admin/jejak-audit', icon: ScrollText, kata: 'log riwayat', superAdmin: true },
+  { label: 'Komunitas', href: '/admin/komunitas', icon: Users2, kata: 'pendaftaran tps' },
+  { label: 'Pengguna dan peran', href: '/admin/pengguna', icon: UserCog, kata: 'akun admin' },
+  { label: 'Setoran', href: '/admin/transaksi', icon: Receipt, kata: 'transaksi verifikasi' },
+  { label: 'Katalog dan harga', href: '/admin/katalog', icon: Recycle, kata: 'item jenis sampah' },
+  { label: 'Penjualan', href: '/admin/penjualan', icon: HandCoins, kata: 'jual' },
+  { label: 'Pasar', href: '/admin/pasar', icon: Store, kata: 'produk pesanan' },
+  { label: 'Pengolahan', href: '/admin/pengolahan', icon: Factory, kata: 'olahan kompos' },
+  { label: 'Hadiah dan penukaran', href: '/admin/hadiah', icon: Gift, kata: 'katalog hadiah' },
+  { label: 'Event', href: '/admin/event', icon: CalendarRange, kata: 'acara global' },
+  { label: 'Feed dan moderasi', href: '/admin/moderasi', icon: ShieldAlert, kata: 'konten laporan postingan' },
+  { label: 'Pengetahuan dan FAQ', href: '/admin/hub', icon: BookOpen, kata: 'artikel' },
+  { label: 'Poin dan peringkat', href: '/admin/aturan-poin', icon: Coins, kata: 'aturan poin' },
+  { label: 'Papan peringkat', href: '/admin/peringkat', icon: Trophy, kata: 'leaderboard' },
+  { label: 'Pengaturan', href: '/admin/pengaturan', icon: Settings, kata: 'profil sandi' }
 ];
 
-export function CariHalaman() {
+export function CariHalaman({ superAdmin = false }: { superAdmin?: boolean }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -38,8 +52,12 @@ export function CariHalaman() {
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return HALAMAN.filter((item) => item.label.toLowerCase().includes(q)).slice(0, 6);
-  }, [query]);
+    const boleh = HALAMAN.filter((item) => superAdmin || !item.superAdmin);
+    // Nama halaman yang cocok didahulukan dari kecocokan kata lain.
+    const nama = boleh.filter((item) => item.label.toLowerCase().includes(q));
+    const lain = boleh.filter((item) => !nama.includes(item) && item.kata?.includes(q));
+    return [...nama, ...lain].slice(0, 6);
+  }, [query, superAdmin]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -100,6 +118,10 @@ export function CariHalaman() {
             </button>
           ))}
         </div>
+      ) : open && query.trim() ? (
+        <p role="status" className="absolute left-0 right-0 top-[52px] z-50 rounded-r1-12 bg-kartu px-3 py-3 text-sm text-tinta-700 shadow-r1-kartu">
+          Tidak ada halaman bernama &quot;{query.trim()}&quot;. Kotak ini hanya mencari halaman, bukan data.
+        </p>
       ) : null}
     </div>
   );

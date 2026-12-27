@@ -87,9 +87,9 @@ export function IsiAturanAnomali({ ctl }: { ctl: ReturnType<typeof useAturanAnom
           <Isian
             key={k}
             id={`aturan-${k}`}
-            label={`${b.label} (${SATUAN[k]})`}
+            label={b.label.endsWith(')') ? b.label : `${b.label} (${SATUAN[k]})`}
             galat={salah}
-            bantuan={`Rentang ${b.min}–${b.max}${kosongBoleh ? '. Kosong = satu hari WIB.' : ''}. Bawaan ${d.defaults[k] ?? 'satu hari WIB'}.`}
+            bantuan={`Rentang ${b.min}–${b.max}${kosongBoleh ? '. Kosong = satu hari WIB' : ''}. Bawaan ${d.defaults[k] ?? 'satu hari WIB'}.`}
           >
             <KolomIsian
               id={`aturan-${k}`}

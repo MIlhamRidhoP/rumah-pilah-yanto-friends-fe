@@ -163,7 +163,7 @@ export function Shell1({ children }: { children: React.ReactNode }) {
       <LaciSidebar buka={laci} onBukaBerubah={setLaci} merek={{ nama: 'RumahPilah', peran: 'Konsol Admin' }} wilayah={wilayah} kelompok={kelompok} kredit={KREDIT_AIIS} />
       <div className="flex min-h-[calc(100dvh-2rem)] min-w-0 flex-1 flex-col gap-3">
         <header className="flex h-11 items-center gap-3 px-6 xl:px-10 print:hidden">
-          <CariHalaman />
+          <CariHalaman superAdmin={superAdmin} />
           <div className="flex-1" />
           {/* Filter periode (node 159315): periode di query URL halaman; shell 1.0 kini hanya dipakai halaman yang mendukungnya (/admin/transaksi). */}
           {pakaiPemilihPeriode(pathname) ? (

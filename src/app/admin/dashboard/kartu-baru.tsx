@@ -202,7 +202,7 @@ export function KartuPeta() {
   const q = useQuery({ queryKey: ['dashboard-peta', r], queryFn: () => api<AdminKomunitasMap>('/admin/komunitas/map', { query: r }), enabled, retry: ulang });
   return (
     <KartuPutih aria-labelledby="judul-peta">
-      <KepalaKartu id="judul-peta" judul="Peta komunitas" keterangan={dari || sampai ? `Berat sampah ${labelPeriode(dari, sampai)}` : 'Berat sampah 30 hari terakhir'} aksi={<TautanKartu href="/admin/komunitas">Daftar komunitas</TautanKartu>} />
+      <KepalaKartu id="judul-peta" judul="Peta komunitas" keterangan={`${dari || sampai ? `Berat sampah ${labelPeriode(dari, sampai)}` : 'Berat sampah 30 hari terakhir'}. Hanya menghitung komunitas yang sudah disetujui.`} aksi={<TautanKartu href="/admin/komunitas">Daftar komunitas</TautanKartu>} />
       {q.isPending ? (
         <Kerangka label="Memuat peta komunitas">
           <Batang className="h-[420px] w-full" />
