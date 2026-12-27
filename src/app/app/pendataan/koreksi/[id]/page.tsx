@@ -851,7 +851,7 @@ function FormKoreksi({ tx, peran, batasKoreksi, setelan }: { tx: EditableTransac
                         showsPoints(mode) && (p.before.points !== 0 || p.after.points !== 0) ? `poin ${formatRupiah(p.before.points)} pts menjadi ${formatRupiah(p.after.points)} pts` : null
                       ]
                         .filter(Boolean)
-                        .join(', ')}.`.replace(/^\.$/, '')
+                        .join(', ')}.`.replace(/^\.$/, '').replace(/^poin/, 'Poin')
                     : null,
                   `Alasan: ${correctionReason.trim().replace(/[.\s]+$/, '')}.`
                 ]

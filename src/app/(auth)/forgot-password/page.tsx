@@ -81,6 +81,7 @@ export default function ForgotPasswordPage() {
           <TombolAuth1 type="submit" memuat={memuat} teksMemuat="Mengirim kode...">
             {jaringan ? 'Coba lagi' : 'Kirim kode'}
           </TombolAuth1>
+          <p className="text-sm text-tinta-500">Tidak bisa membuka email itu? Minta Pengurus komunitas Anda mengatur ulang sandi. Pengurus menghubungi Admin.</p>
           {memuat ? (
             <p role="status" className="min-h-11 py-3 text-center text-base text-tinta-700">
               Mohon tunggu sebentar.

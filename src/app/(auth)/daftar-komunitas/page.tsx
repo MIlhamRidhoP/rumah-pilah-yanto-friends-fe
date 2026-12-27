@@ -6,6 +6,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { toast } from 'sonner';
 import { ApiError, apiFetch } from '@/lib/api-client';
+import { periksaIsiFoto } from '@/lib/foto';
 import { masalahSandiBaru } from '@/lib/sandi';
 import { namaMemuatKarakterTakTampak, namaMemuatTandaKurung, PESAN_NAMA_TAK_TAMPAK, PESAN_NAMA_TANDA_KURUNG } from '@/lib/nama';
 import { detikTunggu, kodeGalatAuth, PESAN_JARINGAN, pesanTerlaluBanyak } from '@/lib/auth-kode';
@@ -222,7 +223,7 @@ export default function DaftarKomunitasPage() {
     }
   });
 
-  function handlePhotoSelect(file: File) {
+  async function handlePhotoSelect(file: File) {
     // A27: sama dengan daftar yang diterima BE untuk foto pendaftaran (JPEG, PNG, WebP, maksimal 10 MB).
     if (!PHOTO_TYPES.includes(file.type)) {
       setGalatFoto('Format foto harus JPEG, PNG, atau WebP.');
@@ -230,6 +231,11 @@ export default function DaftarKomunitasPage() {
     }
     if (file.size > PHOTO_MAX_BYTES) {
       setGalatFoto('Foto terlalu besar. Maksimal 10 MB.');
+      return;
+    }
+    const isiSalah = await periksaIsiFoto(file);
+    if (isiSalah) {
+      setGalatFoto(isiSalah);
       return;
     }
     setGalatFoto(null);

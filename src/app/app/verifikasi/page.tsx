@@ -27,6 +27,7 @@ import {
 } from '@/components/pwa-1';
 import { picuCentangSukses1 } from '@/components/pwa-1/centang-sukses';
 import { useApi } from '@/hooks/use-api';
+import { useKomunitasDetail } from '@/hooks/use-komunitas-detail';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { usePointRules } from '@/hooks/use-point-rules';
 import { useSetelanPengurus } from '@/hooks/use-setelan-pengurus';
@@ -477,6 +478,11 @@ function Verifikasi({ peran }: { peran: 'PETUGAS' | 'PENGURUS' }) {
         : !pengurus && tx.pengurusOnly
           ? `Setoran atas nama ${labelPetugas} hanya bisa diverifikasi oleh ${labelPengurus}.`
           : null;
+
+  // Setoran milik Pengurus hanya bisa diverifikasi Petugas; tanpa Petugas di komunitas, setoran itu tertahan selamanya.
+  const hanyaPetugas = pengurus && !!tx && tx.status === 'SUBMITTED' && !!alasanNonaktif;
+  const { data: detailKomunitas } = useKomunitasDetail(membership?.komunitasId, { enabled: hanyaPetugas });
+  const perluPetugas = hanyaPetugas && detailKomunitas?.petugasCount === 0;
 
   const jumlahTotal = daftar.data?.pages[0]?.total ?? 0;
   const ringkasanKg = sumKg(items);
@@ -1244,6 +1250,14 @@ function Verifikasi({ peran }: { peran: 'PETUGAS' | 'PENGURUS' }) {
             {tx.status === 'SUBMITTED' && alasanNonaktif ? (
               <Banner1 varian="info">
                 <span id="alasan-nonaktif-1">{alasanNonaktif}</span>
+                {perluPetugas ? (
+                  <>
+                    <span className="mt-1 block">Komunitas Anda belum punya {labelPetugas}, jadi setoran ini akan terus menunggu.</span>
+                    <Link href="/app/anggota?peran=petugas" className="mt-2 inline-flex min-h-11 items-center font-bold text-hutan-700 underline underline-offset-2">
+                      Tambah {labelPetugas}
+                    </Link>
+                  </>
+                ) : null}
               </Banner1>
             ) : null}
             {tx.status === 'SUBMITTED' && !alasanNonaktif && tx.selfRecorded ? (

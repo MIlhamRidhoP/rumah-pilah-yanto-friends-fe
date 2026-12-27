@@ -421,6 +421,11 @@ export function DetailSetoranAnggota1() {
                     </p>
                   ))
                 : null}
+              {adaPoin && tx.lines.length > 1 && ratePoin > 0 && Number(tx.totalWeightKg) > 0 && tx.status !== 'REJECTED' ? (
+                <p className="text-[13px] text-tinta-500">
+                  {rincianPoinSetoran(Number(tx.totalWeightKg), ratePoin, aturanPoin.keaktifanPoints, tx.status === 'VERIFIED' ? Number(tx.pointsAwarded) : null).teks(Number(tx.totalWeightKg).toLocaleString('id-ID'), (n) => n.toLocaleString('id-ID'))}
+                </p>
+              ) : null}
               {adaPoin && tx.lines.length === 1 && ratePoin > 0 && tx.lines[0].uom.toUpperCase() === 'KG'
                 ? tx.lines.map((l) => (
                     <p key={`p-${l.id}`} className="text-[13px] text-tinta-500">

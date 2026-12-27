@@ -184,6 +184,7 @@ export function VerifyOtpForm() {
           <TombolTautan1 nonaktif={batas || cooldown > 0 || mengirim} onClick={() => void kirimUlang()}>
             {labelKirim}
           </TombolTautan1>
+          <p className="text-sm text-tinta-500">Tidak bisa membuka email itu? Minta Pengurus komunitas Anda mengatur ulang sandi. Pengurus menghubungi Admin.</p>
           <div className="flex flex-col gap-0.5 border-t border-pasir-200 pt-2">
             <TautanTeks1 href="/forgot-password">Ubah email</TautanTeks1>
             <TautanTeks1 href="/login" onClick={() => clearPendingEmail(RESET_EMAIL_STORAGE_KEY)}>

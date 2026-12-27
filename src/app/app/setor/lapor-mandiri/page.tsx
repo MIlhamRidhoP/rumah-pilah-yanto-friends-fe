@@ -344,7 +344,11 @@ function LaporMandiriForm() {
                     {item.sku ? `${item.sku} · ` : ''}
                     {item.status === 'PENDING' || item.currentPrice == null || Number(item.currentPrice) <= 0
                       ? 'Belum bisa dinilai (harga belum diatur)'
-                      : `Rp ${formatRupiah(Number(item.currentPrice))}/${item.uom}`}
+                      : showsRupiah(komunitasDetailQuery.data?.rewardDisplay)
+                        ? `Rp ${formatRupiah(Number(item.currentPrice))}/${item.uom.toLowerCase()}`
+                        : item.uom === 'KG'
+                          ? `${pointsPerKg.toLocaleString('id-ID')} pts/kg`
+                          : 'Tidak menambah poin'}
                   </div>
                 </div>
                 <div className="flex flex-col items-end">

@@ -62,14 +62,15 @@ function BarisBuku1({ e, setoran }: { e: SavingsLedgerEntrySummary; setoran?: Wa
 
 /** Baris buku poin (node 31082): judul 15/700 satu baris, sub "tanggal · jenis kg" (jenis dari setoran sumber bila ada). */
 function BarisPoin1({ e, setoran }: { e: PointsLedgerEntrySummary; setoran?: WasteTransactionSummary }) {
-  const minus = e.points < 0;
+  // BE menyimpan penukaran (REDEEM) sebagai angka positif, jadi arah dibaca dari jenis entri, bukan hanya dari tandanya.
+  const minus = e.type === 'REDEEM' || e.points < 0;
   // Desain: judul "Setoran Plastik", sub "tanggal · item kg". BE belum membawa item per setoran, jadi sub memakai berat total.
   const sub = [tanggalPendek1(e.createdAt), setoran ? `${formatKg(setoran.totalWeightKg)} kg` : ''].filter(Boolean).join(' · ');
   const judul = setoran && !minus ? `Setoran ${wasteTypeLabel(setoran)}` : e.description.replace(/ ?(?<![a-z0-9])c[a-z0-9]{24}(?![a-z0-9])/g, '').trim() || 'Poin';
   return (
     <div className="flex min-h-[78px] items-center gap-3 rounded-r1-20 border border-krem-200 bg-kartu p-3.5">
       <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-r1-16 bg-langit-100 text-tinta-900">
-        {e.points < 0 ? <History className="h-6 w-6" /> : <Recycle className="h-6 w-6" />}
+        {minus ? <History className="h-6 w-6" /> : <Recycle className="h-6 w-6" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-bold leading-[18px] text-tinta-900">{judul}</span>

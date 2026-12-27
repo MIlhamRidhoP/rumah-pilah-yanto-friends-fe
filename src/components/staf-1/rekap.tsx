@@ -688,6 +688,7 @@ export function RekapPetugas1() {
   const { data: sesiLogin } = useSession();
   const [dialogBatal, setDialogBatal] = useState(false);
   const { membership } = useActiveMembership();
+  const staf = membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS';
   const [dipilih, setDipilih] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const hariIni = useMemo(() => hariIniWib(), []);
@@ -747,11 +748,13 @@ export function RekapPetugas1() {
         ) : items.length === 0 ? (
           <KeadaanKosong1
             judul="Belum ada setoran di sesi ini"
-            keterangan="Pilih tanggal sesi lain, atau pakai Input dari kertas bila setoran dicatat di buku."
+            keterangan={staf ? 'Pilih tanggal sesi lain, atau pakai Input dari kertas bila setoran dicatat di buku.' : 'Rekap terisi setelah ada setoran di komunitas Anda.'}
             aksi={
-              <Tombol1 varian="garis" onClick={() => router.push('/app/pendataan/kertas')}>
-                Input dari kertas
-              </Tombol1>
+              staf ? (
+                <Tombol1 varian="garis" onClick={() => router.push('/app/pendataan/kertas')}>
+                  Input dari kertas
+                </Tombol1>
+              ) : undefined
             }
           />
         ) : (
@@ -895,7 +898,9 @@ function KartuTren1({ data, adaRupiah }: { data: RekapRespons; adaRupiah: boolea
   const tren = data.tren;
   const penuh = tren.filter((b) => b.penuh);
   const rata = penuh.length > 0 ? penuh.reduce((s, b) => s + b.kg, 0) / penuh.length : 0;
-  const berjalan = tren.find((b) => !b.penuh);
+  // Bucket pertama juga bisa tidak penuh (rentang mulai di tengah minggu), jadi yang berjalan selalu bucket terakhir.
+  const terakhir = tren[tren.length - 1];
+  const berjalan = terakhir && !terakhir.penuh ? terakhir : undefined;
   const hariIniNama = new Date().toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' });
   const baruSampai = data.granularitas === 'mingguan' ? `baru sampai ${hariIniNama}` : null;
   const jumlahPenuh = penuh.length < ANGKA_KATA.length ? ANGKA_KATA[penuh.length] : String(penuh.length);

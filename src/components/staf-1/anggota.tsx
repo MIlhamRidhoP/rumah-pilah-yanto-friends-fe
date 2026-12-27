@@ -276,7 +276,7 @@ function TambahAnggotaLayar1({ buka, onTutup, peranAwal }: { buka: boolean; onTu
                   inputMode="email"
                   nilai={form.email}
                   onUbah={(v) => setForm({ ...form, email: v })}
-                  bantuan="Wajib. Dipakai anggota untuk masuk ke akun."
+                  bantuan="Wajib. Dipakai untuk masuk dan mengatur ulang sandi. Periksa ejaannya bersama pemilik email."
                   galat={disentuh && !emailSah ? 'Format email tidak valid' : null}
                 />
                 <div className="flex flex-col gap-4">

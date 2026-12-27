@@ -744,7 +744,7 @@ export default function CatatSetoranAnggotaPage() {
           <Banner1 varian="info">Katalog komunitas ini masih kosong. Atur jenis dan harga di Daftar Harga.</Banner1>
         ) : null}
 
-        {items.length > 0 ? <p className="text-sm text-tinta-500">Bisa pilih lebih dari satu jenis.</p> : null}
+        {items.length > 0 ? <p className="text-sm text-tinta-500">Bisa pilih lebih dari satu jenis.{tampilPoin && keaktifanPoints > 0 ? ` Setiap setoran juga mendapat bonus ${keaktifanPoints.toLocaleString('id-ID')} pts.` : ''}</p> : null}
         {items.length > 0 ? (
           <div className="grid grid-cols-2 gap-2">
             {items.map((item) => {

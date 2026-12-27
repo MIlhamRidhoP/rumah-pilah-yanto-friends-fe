@@ -64,6 +64,8 @@ const LABEL_TUJUAN: Record<TipeTujuan, string> = { BANK_INDUK: 'Bank sampah indu
 type SubLangkah2 = 'uang' | 'rincian' | 'tujuan';
 /** Sama dengan BE (cash-settlements.service): selisih besar bila final beda dari usulan lebih dari 30% (alas minimal Rp 100). */
 const selisihBesar = (usulan: number, final: number) => Math.abs(final - usulan) > Math.max(usulan, 100) * 0.3;
+/** Orang unik dalam daftar setoran (satu anggota bisa punya beberapa setoran); setoran tanpa anggota dihitung satu. */
+const jumlahAnggota = (items: { memberCode?: string | null; anggotaName: string | null }[]) => new Set(items.map((i) => i.memberCode ?? i.anggotaName ?? '')).size;
 const angkaDesimal = (v: string) => {
   const n = Number(v.replace(',', '.').replace(/[^0-9.]/g, ''));
   return Number.isFinite(n) ? n : 0;
@@ -539,7 +541,7 @@ export function SetoranBankStaf1() {
           <KartuHasil1
             varian="sukses"
             judul="Penyelesaian tersimpan"
-            keterangan={`Catatan pembagian ${rp(hasil.totalFinal)} untuk ${formatNumber(hasil.items.length)} anggota dari ${rp(hasil.totalReceived)} yang diterima (tidak mengubah tabungan).`}
+            keterangan={`Catatan pembagian ${rp(hasil.totalFinal)} untuk ${formatNumber(jumlahAnggota(hasil.items))} anggota dari ${rp(hasil.totalReceived)} yang diterima (tidak mengubah tabungan).`}
             aksi={
               <div className="flex flex-col gap-2">
                 <Tombol1
@@ -651,7 +653,7 @@ export function SetoranBankStaf1() {
               </a>
             ) : null}
           </div>
-          <h2 className="text-base font-bold leading-[19px] text-tinta-900">Pembagian ke anggota ({formatNumber(entri.items.length)})</h2>
+          <h2 className="text-base font-bold leading-[19px] text-tinta-900">Pembagian ke {formatNumber(jumlahAnggota(entri.items))} anggota ({formatNumber(entri.items.length)} setoran)</h2>
           <div className="flex flex-col divide-y divide-pasir-200 rounded-r1-20 border border-pasir-200 bg-kartu px-4 py-1">
             {entri.items.map((i) => (
               <div key={i.transactionId} className="flex items-start justify-between gap-3 py-3">
@@ -1111,7 +1113,7 @@ export function SetoranBankStaf1() {
                     {formatNumber(suggestion.items.length)} setoran{totalKgDipilih !== null ? ` · ${formatKg(totalKgDipilih)} kg` : ''}
                   </BarisRincian1>
                   <BarisRincian1 label="Uang diterima">{rp(totalReceived)}</BarisRincian1>
-                  <BarisRincian1 label={`Catatan pembagian ke ${formatNumber(suggestion.items.length)} anggota (tidak mengubah tabungan anggota)`}>{rp(allocated)}</BarisRincian1>
+                  <BarisRincian1 label={`Catatan pembagian ke ${formatNumber(jumlahAnggota(dipilih))} anggota (tidak mengubah tabungan anggota)`}>{rp(allocated)}</BarisRincian1>
                   <BarisRincian1 label="Sisa untuk kas komunitas">{rp(totalReceived - allocated)}</BarisRincian1>
                   {tujuan ? <BarisRincian1 label="Tujuan">{LABEL_TUJUAN[tujuan]}{namaTujuan.trim() ? ` · ${namaTujuan.trim()}` : ''}</BarisRincian1> : null}
                   {bank && bank.kg > 0 ? <BarisRincian1 label="Berat akhir bank">{kgId(bank.kg)} kg</BarisRincian1> : null}
@@ -1123,7 +1125,7 @@ export function SetoranBankStaf1() {
                   onClick={() => setLangkah(3)}
                   className="flex min-h-12 items-center justify-between gap-2 rounded-r1-16 text-left text-[15px] font-bold text-hutan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700"
                 >
-                  Lihat pembagian per anggota ({formatNumber(suggestion.items.length)})
+                  Lihat pembagian per setoran ({formatNumber(suggestion.items.length)})
                   <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
                 </button>
                 <Banner1 varian="info">
@@ -1310,7 +1312,7 @@ export function SetoranBankStaf1() {
         buka={dialogSimpan}
         onTutup={() => setDialogSimpan(false)}
         judul="Simpan penyelesaian?"
-        isi={`Catatan pembagian ${rp(allocated)} untuk ${formatNumber(suggestion?.items.length ?? 0)} anggota (tidak mengubah tabungan). Sisa ${rp(totalReceived - allocated)} untuk kas komunitas. ${formatNumber(suggestion?.items.length ?? 0)} setoran ditandai sudah disetor ke bank dan dikunci.`}
+        isi={`Catatan pembagian ${rp(allocated)} untuk ${formatNumber(jumlahAnggota(dipilih))} anggota (tidak mengubah tabungan). Sisa ${rp(totalReceived - allocated)} untuk kas komunitas. ${formatNumber(suggestion?.items.length ?? 0)} setoran ditandai sudah disetor ke bank dan dikunci.`}
         labelYa="Ya, simpan"
         labelBatal="Batal"
         sejajar

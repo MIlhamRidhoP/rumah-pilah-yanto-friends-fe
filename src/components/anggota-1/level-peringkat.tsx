@@ -115,6 +115,8 @@ export function PeringkatAnggota1() {
   const saya = kom.data?.me ?? null;
   const posisi = (n: number) => items.find((e) => e.rank === n) ?? items[n - 1];
   const [p1, p2, p3] = [posisi(1), posisi(2), posisi(3)];
+  // Peringkat 4 sampai 10 di bawah podium; komunitas sendiri tetap punya kartu tersendiri.
+  const lainnya = items.filter((e) => e !== p1 && e !== p2 && e !== p3 && e.komunitasId !== saya?.komunitasId);
 
   return (
     <div>
@@ -152,6 +154,19 @@ export function PeringkatAnggota1() {
               {p1 ? <KolomPodium1 entri={p1} posisi={1} /> : null}
               {p3 ? <KolomPodium1 entri={p3} posisi={3} /> : null}
             </div>
+            {lainnya.length > 0 ? (
+              <ol aria-label="Peringkat berikutnya" className="flex flex-col gap-2">
+                {lainnya.map((e) => (
+                  <li key={e.komunitasId}>
+                    <Link href={`/app/komunitas/${e.komunitasId}`} className="flex min-h-14 items-center gap-3.5 rounded-r1-20 border border-krem-200 bg-kartu px-4 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hutan-700">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-krem-200 text-sm font-bold text-hutan-900">{e.rank}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-tinta-900">{e.name}</span>
+                      <span className="shrink-0 text-xs text-tinta-500">{formatNumber(e.totalPoints)} pts</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
             {saya ? (
               <Link href={`/app/komunitas/${saya.komunitasId}`} className="relative flex h-20 items-center gap-3.5 overflow-hidden rounded-r1-24 bg-hutan-900 p-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-limau-400 focus-visible:ring-offset-2">
                 <span aria-hidden className="pointer-events-none absolute -top-[40px] right-[-30px] h-[150px] w-[150px] rounded-full border-[1.2px] border-white/[0.08]" />

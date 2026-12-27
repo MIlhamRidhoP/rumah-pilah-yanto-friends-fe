@@ -503,7 +503,7 @@ export function AntreanPengurus1() {
         key={it.id}
         item={it}
         indeks={i}
-        sub={it.requestedByName ? `Diajukan oleh ${it.requestedByName}` : 'Mengajukan koreksi setoran'}
+        sub={it.anggotaName ? `Koreksi setoran milik ${it.anggotaName}` : 'Mengajukan koreksi setoran'}
         keterangan={it.subtitle}
         nilai={it.beforeKg !== undefined ? `${kg2(it.beforeKg)} kg → ${it.afterKg !== null && it.afterKg !== undefined ? `${kg2(it.afterKg)} kg` : 'dihapus'}` : undefined}
         sembunyiSetuju={!!it.requestedById && it.requestedById === session?.user?.id}

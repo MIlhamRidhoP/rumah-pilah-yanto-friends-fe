@@ -31,8 +31,10 @@ import { tanggalLokal1 } from './umum';
 
 interface SesiMonitoring {
   items: { date: string; transactionCount: number; totalWeightKg: number; totalValue: number; pendingCount?: number }[];
-  summary: { sessionCount: number; transactionCount: number; totalWeightKg: number; totalValue: number; points?: number };
+  summary: { sessionCount: number; transactionCount: number; totalWeightKg: number; totalValue: number; points?: number; pendingCount?: number };
 }
+/** Setoran terverifikasi: `transactionCount` BE ikut menghitung yang menunggu, sedangkan berat, nilai, dan poin tidak. */
+const setoranSah = (s: { transactionCount: number; pendingCount?: number }) => s.transactionCount - (s.pendingCount ?? 0);
 type Rentang = 'hari' | '7' | 'bulan' | 'rentang';
 const PILIHAN_RENTANG: { id: Rentang; label: string }[] = [
   { id: 'hari', label: 'Hari ini' },
@@ -477,9 +479,10 @@ export function MonitoringStaf1() {
                 </p>
               ) : null}
               <p className="text-sm text-hutan-100">
-                {sesi.data ? `${formatNumber(sesi.data.summary.sessionCount)} sesi · ${formatNumber(sesi.data.summary.transactionCount)} setoran · ` : ''}
+                {sesi.data ? `${formatNumber(sesi.data.summary.sessionCount)} sesi · ${formatNumber(setoranSah(sesi.data.summary))} setoran · ` : ''}
                 {labelPeriode}
               </p>
+              {(sesi.data?.summary.pendingCount ?? 0) > 0 ? <p className="text-sm text-hutan-100">{formatNumber(sesi.data?.summary.pendingCount ?? 0)} setoran lain masih menunggu verifikasi dan belum dihitung.</p> : null}
               {komposisi.length > 0 ? (
                 <>
                   <StripKomposisi1
@@ -580,7 +583,7 @@ export function MonitoringStaf1() {
                       nilai: s.totalWeightKg,
                       labelSr: tglHariPenuh(s.date),
                       // Tooltip ketuk: jumlah setoran dan nilai; "Lihat sesi" ke rute detail sesi Rekap (/app/rekap/[date]).
-                      detail: [`${formatNumber(s.transactionCount)} setoran`, ...(adaRupiah ? [`Rp ${formatRupiah(s.totalValue)}`] : [])],
+                      detail: [`${formatNumber(setoranSah(s))} setoran`, ...(adaRupiah ? [`Rp ${formatRupiah(s.totalValue)}`] : [])],
                       href: `/app/rekap/${s.date}`
                     }))}
                   />
@@ -592,7 +595,7 @@ export function MonitoringStaf1() {
                       <li key={s.date} className="grid grid-cols-[1fr_auto] items-start gap-3">
                         <div>
                           <p className="text-[15px] font-semibold text-tinta-900">{tglHariPenuh(s.date)}</p>
-                          <p className="text-sm text-tinta-500">{formatNumber(s.transactionCount)} setoran</p>
+                          <p className="text-sm text-tinta-500">{formatNumber(setoranSah(s))} setoran</p>
                         </div>
                         <div className="text-right tabular-nums">
                           <p className="text-[15px] font-bold text-tinta-900">{kg2(s.totalWeightKg)} kg</p>
@@ -604,7 +607,7 @@ export function MonitoringStaf1() {
                   <div className="grid grid-cols-[1fr_auto] items-start gap-3 border-t border-pasir-200 pt-3">
                     <div>
                       <p className="text-[15px] font-bold text-tinta-900">Total {formatNumber(sesi.data?.summary.sessionCount ?? urutSesi.length)} sesi</p>
-                      <p className="text-sm text-tinta-500">{formatNumber(sesi.data?.summary.transactionCount ?? 0)} setoran</p>
+                      <p className="text-sm text-tinta-500">{formatNumber(sesi.data ? setoranSah(sesi.data.summary) : 0)} setoran</p>
                     </div>
                     <div className="text-right tabular-nums">
                       <p className="text-[15px] font-bold text-tinta-900">{kg2(sesi.data?.summary.totalWeightKg ?? 0)} kg</p>

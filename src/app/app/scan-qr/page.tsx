@@ -329,9 +329,8 @@ export default function ScanQrPage() {
             </span>
             <h2 className="text-base font-bold leading-5 text-langit-700">Untuk diri sendiri</h2>
             <p className={cn('max-w-[300px] text-sm', pengurus ? 'max-w-[280px] text-tinta-500' : 'text-langit-700')}>
-              {pengurus
-                ? 'Setoran ini atas nama Anda. Setoran menunggu verifikasi Pengurus atau Petugas lain; Anda tidak bisa memverifikasi setoran sendiri.'
-                : `Setoran ini atas nama Anda. Setoran menunggu verifikasi ${lain}; Anda tidak bisa memverifikasi setoran sendiri.`}
+              {/* Aturan BE assertCanVerify: setoran milik Pengurus hanya diverifikasi Petugas, dan sebaliknya. */}
+              {`Setoran ini atas nama Anda. Setoran menunggu verifikasi ${lain}; Anda tidak bisa memverifikasi setoran sendiri.`}
             </p>
           </div>
           <Tombol1 onClick={() => lanjutkan(layar.pilihan)}>Lanjutkan</Tombol1>

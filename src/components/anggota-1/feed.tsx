@@ -6,7 +6,7 @@ import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CircleAlert, Heart, ImagePlus, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { Tombol1 } from '@/components/pwa-1/elemen';
+import { KeadaanKosong1, Tombol1 } from '@/components/pwa-1/elemen';
 import { useActiveMembership } from '@/hooks/use-active-membership';
 import { useApi } from '@/hooks/use-api';
 import { ApiError } from '@/lib/api-client';
@@ -161,6 +161,9 @@ export function FeedDetail1({ postId }: { postId: string }) {
     </div>
   );
   if (q.isLoading) return bungkus(<KerangkaPost1 />);
+  if (q.error instanceof ApiError && q.error.status === 404) {
+    return bungkus(<KeadaanKosong1 judul="Postingan sudah dihapus" keterangan="Postingan ini tidak tersedia lagi." aksi={<Tombol1 onClick={kembali}>Lihat Feed</Tombol1>} />);
+  }
   if (q.isError || !q.data) {
     return bungkus(<GagalPost1 onCobaLagi={() => void q.refetch()} />);
   }

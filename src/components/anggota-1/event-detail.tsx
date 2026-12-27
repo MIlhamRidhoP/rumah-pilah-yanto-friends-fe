@@ -140,7 +140,7 @@ export function EventDetail1({ id }: { id: string }) {
   else if (e.isRegistered) status = { judul: 'Terdaftar', isi: `Anda terdaftar. Datang ${HARI_PENUH1[mulai.getDay()]}, ${mulai.getDate()} ${BULAN1[mulai.getMonth()]}, pukul ${jamEvent1(e.startsAt).replace(':', '.')}.`, ok: true };
   else if (berlangsung) status = { judul: 'Pendaftaran ditutup', isi: 'Event sedang berlangsung. Anda belum terdaftar.', ok: false };
   else if (penuh) status = { judul: 'Penuh', isi: `Kuota ${kapasitas} dari ${kapasitas} sudah terisi.`, ok: false };
-  else status = { judul: 'Belum daftar', isi: `Daftar sebelum ${tglPanjang(mulai)}.`, ok: false };
+  else status = { judul: 'Belum daftar', isi: `Daftar sebelum acara dimulai: ${tglPanjang(mulai)}, pukul ${jamEvent1(e.startsAt).replace(':', '.')}.`, ok: false };
 
   // Anggota nonaktif (baca-saja): daftar dan batal daftar dimatikan dengan keterangan (BE menolak 403 MEMBERSHIP_INACTIVE).
   const bisaDaftar = !bacaSaja && !e.isRegistered && e.registrationOpen && !!peserta;

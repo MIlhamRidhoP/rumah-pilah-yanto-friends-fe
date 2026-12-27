@@ -463,6 +463,12 @@ export function DetailSetoranStaf1() {
                   <span className="text-[22px] font-bold leading-[27px] text-hutan-900">{tx.hasUnpricedLines && Number(totalRupiah) === 0 ? 'Belum bisa dinilai' : rupiah1(Number(totalRupiah))}</span>
                 </div>
               ) : null}
+              {adaPoin && ratePoin > 0 && tx.lines.length > 1 && Number(tx.totalWeightKg) > 0 ? (
+                // Banyak jenis: poin dihitung server dari berat total, jadi rinciannya satu baris untuk seluruh setoran.
+                <p className="text-sm text-hutan-900">
+                  {rincianPoinSetoran(Number(tx.totalWeightKg), ratePoin, keaktifanPoints, tx.status === 'VERIFIED' ? Number(tx.pointsAwarded) : null).teks(formatQty(tx.totalWeightKg, 'KG'), formatNumber)}
+                </p>
+              ) : null}
               {adaPoin ? (
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-medium text-tinta-500">{tx.status === 'VERIFIED' ? 'Total poin' : 'Perkiraan poin'}</span>

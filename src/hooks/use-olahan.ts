@@ -140,10 +140,8 @@ export function useCatatOlahan() {
         body: { typeId: m.typeId, quantityKg: m.quantityKg, recordedOn: m.recordedOn, ...(m.note?.trim() ? { note: m.note.trim() } : {}), clientRequestId: kunciRef.current }
       });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['olahan-ringkasan'] });
-      void queryClient.invalidateQueries({ queryKey: ['olahan-terakhir'] });
-    }
+    // Semua layar olahan (riwayat, grafik, jadikan produk) ikut segar, bukan hanya ringkasan.
+    onSuccess: () => segarkanOlahan(queryClient)
   });
 
   return { mutation, draftBaru };

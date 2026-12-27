@@ -21,7 +21,7 @@ import type { PilihanTema } from '@/lib/tema';
 import { useJumlahPengajuanKoreksi } from '@/hooks/use-correction-requests';
 import { useMarketSummary } from '@/hooks/use-market';
 import { ApiError } from '@/lib/api-client';
-import { ACCEPT_FOTO, periksaFoto } from '@/lib/foto';
+import { ACCEPT_FOTO, periksaFoto, periksaIsiFoto } from '@/lib/foto';
 import { KOMUNITAS_ROLE_LABEL } from '@/lib/labels';
 import { logout } from '@/lib/session-end';
 import { cn, initialsOf } from '@/lib/utils';
@@ -221,9 +221,9 @@ export function AkunAnggota1() {
   const avatarUrl = session?.user?.avatarUrl;
   const staf = membership?.role === 'PETUGAS' || membership?.role === 'PENGURUS';
 
-  function pilihFoto(file: File) {
+  async function pilihFoto(file: File) {
     // Audit N8: berkas bukan gambar atau terlalu besar ditolak di klien (sama dengan form foto produk).
-    const galatBerkas = periksaFoto(file);
+    const galatBerkas = periksaFoto(file) ?? (await periksaIsiFoto(file));
     if (galatBerkas) {
       toast.error(galatBerkas);
       if (inputFoto.current) inputFoto.current.value = '';

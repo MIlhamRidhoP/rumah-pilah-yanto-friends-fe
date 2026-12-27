@@ -13,6 +13,17 @@ export function periksaFoto(file: File): string | null {
   return null;
 }
 
+/** Pesan galat bila isi berkas tidak bisa dibaca sebagai gambar (mis. dokumen yang dinamai .jpg); null bila sah. Dipanggil sebelum pratinjau. */
+export async function periksaIsiFoto(file: File): Promise<string | null> {
+  if (typeof createImageBitmap !== 'function') return null;
+  try {
+    (await createImageBitmap(file)).close();
+    return null;
+  } catch {
+    return 'Berkas ini bukan gambar atau rusak. Pilih foto lain.';
+  }
+}
+
 /** Galat validasi klien (jenis atau ukuran) yang pesannya aman ditampilkan apa adanya. */
 export class GalatFoto extends Error {}
 

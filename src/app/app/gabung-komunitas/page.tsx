@@ -46,6 +46,8 @@ export default function GabungKomunitasPage() {
   const api = useApi();
   const router = useRouter();
   const { data: session, update } = useSession();
+  // Komunitas yang sudah diikuti: BE menolak pengajuannya (400), jadi tombolnya tidak ditawarkan.
+  const komunitasSaya = new Set((session?.user?.memberships ?? []).map((m) => m.komunitasId));
   const sessionStatus = useStatusSesiStabil();
   // A03: reload/buka langsung menjalankan query sebelum sesi siap (tanpa token -> 401 -> keluar). Tunggu sesi (pola HANDOFF 7.16).
   const sessionReady = sessionStatus === 'authenticated';
@@ -280,7 +282,9 @@ export default function GabungKomunitasPage() {
                         </span>
                         <ChevronRight className="h-5 w-5 shrink-0 text-tinta-500" aria-hidden="true" />
                       </Link>
-                      {myRequest && myRequest.status !== 'REJECTED' ? (
+                      {komunitasSaya.has(k.id) ? (
+                        <Lencana1 varian="terverifikasi" className="self-start">Komunitas Anda</Lencana1>
+                      ) : myRequest && myRequest.status !== 'REJECTED' ? (
                         <Lencana1 varian={STATUS_VARIANT[myRequest.status]} className="self-start">{STATUS_LABEL[myRequest.status]}</Lencana1>
                       ) : (
                         <Tombol1 varian="garis" className="h-11" disabled={requestJoinMutation.isPending} onClick={() => setAkanGabung(k)}>
